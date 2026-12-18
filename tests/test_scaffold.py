@@ -101,3 +101,9 @@ def test_delete_procurement_cascades(db):
     db.session.commit()
     assert db.session.query(Supplier).count() == 0
     assert db.session.query(Offer).count() == 0
+
+
+def test_home_link_is_named_after_the_list(auth_client):
+    page = auth_client.get("/procurements/new").get_data(as_text=True)
+    assert '<a href="/" class="brand"><strong>Vergaben</strong></a>' in page
+    assert page.count("Vergabe-App") == 2  # only the <title> and the footer
