@@ -10,7 +10,7 @@ Runs on the internal single internal server for now.
 | Stack | Python 3.14, Flask 3, Flask-SQLAlchemy, Flask-Migrate, Flask-WTF, Flask-Login, Flask-Babel, Jinja2, Pico CSS (vendored, no CDN) |
 | DB | SQLite (`instance/procurement.db`), can move to PostgreSQL later |
 | Packaging | `uv` + `pyproject.toml` |
-| Languages | German + English. Switch in the header and remember the choice per user. Uses Flask-Babel |
+| Languages | German + English. Switch in the header and remember the choice per user. Uses Flask-Babel. On the login page the choice is kept in the session; after login the user's saved language wins |
 | Dark mode | Follows the OS by default. A header button switches System / Light / Dark, remembered per user (`User.theme`) |
 | Number format | Depends on language (`1.234,56 €` / `€1,234.56`) |
 | Money | Stored as integer cents. All prices are entered **net**; gross is calculated with the procurement's VAT rate (default 19 %) |
@@ -123,7 +123,7 @@ procurement-app/
 3. **Step 1** ✅ (2026-12-18): create, edit, list and delete procurements, with validation (unique reference no., estimate ≥ 0)
 4. **Step 2** ✅ (2026-12-18): add, edit and delete suppliers
 5. **Step 3** ✅ (2026-12-18): comparison service with tests, offer entry, comparison table, flags
-6. **i18n & polish**: German translations, language switch, number formats, sample data command (`flask seed`)
+6. **i18n & polish** ✅ (2026-12-18): German translations, language switch, number formats, sample data command (`flask seed`)
 7. **Run on the server**: README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
 
 ## Later

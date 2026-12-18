@@ -146,3 +146,14 @@ main.container.wide { max-width: min(1600px, calc(100% - 2 * var(--pico-spacing)
 .delta-red    { color: var(--app-danger); }
 .badge-warning { background: var(--app-warning-bg); color: var(--app-warning); cursor: help; border-bottom: none; }
 .legend { margin-top: 1rem; line-height: 1.6; }
+
+/* Language switch */
+.lang-switch { display: inline-flex; }
+.lang-switch button { padding: 0.35rem 0.6rem; font-size: 0.85em; font-weight: 600; }
+.lang-switch button:first-of-type { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.lang-switch button:last-of-type { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; }
+.lang-switch button.current { cursor: default; }
+
+/* Error pages */
+.error-page { max-width: 36rem; margin: 3rem auto; text-align: center; }
+.error-page .error-code { font-size: 3rem; font-weight: 700; color: var(--pico-muted-color); margin: 0; }

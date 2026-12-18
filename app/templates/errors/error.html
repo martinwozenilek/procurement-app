@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<article class="error-page">
+  <p class="error-code">{{ code }}</p>
+  <h1>{{ title }}</h1>
+  <p>{{ text }}</p>
+  <a href="{{ url_for('procurements.index') }}" role="button">{{ _("Back to the procurements") }}</a>
+</article>
+{% endblock %}

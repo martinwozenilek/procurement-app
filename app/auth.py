@@ -13,7 +13,7 @@ from .models import User
 bp = Blueprint("auth", __name__)
 
 # Endpoints reachable without login. Everything else is protected in require_login().
-PUBLIC_ENDPOINTS = {"auth.login", "static"}
+PUBLIC_ENDPOINTS = {"auth.login", "settings.language", "static"}
 
 # Compared against when the username is unknown, so both cases take the same time.
 _DUMMY_HASH = generate_password_hash("not-a-real-password")

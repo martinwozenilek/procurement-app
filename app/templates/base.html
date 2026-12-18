@@ -18,6 +18,19 @@
       </ul>
       <ul>
         {% block nav %}{% endblock %}
+        <li>
+          <form method="post" action="{{ url_for('settings.language') }}" class="inline-form lang-switch"
+                aria-label="{{ _('Language') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+            {% for code, name in language_names.items() %}
+              {% set current = get_locale().language == code %}
+              <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ name }}"
+                      class="{{ 'current' if current else 'secondary outline' }}"
+                      {% if current %}aria-current="true"{% endif %}>{{ code | upper }}</button>
+            {% endfor %}
+          </form>
+        </li>
         {% if current_user.is_authenticated %}
           <li>
             <form method="post" action="{{ url_for('settings.theme') }}" class="inline-form">

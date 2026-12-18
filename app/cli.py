@@ -1,4 +1,4 @@
-"""flask user create / list / set-password"""
+"""flask user create / list / set-password, and flask seed"""
 
 import click
 from flask import current_app
@@ -59,3 +59,17 @@ def set_password(username: str, password: str) -> None:
     user.set_password(password)
     db.session.commit()
     click.echo(f"Password for '{username}' updated.")
+
+
+@click.command("seed")
+@click.option("--user", "username", help="Set this user as the creator of the sample procurements.")
+def seed_command(username: str | None) -> None:
+    """Add sample procurements (skips those that already exist)."""
+    from .seed import seed
+
+    user_id = _get_user(username).id if username else None
+    created, skipped = seed(db.session, user_id)
+    for ref in created:
+        click.echo(f"Created {ref}")
+    for ref in skipped:
+        click.echo(f"Skipped {ref} (already exists)")

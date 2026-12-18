@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1–5 are done (scaffold, auth, step 1 procurements, step 2 suppliers, step 3 offers & comparison), plus dark mode; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+Milestones 1–6 are done (scaffold, auth, step 1 procurements, step 2 suppliers, step 3 offers & comparison, i18n & polish), plus dark mode. Milestone 7 (run on the server) is next; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 
@@ -28,11 +28,12 @@ uv run flask db upgrade          # apply migrations
 uv run flask db migrate -m "msg" # create a migration after changing models
 uv run flask user create NAME [--display-name ..] [--language de|en]   # prompts for password; no self-registration
 uv run flask user list | set-password NAME
-uv run flask seed                # sample data (milestone 6, not built yet)
+uv run flask seed [--user NAME]  # sample procurements (made-up companies); skips those that already exist
 uv run pytest                              # all tests
 uv run pytest tests/test_comparison.py::test_name   # a single test
 uv run pybabel extract -F babel.cfg -k _l -o messages.pot . && uv run pybabel update -i messages.pot -d app/translations
 uv run pybabel compile -d app/translations # required after editing .po files
+# tests/test_i18n.py fails if a marked string is missing from the .po file or untranslated
 ```
 
 ## Code layout (as built)
@@ -41,17 +42,19 @@ uv run pybabel compile -d app/translations # required after editing .po files
 - `app/__init__.py`: `create_app()` factory. It also switches on `PRAGMA foreign_keys` for SQLite, which the cascade deletes depend on.
 - `app/extensions.py`: the extension objects and the SQLAlchemy constraint naming convention. Migrations use `render_as_batch=True` so Alembic can alter SQLite tables; keep both.
 - `app/models.py`: `User`, `Procurement`, `Supplier`, `Offer`, plus the Flask-Login `user_loader`. DB check constraints enforce estimate ≥ 0 and the status/price rule on `Offer`. Alembic autogenerate does not detect check constraints: add them to migrations by hand, named with `op.f('ck_<table>_<name>')` so the naming convention doesn't prefix them twice.
-- `app/i18n.py`: locale selector (user's language, else `Accept-Language`, else `de`); the Jinja filters `money` (cents → currency, `signed=True` adds `+`), `percent` (percent units, one decimal, `signed=True` adds `+`) and `number`; and `parse_decimal_input` / `format_decimal_input` for numbers users type (`12.345,67` in de, `12,345.67` in en; rejects the other locale's format, `NaN`, exponents and too many decimals).
+- `app/i18n.py`: locale selector (the logged-in user's `language`, else the language chosen on the login page (stored in the session), else `Accept-Language`, else `de`); the Jinja filters `money` (cents → currency, `signed=True` adds `+`), `percent` (percent units, one decimal, `signed=True` adds `+`) and `number`; and `parse_decimal_input` / `format_decimal_input` for numbers users type (`12.345,67` in de, `12,345.67` in en; rejects the other locale's format, `NaN`, exponents and too many decimals).
 - `app/auth.py`: `/login` (GET/POST) and `/logout` (POST only, CSRF-protected). `require_login()` is registered as a global `before_request` hook, so **new routes are protected automatically**; only endpoints in `PUBLIC_ENDPOINTS` are open. The `next` redirect only accepts local paths.
 - `app/forms.py`: WTForms forms. `LocaleDecimalField` (a `Decimal`) and `MoneyField` (integer cents) parse and render numbers in the user's locale; use them for every number input. Labels and validator messages use `lazy_gettext` imported as `_l`, which is why extraction needs `-k _l`.
-- `app/cli.py`: the `flask user` command group.
+- `app/cli.py`: the `flask user` command group and `flask seed`. The sample data lives in `app/seed.py`.
+- `app/errors.py`: translated error pages (`errors/error.html`) for 400/403/404/405/500, and an "expired form" page for CSRF errors.
+- `app/routes/settings.py`: `/settings/theme` and `/settings/language` (DE/EN buttons in the header). The language route is in `PUBLIC_ENDPOINTS` so it works on the login page; for a logged-in user it also saves `User.language`.
 - `app/routes/procurements.py` (blueprint `procurements`): `/` list, `/procurements/new`, `/procurements/<id>/edit`, `/procurements/<id>/delete` (POST, cascades). Creating redirects to step 2. The list's best price is a SQL `MIN` over received offers, for display only.
 - `app/routes/suppliers.py` (blueprint `suppliers`, prefix `/procurements/<id>/suppliers`): the list with the add form on the same page (GET/POST `""`), `/<supplier_id>/edit`, `/<supplier_id>/delete` (POST, also deletes the offer). A supplier ID that belongs to another procurement gives 404. Names are unique per procurement, compared case-insensitively in the form (the DB constraint is case-sensitive).
 - `app/services/comparison.py`: `compare(estimate_cents, vat_rate, offers: list[OfferInput], cfg: ComparisonConfig) -> ComparisonResult`. Frozen dataclasses; percentages are exact `Decimal`s (round only for display); gross is rounded half up to cents. `ComparisonConfig.from_mapping(app.config)` reads the thresholds. `tests/test_comparison.py` includes a test that fails if the module imports anything beyond the standard library.
 - `app/routes/offers.py` (blueprint `offers`, prefix `/procurements/<id>/offers`): GET shows the comparison and the editable table; POST saves all rows at once. The form is `OffersForm` (a `FieldList` of `OfferRowForm`, one per supplier, matched by a hidden `supplier_id`; IDs of other procurements are ignored). The template looks up each comparison row's form entry in `entries` (dict by supplier ID). `app/static/offers.js` only disables inputs that don't apply to the chosen status; the page works without it.
 - `app/templates/base.html`; `_stepper.html` (macro `stepper(procurement, active)`, `procurement=None` on the new page disables steps 2–3); `_form.html` (macro `field(f, **attrs)` renders label, input and errors with `aria-invalid`; use it for every form field); `_offer_status.html` (macro `offer_status(offer)`: the pending / received / no offer badge).
 - Pico CSS is vendored in `app/static/vendor/pico.min.css` (v2.1.1) so the server needs no internet access; app styles are in `app/static/app.css`.
-- **Dark mode:** `User.theme` is `auto` (follow the OS), `light` or `dark`. `base.html` renders `data-theme` on `<html>` only for light/dark, so Pico's own OS detection handles `auto`. The header button posts to `/settings/theme` (`app/routes/settings.py`, which also injects `theme` into every template) and cycles auto → light → dark. **Every colour in `app.css` must go through the `--app-*` tokens at the top of the file**, which have a light and a dark value; don't hard-code colours elsewhere.
+- **Dark mode:** `User.theme` is `auto` (follow the OS), `light` or `dark`. `base.html` renders `data-theme` on `<html>` only for light/dark, so Pico's own OS detection handles `auto`. The header button posts to `/settings/theme` (`app/routes/settings.py` also injects `theme` and `language_names` into every template) and cycles auto → light → dark. **Every colour in `app.css` must go through the `--app-*` tokens at the top of the file**, which have a light and a dark value; don't hard-code colours elsewhere.
 - `tests/conftest.py` provides `app`, `client`, `db`, `user` (anna/secret, language `de`) and `auth_client` (logged in) fixtures on `TestConfig`. The `app` fixture keeps one app context open across requests, so Flask-Babel's cached locale on `g` carries over: call `flask_babel.refresh()` in a test after changing the user's language. The `user` fixture uses a cheap password hash to keep the suite fast.
 
 ## Architecture and rules that span several files

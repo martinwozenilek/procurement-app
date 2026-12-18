@@ -4,15 +4,22 @@ import re
 from decimal import Decimal
 
 from babel.numbers import NumberFormatError, format_currency, format_decimal, format_percent, parse_decimal
-from flask import current_app, request
+from flask import current_app, request, session
 from flask_babel import get_locale
 from flask_login import current_user
 
+# Shown in the language switch in their own language, so they are not translated.
+LANGUAGE_NAMES = {"de": "Deutsch", "en": "English"}
+
 
 def select_locale() -> str:
+    """The user's saved language; when logged out, the one chosen on the login page;
+    otherwise the browser's preference; otherwise the default."""
     languages = current_app.config["LANGUAGES"]
     if current_user and current_user.is_authenticated and current_user.language in languages:
         return current_user.language
+    if session.get("language") in languages:
+        return session["language"]
     return request.accept_languages.best_match(languages) or current_app.config[
         "BABEL_DEFAULT_LOCALE"
     ]

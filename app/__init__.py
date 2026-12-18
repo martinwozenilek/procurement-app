@@ -22,7 +22,7 @@ def create_app(config_class: type = Config) -> Flask:
     if not app.testing:
         app.config.from_pyfile("config.py", silent=True)  # instance/config.py
 
-    from . import i18n, models  # noqa: F401  (models must be imported for migrations)
+    from . import errors, i18n, models  # noqa: F401  (models must be imported for migrations)
 
     db.init_app(app)
     migrate.init_app(app, db, render_as_batch=True)
@@ -31,10 +31,11 @@ def create_app(config_class: type = Config) -> Flask:
     login_manager.login_view = "auth.login"
     babel.init_app(app, locale_selector=i18n.select_locale)
     i18n.init_app(app)
+    errors.init_app(app)
 
     from .auth import bp as auth_bp
     from .auth import require_login
-    from .cli import user_cli
+    from .cli import seed_command, user_cli
     from .routes.offers import bp as offers_bp
     from .routes.procurements import bp as procurements_bp
     from .routes.settings import bp as settings_bp
@@ -47,5 +48,6 @@ def create_app(config_class: type = Config) -> Flask:
     app.register_blueprint(settings_bp)
     app.before_request(require_login)
     app.cli.add_command(user_cli)
+    app.cli.add_command(seed_command)
 
     return app

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 15:36+0100\n"
+"POT-Creation-Date: 2026-12-18 15:39+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -25,6 +25,56 @@ msgstr "Benutzername oder Passwort ist falsch."
 #: app/auth.py:53
 msgid "You have been logged out."
 msgstr "Sie wurden abgemeldet."
+
+#: app/errors.py:11
+msgid "Bad request"
+msgstr "Ungültige Anfrage"
+
+#: app/errors.py:11
+msgid "The request could not be processed."
+msgstr "Die Anfrage konnte nicht verarbeitet werden."
+
+#: app/errors.py:12
+msgid "Access denied"
+msgstr "Zugriff verweigert"
+
+#: app/errors.py:12
+msgid "You are not allowed to open this page."
+msgstr "Sie dürfen diese Seite nicht öffnen."
+
+#: app/errors.py:13
+msgid "Page not found"
+msgstr "Seite nicht gefunden"
+
+#: app/errors.py:13
+msgid "This page does not exist. It may have been deleted."
+msgstr "Diese Seite gibt es nicht. Vielleicht wurde sie gelöscht."
+
+#: app/errors.py:14
+msgid "Method not allowed"
+msgstr "Methode nicht erlaubt"
+
+#: app/errors.py:14
+msgid "This page cannot be opened this way."
+msgstr "Diese Seite kann so nicht aufgerufen werden."
+
+#: app/errors.py:15
+msgid "Something went wrong"
+msgstr "Etwas ist schiefgelaufen"
+
+#: app/errors.py:15
+msgid "An unexpected error occurred. Please try again."
+msgstr "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
+
+#: app/errors.py:28
+msgid "The form has expired"
+msgstr "Das Formular ist abgelaufen"
+
+#: app/errors.py:29
+msgid "Please go back, reload the page and try again. Your input was not saved."
+msgstr ""
+"Bitte gehen Sie zurück, laden Sie die Seite neu und versuchen Sie es "
+"erneut. Ihre Eingaben wurden nicht gespeichert."
 
 #: app/forms.py:79
 msgid "Username"
@@ -126,11 +176,11 @@ msgstr "Notizen"
 msgid "Enter the net price."
 msgstr "Bitte den Nettopreis eingeben."
 
-#: app/i18n.py:65 app/i18n.py:69 app/i18n.py:71
+#: app/i18n.py:72 app/i18n.py:76 app/i18n.py:78
 msgid "Not a valid number."
 msgstr "Keine gültige Zahl."
 
-#: app/i18n.py:73
+#: app/i18n.py:80
 #, python-format
 msgid "At most %(places)d decimal places."
 msgstr "Höchstens %(places)d Nachkommastellen."
@@ -153,15 +203,15 @@ msgstr "Änderungen gespeichert."
 msgid "Procurement %(ref)s deleted."
 msgstr "Vergabe %(ref)s gelöscht."
 
-#: app/routes/settings.py:13
+#: app/routes/settings.py:15
 msgid "System"
 msgstr "System"
 
-#: app/routes/settings.py:13
+#: app/routes/settings.py:15
 msgid "Light"
 msgstr "Hell"
 
-#: app/routes/settings.py:13
+#: app/routes/settings.py:15
 msgid "Dark"
 msgstr "Dunkel"
 
@@ -200,16 +250,20 @@ msgid "Procurements"
 msgstr "Vergaben"
 
 #: app/templates/base.html:8 app/templates/base.html:17
-#: app/templates/base.html:62
+#: app/templates/base.html:75
 msgid "Procurement App"
 msgstr "Vergabe-App"
 
-#: app/templates/base.html:27
+#: app/templates/base.html:23
+msgid "Language"
+msgstr "Sprache"
+
+#: app/templates/base.html:40
 #, python-format
 msgid "Theme: %(current)s. Switch to: %(next)s"
 msgstr "Darstellung: %(current)s. Wechseln zu: %(next)s"
 
-#: app/templates/base.html:43
+#: app/templates/base.html:56
 msgid "Log out"
 msgstr "Abmelden"
 
@@ -217,6 +271,10 @@ msgstr "Abmelden"
 #: app/templates/auth/login.html:11
 msgid "Log in"
 msgstr "Anmelden"
+
+#: app/templates/errors/error.html:8
+msgid "Back to the procurements"
+msgstr "Zurück zu den Vergaben"
 
 #: app/templates/offers/index.html:8
 #, python-format
