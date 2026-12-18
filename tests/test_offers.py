@@ -276,3 +276,27 @@ def test_list_shows_best_price_after_entry(auth_client, db, procurement):
     data.update({"rows-0-status": "received", "rows-0-price": "77.000"})
     auth_client.post(_url(procurement), data=data)
     assert "77.000,00\xa0€" in auth_client.get("/").get_data(as_text=True)
+
+
+def _summary_card(page, header):
+    start = page.index(f"<header>{header}</header>")
+    return page[start:page.index("</article>", start)]
+
+
+def test_summary_savings_below_estimate(auth_client, db, procurement):
+    a, = _suppliers(db, procurement, "A")
+    _offer(db, a, price=90_000_00)  # estimate 100.000
+    card = _summary_card(auth_client.get(_url(procurement)).get_data(as_text=True), "Einsparung ggü. Schätzung")
+    assert "delta-green" in card and "10.000,00\xa0€" in card and "10\xa0% unter der Schätzung" in card
+    assert "Mehrkosten" not in auth_client.get(_url(procurement)).get_data(as_text=True)
+
+
+def test_summary_over_estimate(auth_client, db, procurement):
+    a, = _suppliers(db, procurement, "A")
+    _offer(db, a, price=104_200_00)  # 4.200 € (4,2 %) over the estimate of 100.000
+    page = auth_client.get(_url(procurement)).get_data(as_text=True)
+    card = _summary_card(page, "Mehrkosten ggü. Schätzung")
+    assert "delta-red" in card
+    assert "4.200,00\xa0€" in card and "-4.200" not in card  # shown as a positive amount
+    assert "4,2\xa0% über der Schätzung" in card
+    assert "Einsparung" not in page

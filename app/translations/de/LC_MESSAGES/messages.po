@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 15:39+0100\n"
+"POT-Creation-Date: 2026-12-18 16:02+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -144,7 +144,7 @@ msgstr "Adresse"
 msgid "This procurement already has a supplier with this name."
 msgstr "Diese Vergabe hat bereits einen Lieferanten mit diesem Namen."
 
-#: app/forms.py:158 app/templates/offers/index.html:81
+#: app/forms.py:158 app/templates/offers/index.html:87
 msgid "Status"
 msgstr "Status"
 
@@ -164,11 +164,11 @@ msgstr "Kein Angebot"
 msgid "Net price"
 msgstr "Nettopreis"
 
-#: app/forms.py:167 app/templates/offers/index.html:106
+#: app/forms.py:167 app/templates/offers/index.html:112
 msgid "Received on"
 msgstr "Eingegangen am"
 
-#: app/forms.py:168 app/templates/offers/index.html:101
+#: app/forms.py:168 app/templates/offers/index.html:107
 msgid "Notes"
 msgstr "Notizen"
 
@@ -234,23 +234,23 @@ msgstr "Lieferant %(name)s gelöscht."
 msgid "General"
 msgstr "Allgemein"
 
-#: app/templates/_stepper.html:7 app/templates/offers/index.html:154
+#: app/templates/_stepper.html:7 app/templates/offers/index.html:160
 #: app/templates/procurements/index.html:16
 #: app/templates/suppliers/index.html:4
 msgid "Suppliers"
 msgstr "Lieferanten"
 
 #: app/templates/_stepper.html:8 app/templates/offers/index.html:3
-#: app/templates/offers/index.html:62 app/templates/procurements/index.html:17
+#: app/templates/offers/index.html:68 app/templates/procurements/index.html:17
 msgid "Offers"
 msgstr "Angebote"
 
-#: app/templates/base.html:8 app/templates/procurements/index.html:4
+#: app/templates/base.html:8 app/templates/base.html:17
+#: app/templates/procurements/index.html:4
 msgid "Procurements"
 msgstr "Vergaben"
 
-#: app/templates/base.html:8 app/templates/base.html:17
-#: app/templates/base.html:75
+#: app/templates/base.html:8 app/templates/base.html:75
 msgid "Procurement App"
 msgstr "Vergabe-App"
 
@@ -310,7 +310,7 @@ msgstr "netto"
 msgid "gross"
 msgstr "brutto"
 
-#: app/templates/offers/index.html:42 app/templates/offers/index.html:95
+#: app/templates/offers/index.html:42 app/templates/offers/index.html:101
 msgid "Best offer"
 msgstr "Bestes Angebot"
 
@@ -318,19 +318,29 @@ msgstr "Bestes Angebot"
 msgid "No offers received yet."
 msgstr "Noch keine Angebote eingegangen."
 
-#: app/templates/offers/index.html:53
+#: app/templates/offers/index.html:55 app/templates/offers/index.html:58
 msgid "Savings vs. estimate"
 msgstr "Einsparung ggü. Schätzung"
 
-#: app/templates/offers/index.html:56
-msgid "of the estimate"
-msgstr "der Schätzung"
+#: app/templates/offers/index.html:60
+#, python-format
+msgid "%(pct)s below the estimate"
+msgstr "%(pct)s unter der Schätzung"
+
+#: app/templates/offers/index.html:62
+msgid "Over estimate"
+msgstr "Mehrkosten ggü. Schätzung"
 
 #: app/templates/offers/index.html:64
+#, python-format
+msgid "%(pct)s above the estimate"
+msgstr "%(pct)s über der Schätzung"
+
+#: app/templates/offers/index.html:70
 msgid "received / no offer / pending"
 msgstr "eingegangen / kein Angebot / ausstehend"
 
-#: app/templates/offers/index.html:69
+#: app/templates/offers/index.html:75
 msgid ""
 "No offers received yet. Set a supplier's status to “Received” and enter "
 "the net price."
@@ -338,64 +348,64 @@ msgstr ""
 "Noch keine Angebote eingegangen. Setzen Sie den Status eines Lieferanten "
 "auf „Eingegangen“ und tragen Sie den Nettopreis ein."
 
-#: app/templates/offers/index.html:79
+#: app/templates/offers/index.html:85
 msgid "Rank"
 msgstr "Rang"
 
-#: app/templates/offers/index.html:80
+#: app/templates/offers/index.html:86
 msgid "Supplier"
 msgstr "Lieferant"
 
-#: app/templates/offers/index.html:82
+#: app/templates/offers/index.html:88
 msgid "Net"
 msgstr "Netto"
 
-#: app/templates/offers/index.html:83
+#: app/templates/offers/index.html:89
 msgid "Gross"
 msgstr "Brutto"
 
-#: app/templates/offers/index.html:84
+#: app/templates/offers/index.html:90
 msgid "Δ to estimate"
 msgstr "Δ zur Schätzung"
 
-#: app/templates/offers/index.html:85
+#: app/templates/offers/index.html:91
 msgid "Δ to best"
 msgstr "Δ zum Besten"
 
-#: app/templates/offers/index.html:86
+#: app/templates/offers/index.html:92
 msgid "Flags"
 msgstr "Hinweise"
 
-#: app/templates/offers/index.html:101
+#: app/templates/offers/index.html:107
 #, python-format
 msgid "Notes for %(name)s"
 msgstr "Notizen zu %(name)s"
 
-#: app/templates/offers/index.html:105
+#: app/templates/offers/index.html:111
 #, python-format
 msgid "Status for %(name)s"
 msgstr "Status von %(name)s"
 
-#: app/templates/offers/index.html:106
+#: app/templates/offers/index.html:112
 #, python-format
 msgid "Received on (%(name)s)"
 msgstr "Eingegangen am (%(name)s)"
 
-#: app/templates/offers/index.html:110
+#: app/templates/offers/index.html:116
 #, python-format
 msgid "Net price for %(name)s"
 msgstr "Nettopreis von %(name)s"
 
-#: app/templates/offers/index.html:131
+#: app/templates/offers/index.html:137
 msgid "Unusually low"
 msgstr "Ungewöhnlich niedrig"
 
-#: app/templates/offers/index.html:142 app/templates/procurements/form.html:25
+#: app/templates/offers/index.html:148 app/templates/procurements/form.html:25
 #: app/templates/suppliers/edit.html:18
 msgid "Save"
 msgstr "Speichern"
 
-#: app/templates/offers/index.html:147
+#: app/templates/offers/index.html:153
 msgid ""
 "Best offer: the lowest net price among the offers received. Tied prices "
 "are all marked."
@@ -403,12 +413,12 @@ msgstr ""
 "Bestes Angebot: der niedrigste Nettopreis unter den eingegangenen "
 "Angeboten. Bei Gleichstand werden alle markiert."
 
-#: app/templates/offers/index.html:148
+#: app/templates/offers/index.html:154
 #, python-format
 msgid "Δ to estimate: green up to %(green)s, yellow up to %(yellow)s, red above."
 msgstr "Δ zur Schätzung: grün bis %(green)s, gelb bis %(yellow)s, rot darüber."
 
-#: app/templates/offers/index.html:149
+#: app/templates/offers/index.html:155
 #, python-format
 msgid ""
 "Unusually low: at least %(next)s below the next higher offer, or at least"

@@ -50,12 +50,18 @@
     {% endif %}
   </article>
   <article>
-    <header>{{ _("Savings vs. estimate") }}</header>
-    {% if result.savings_cents is not none %}
-      <p class="figure {{ 'delta-green' if result.savings_cents >= 0 else 'delta-red' }}">{{ result.savings_cents | money }}</p>
-      <small class="muted">{{ result.savings_pct | percent }} {{ _("of the estimate") }}</small>
-    {% else %}
+    {# The label says which way it goes, so the amount is always shown as a positive number. #}
+    {% if result.savings_cents is none %}
+      <header>{{ _("Savings vs. estimate") }}</header>
       <p class="figure muted">–</p>
+    {% elif result.savings_cents >= 0 %}
+      <header>{{ _("Savings vs. estimate") }}</header>
+      <p class="figure delta-green">{{ result.savings_cents | money }}</p>
+      <small class="muted">{{ _("%(pct)s below the estimate", pct=result.savings_pct | percent) }}</small>
+    {% else %}
+      <header>{{ _("Over estimate") }}</header>
+      <p class="figure delta-red">{{ result.savings_cents | abs | money }}</p>
+      <small class="muted">{{ _("%(pct)s above the estimate", pct=result.savings_pct | abs | percent) }}</small>
     {% endif %}
   </article>
   <article>
