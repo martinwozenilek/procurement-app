@@ -103,6 +103,50 @@ def test_list_counts_are_per_procurement(auth_client, db):
     assert "–" in row                # no best price
 
 
+def test_list_shows_creator_display_name(auth_client, db, user):
+    from app.models import User
+
+    nameless = User(username="bob", display_name="", password_hash="x")
+    db.session.add(nameless)
+    db.session.commit()
+    _make(db, ref="V-1", title="Eins", created_by_id=user.id)
+    _make(db, ref="V-2", title="Zwei", created_by_id=nameless.id)
+    _make(db, ref="V-3", title="Drei")  # e.g. seeded without --user
+
+    page = auth_client.get("/").get_data(as_text=True)
+    assert "<th>Angelegt von</th>" in page
+
+    def row(title):
+        start = page.index(f"<td>{title}</td>")
+        return page[start:page.index("</tr>", start)]
+
+    assert "<td>Anna Admin</td>" in row("Eins")
+    assert "<td>bob</td>" in row("Zwei")   # falls back to the username
+    assert "<td>–</td>" in row("Drei")
+
+
+def test_list_loads_creators_in_one_query(auth_client, db, user):
+    from sqlalchemy import event
+
+    from app.models import User
+
+    for i in range(5):  # a different creator per row, so each would need its own query
+        creator = User(username=f"u{i}", display_name=f"User {i}", password_hash="x")
+        db.session.add(creator)
+        db.session.flush()
+        _make(db, ref=f"V-{i}", title=f"T{i}", created_by_id=creator.id)
+    db.session.expire_all()
+    statements = []
+    listener = lambda *args: statements.append(args[2])  # noqa: E731
+    event.listen(db.engine, "before_cursor_execute", listener)
+    try:
+        auth_client.get("/")
+    finally:
+        event.remove(db.engine, "before_cursor_execute", listener)
+    user_queries = [s for s in statements if 'FROM "user"' in s or "FROM user" in s]
+    assert len(user_queries) <= 2, user_queries  # the logged-in user + at most one, not one per row
+
+
 # --- create ----------------------------------------------------------------------
 
 

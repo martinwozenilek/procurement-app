@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 16:02+0100\n"
+"POT-Creation-Date: 2026-12-18 16:05+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -112,7 +112,7 @@ msgstr "MwSt.-Satz (%)"
 msgid "Must be between 0 and 100."
 msgstr "Muss zwischen 0 und 100 liegen."
 
-#: app/forms.py:113 app/routes/procurements.py:103
+#: app/forms.py:113 app/routes/procurements.py:104
 msgid "This reference number is already in use."
 msgstr "Diese Vergabenummer ist bereits vergeben."
 
@@ -189,16 +189,16 @@ msgstr "Höchstens %(places)d Nachkommastellen."
 msgid "Offers saved."
 msgstr "Angebote gespeichert."
 
-#: app/routes/procurements.py:55
+#: app/routes/procurements.py:56
 #, python-format
 msgid "Procurement %(ref)s created."
 msgstr "Vergabe %(ref)s angelegt."
 
-#: app/routes/procurements.py:73
+#: app/routes/procurements.py:74
 msgid "Changes saved."
 msgstr "Änderungen gespeichert."
 
-#: app/routes/procurements.py:84
+#: app/routes/procurements.py:85
 #, python-format
 msgid "Procurement %(ref)s deleted."
 msgstr "Vergabe %(ref)s gelöscht."
@@ -235,13 +235,13 @@ msgid "General"
 msgstr "Allgemein"
 
 #: app/templates/_stepper.html:7 app/templates/offers/index.html:160
-#: app/templates/procurements/index.html:16
+#: app/templates/procurements/index.html:17
 #: app/templates/suppliers/index.html:4
 msgid "Suppliers"
 msgstr "Lieferanten"
 
 #: app/templates/_stepper.html:8 app/templates/offers/index.html:3
-#: app/templates/offers/index.html:68 app/templates/procurements/index.html:17
+#: app/templates/offers/index.html:68 app/templates/procurements/index.html:18
 msgid "Offers"
 msgstr "Angebote"
 
@@ -462,18 +462,22 @@ msgid "Really delete procurement %(ref)s?"
 msgstr "Vergabe %(ref)s wirklich löschen?"
 
 #: app/templates/procurements/index.html:15
+msgid "Created by"
+msgstr "Angelegt von"
+
+#: app/templates/procurements/index.html:16
 msgid "Estimate (net)"
 msgstr "Schätzung (netto)"
 
-#: app/templates/procurements/index.html:18
+#: app/templates/procurements/index.html:19
 msgid "Best price (net)"
 msgstr "Bestpreis (netto)"
 
-#: app/templates/procurements/index.html:37
+#: app/templates/procurements/index.html:39
 msgid "No procurements yet."
 msgstr "Noch keine Vergaben vorhanden."
 
-#: app/templates/procurements/index.html:38
+#: app/templates/procurements/index.html:40
 msgid "Create the first procurement"
 msgstr "Erste Vergabe anlegen"
 

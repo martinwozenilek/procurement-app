@@ -5,6 +5,7 @@ from flask_babel import gettext as _
 from flask_login import current_user
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import joinedload
 
 from ..extensions import db
 from ..forms import ProcurementForm
@@ -34,9 +35,9 @@ def index():
         .scalar_subquery()
     )
     rows = db.session.execute(
-        select(Procurement, supplier_count, offer_count, best_price).order_by(
-            Procurement.created_at.desc(), Procurement.id.desc()
-        )
+        select(Procurement, supplier_count, offer_count, best_price)
+        .options(joinedload(Procurement.created_by))  # one query, not one per row
+        .order_by(Procurement.created_at.desc(), Procurement.id.desc())
     ).all()
     return render_template("procurements/index.html", rows=rows)
 

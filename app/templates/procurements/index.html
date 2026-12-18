@@ -12,6 +12,7 @@
     <tr>
       <th>{{ _("Reference no.") }}</th>
       <th>{{ _("Title") }}</th>
+      <th>{{ _("Created by") }}</th>
       <th class="num">{{ _("Estimate (net)") }}</th>
       <th class="num">{{ _("Suppliers") }}</th>
       <th class="num">{{ _("Offers") }}</th>
@@ -23,6 +24,7 @@
     <tr>
       <td><a href="{{ url_for('procurements.edit', id=p.id) }}">{{ p.reference_no }}</a></td>
       <td>{{ p.title }}</td>
+      <td>{{ (p.created_by.display_name or p.created_by.username) if p.created_by else "–" }}</td>
       <td class="num">{{ p.cost_estimate_cents | money }}</td>
       <td class="num"><a href="{{ url_for('suppliers.index', id=p.id) }}">{{ supplier_count | number }}</a></td>
       <td class="num"><a href="{{ url_for('offers.index', id=p.id) }}">{{ offer_count | number }}</a></td>
