@@ -23,3 +23,22 @@ def client(app):
 @pytest.fixture
 def db(app):
     return _db
+
+
+@pytest.fixture
+def user(db):
+    from app.models import User
+
+    u = User(username="anna", display_name="Anna Admin", language="de")
+    u.set_password("secret")
+    db.session.add(u)
+    db.session.commit()
+    return u
+
+
+@pytest.fixture
+def auth_client(client, user):
+    """A test client already logged in as `user`."""
+    resp = client.post("/login", data={"username": "anna", "password": "secret"})
+    assert resp.status_code == 302
+    return client

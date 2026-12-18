@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 15:12+0100\n"
+"POT-Creation-Date: 2026-12-18 15:15+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -17,6 +17,14 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
+
+#: app/auth.py:44
+msgid "Invalid username or password."
+msgstr "Benutzername oder Passwort ist falsch."
+
+#: app/auth.py:53
+msgid "You have been logged out."
+msgstr "Sie wurden abgemeldet."
 
 #: app/templates/_stepper.html:6
 msgid "General"
@@ -35,9 +43,18 @@ msgid "Procurements"
 msgstr "Vergaben"
 
 #: app/templates/base.html:6 app/templates/base.html:14
-#: app/templates/base.html:33
+#: app/templates/base.html:42
 msgid "Procurement App"
 msgstr "Vergabe-App"
+
+#: app/templates/base.html:23
+msgid "Log out"
+msgstr "Abmelden"
+
+#: app/templates/auth/login.html:2 app/templates/auth/login.html:5
+#: app/templates/auth/login.html:15
+msgid "Log in"
+msgstr "Anmelden"
 
 #: app/templates/main/index.html:4
 msgid "No procurements yet."

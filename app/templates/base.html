@@ -15,6 +15,15 @@
       </ul>
       <ul>
         {% block nav %}{% endblock %}
+        {% if current_user.is_authenticated %}
+          <li><span class="muted">{{ current_user.display_name or current_user.username }}</span></li>
+          <li>
+            <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="secondary outline">{{ _("Log out") }}</button>
+            </form>
+          </li>
+        {% endif %}
       </ul>
     </nav>
   </header>

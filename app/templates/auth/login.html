@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Log in") }}{% endblock %}
+{% block content %}
+<article class="login-box">
+  <h1>{{ _("Log in") }}</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {% for field in [form.username, form.password] %}
+      <label for="{{ field.id }}">{{ field.label.text }}</label>
+      {{ field(autocomplete="username" if field.name == "username" else "current-password",
+               autofocus=(field.name == "username"),
+               **({"aria-invalid": "true"} if field.errors else {})) }}
+      {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    {% endfor %}
+    <button type="submit">{{ _("Log in") }}</button>
+  </form>
+</article>
+{% endblock %}

@@ -28,11 +28,18 @@ def create_app(config_class: type = Config) -> Flask:
     migrate.init_app(app, db, render_as_batch=True)
     csrf.init_app(app)
     login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
     babel.init_app(app, locale_selector=i18n.select_locale)
     i18n.init_app(app)
 
+    from .auth import bp as auth_bp
+    from .auth import require_login
+    from .cli import user_cli
     from .routes.main import bp as main_bp
 
+    app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
+    app.before_request(require_login)
+    app.cli.add_command(user_cli)
 
     return app

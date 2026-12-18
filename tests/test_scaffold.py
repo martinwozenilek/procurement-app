@@ -1,22 +1,28 @@
 """Milestone 1: the app starts, models and constraints work, i18n is wired up."""
 
 import pytest
-from flask_babel import force_locale
+from flask_babel import force_locale, refresh
 from sqlalchemy.exc import IntegrityError
 
 from app.i18n import money, percent
 from app.models import Offer, Procurement, Supplier, User
 
 
-def test_index_german_by_default(client):
-    resp = client.get("/", headers={"Accept-Language": "de-DE,de;q=0.9"})
+def test_index_uses_user_language(auth_client, user, db):
+    resp = auth_client.get("/", headers={"Accept-Language": "en"})
     assert resp.status_code == 200
-    assert "Vergaben" in resp.get_data(as_text=True)
+    assert "Vergaben" in resp.get_data(as_text=True)  # user.language wins over the browser
+
+    user.language = "en"
+    db.session.commit()
+    refresh()  # the fixture's app context (and Babel's cached locale on g) spans requests
+    assert "Procurements" in auth_client.get("/").get_data(as_text=True)
 
 
-def test_index_english(client):
-    resp = client.get("/", headers={"Accept-Language": "en-US,en;q=0.9"})
-    assert "Procurements" in resp.get_data(as_text=True)
+@pytest.mark.parametrize(("lang", "text"), [("de-DE,de;q=0.9", "Anmelden"), ("en-US", "Log in")])
+def test_login_page_follows_browser_language(client, lang, text):
+    resp = client.get("/login", headers={"Accept-Language": lang})
+    assert text in resp.get_data(as_text=True)
 
 
 @pytest.mark.parametrize(
