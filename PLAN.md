@@ -23,6 +23,7 @@ Runs on the internal single internal server for now.
 | Offer date | `Offer.received_at` is a date (no time) |
 | Saving step 3 | All rows are validated first; if one row is invalid, nothing is saved. A *received* offer needs a price; the price is ignored for *no offer*; setting a row back to *pending* deletes its offer (including date and notes) |
 | Lots | Not supported |
+| Hosting | gunicorn as a systemd user service on the server, port 8000, plain HTTP on the internal network. SQLite in WAL mode; `deploy/update.sh` backs up the DB before migrating |
 | Auth | Login with username and password (hashed). Users are created with the CLI (`flask user create`). No self-registration and no audit trail |
 | Out of scope for now | PDF export, GLPI API, weighted criteria, lots |
 
@@ -124,7 +125,7 @@ procurement-app/
 4. **Step 2** ✅ (2026-12-18): add, edit and delete suppliers
 5. **Step 3** ✅ (2026-12-18): comparison service with tests, offer entry, comparison table, flags
 6. **i18n & polish** ✅ (2026-12-18): German translations, language switch, number formats, sample data command (`flask seed`)
-7. **Run on the server**: README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
+7. **Run on the server** ✅ (2026-12-18): README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
 
 ## Later
 

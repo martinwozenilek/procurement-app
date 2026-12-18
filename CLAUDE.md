@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1–6 are done (scaffold, auth, step 1 procurements, step 2 suppliers, step 3 offers & comparison, i18n & polish), plus dark mode. Milestone 7 (run on the server) is next; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+All milestones (1–7) are done, plus dark mode. `README.md` covers setup, configuration and running on the server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 
@@ -13,7 +13,7 @@ A Flask web app for managing procurements (Vergaben) in the German public sector
 2. the supplier list
 3. offer entry and price comparison
 
-It runs only on the internal single internal server for now.
+It runs only on the internal single internal server for now, as a systemd user service with gunicorn (see README).
 
 ## Stack
 
@@ -32,14 +32,17 @@ uv run flask seed [--user NAME]  # sample procurements (made-up companies); skip
 uv run pytest                              # all tests
 uv run pytest tests/test_comparison.py::test_name   # a single test
 uv run pybabel extract -F babel.cfg -k _l -o messages.pot . && uv run pybabel update -i messages.pot -d app/translations
-uv run pybabel compile -d app/translations # required after editing .po files
+uv run pybabel compile -d app/translations # required after editing .po files (.mo files are not in git)
 # tests/test_i18n.py fails if a marked string is missing from the .po file or untranslated
+./deploy/update.sh                         # production update on the server: uv sync, DB backup, migrate, compile, restart
+systemctl --user status|restart procurement-app; journalctl --user -u procurement-app -f
 ```
 
 ## Code layout (as built)
 
+- `wsgi.py` + `gunicorn.conf.py`: production entry point. `wsgi.py` refuses to start with the default `SECRET_KEY`. `deploy/procurement-app.service` is a systemd **user** unit (lingering is on for the account); `deploy/update.sh` is the update procedure.
 - `config.py`: `Config` (defaults, comparison thresholds, Δ colour thresholds) and `TestConfig` (in-memory SQLite, no CSRF). Secrets and machine-specific overrides go in `instance/config.py` (not checked in); `SECRET_KEY` and `DATABASE_URL` can also come from the environment.
-- `app/__init__.py`: `create_app()` factory. It also switches on `PRAGMA foreign_keys` for SQLite, which the cascade deletes depend on.
+- `app/__init__.py`: `create_app()` factory. It also sets SQLite pragmas on every connection: `foreign_keys` (the cascade deletes depend on it), `journal_mode=WAL` and `busy_timeout` (for several gunicorn workers).
 - `app/extensions.py`: the extension objects and the SQLAlchemy constraint naming convention. Migrations use `render_as_batch=True` so Alembic can alter SQLite tables; keep both.
 - `app/models.py`: `User`, `Procurement`, `Supplier`, `Offer`, plus the Flask-Login `user_loader`. DB check constraints enforce estimate ≥ 0 and the status/price rule on `Offer`. Alembic autogenerate does not detect check constraints: add them to migrations by hand, named with `op.f('ck_<table>_<name>')` so the naming convention doesn't prefix them twice.
 - `app/i18n.py`: locale selector (the logged-in user's `language`, else the language chosen on the login page (stored in the session), else `Accept-Language`, else `de`); the Jinja filters `money` (cents → currency, `signed=True` adds `+`), `percent` (percent units, one decimal, `signed=True` adds `+`) and `number`; and `parse_decimal_input` / `format_decimal_input` for numbers users type (`12.345,67` in de, `12,345.67` in en; rejects the other locale's format, `NaN`, exponents and too many decimals).

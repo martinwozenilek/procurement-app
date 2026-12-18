@@ -10,9 +10,13 @@ from .extensions import babel, csrf, db, login_manager, migrate
 @event.listens_for(Engine, "connect")
 def _sqlite_foreign_keys(dbapi_connection, connection_record):
     # SQLite ignores ON DELETE CASCADE unless foreign keys are switched on.
+    # WAL lets readers continue while one gunicorn worker writes (a no-op for :memory:).
+    # busy_timeout makes a second writer wait instead of failing at once.
     if dbapi_connection.__class__.__module__.startswith("sqlite3"):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
         cursor.close()
 
 

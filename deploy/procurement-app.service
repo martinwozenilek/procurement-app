@@ -1,0 +1,21 @@
+# systemd *user* unit for running the app with gunicorn on the server.
+# Install:  see README.md, "Run on the server".
+# Runs from the checkout in ~/Development/procurement-app; adjust the paths if it lives elsewhere.
+
+[Unit]
+Description=Procurement App (gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Development/procurement-app
+# SECRET_KEY comes from instance/config.py (or add Environment=SECRET_KEY=... via `systemctl --user edit`).
+Environment=PROCUREMENT_BIND=0.0.0.0:8000
+ExecStart=%h/Development/procurement-app/.venv/bin/gunicorn
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
