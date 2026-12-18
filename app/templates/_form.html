@@ -1,0 +1,12 @@
+{# Renders a label, the input and its errors. Extra keyword arguments become HTML attributes. #}
+{% macro field(f) %}
+  {% set attrs = dict(kwargs) %}
+  {% if f.errors %}
+    {% set _ = attrs.update({"aria-invalid": "true", "aria-describedby": f.id ~ "-error"}) %}
+  {% endif %}
+  <label for="{{ f.id }}">{{ f.label.text }}</label>
+  {{ f(**attrs) }}
+  {% if f.errors %}
+    <small id="{{ f.id }}-error" class="error">{{ f.errors | join(" ") }}</small>
+  {% endif %}
+{% endmacro %}

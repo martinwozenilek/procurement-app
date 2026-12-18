@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1 (scaffold) and 2 (auth) are done; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+Milestones 1 (scaffold), 2 (auth) and 3 (step 1: procurements) are done; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 
@@ -23,15 +23,15 @@ Python 3.14, Flask 3, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-WTF, Flas
 
 ```bash
 uv sync                                    # install deps
-uv run flask --app app run --debug         # dev server (add --host 0.0.0.0 for access from other machines)
-uv run flask --app app db upgrade          # apply migrations
-uv run flask --app app db migrate -m "msg" # create a migration after changing models
-uv run flask --app app user create NAME [--display-name ..] [--language de|en]   # prompts for password; no self-registration
-uv run flask --app app user list | set-password NAME
-uv run flask --app app seed                # sample data (milestone 6, not built yet)
+uv run flask run --debug                 # dev server (.flaskenv sets FLASK_APP) (add --host 0.0.0.0 for access from other machines)
+uv run flask db upgrade          # apply migrations
+uv run flask db migrate -m "msg" # create a migration after changing models
+uv run flask user create NAME [--display-name ..] [--language de|en]   # prompts for password; no self-registration
+uv run flask user list | set-password NAME
+uv run flask seed                # sample data (milestone 6, not built yet)
 uv run pytest                              # all tests
 uv run pytest tests/test_comparison.py::test_name   # a single test
-uv run pybabel extract -F babel.cfg -o messages.pot . && uv run pybabel update -i messages.pot -d app/translations
+uv run pybabel extract -F babel.cfg -k _l -o messages.pot . && uv run pybabel update -i messages.pot -d app/translations
 uv run pybabel compile -d app/translations # required after editing .po files
 ```
 
@@ -41,14 +41,15 @@ uv run pybabel compile -d app/translations # required after editing .po files
 - `app/__init__.py`: `create_app()` factory. It also switches on `PRAGMA foreign_keys` for SQLite, which the cascade deletes depend on.
 - `app/extensions.py`: the extension objects and the SQLAlchemy constraint naming convention. Migrations use `render_as_batch=True` so Alembic can alter SQLite tables; keep both.
 - `app/models.py`: `User`, `Procurement`, `Supplier`, `Offer`, plus the Flask-Login `user_loader`. DB check constraints enforce estimate ≥ 0 and the status/price rule on `Offer`.
-- `app/i18n.py`: locale selector (user's language, else `Accept-Language`, else `de`) and the Jinja filters `money` (cents → currency), `percent` (percent units, one decimal, `signed=True` adds `+`) and `number`.
+- `app/i18n.py`: locale selector (user's language, else `Accept-Language`, else `de`); the Jinja filters `money` (cents → currency), `percent` (percent units, one decimal, `signed=True` adds `+`) and `number`; and `parse_decimal_input` / `format_decimal_input` for numbers users type (`12.345,67` in de, `12,345.67` in en; rejects the other locale's format, `NaN`, exponents and too many decimals).
 - `app/auth.py`: `/login` (GET/POST) and `/logout` (POST only, CSRF-protected). `require_login()` is registered as a global `before_request` hook, so **new routes are protected automatically**; only endpoints in `PUBLIC_ENDPOINTS` are open. The `next` redirect only accepts local paths.
-- `app/forms.py`: WTForms forms; labels use `lazy_gettext`.
+- `app/forms.py`: WTForms forms. `LocaleDecimalField` (a `Decimal`) and `MoneyField` (integer cents) parse and render numbers in the user's locale; use them for every number input. Labels and validator messages use `lazy_gettext` imported as `_l`, which is why extraction needs `-k _l`.
 - `app/cli.py`: the `flask user` command group.
-- `app/routes/main.py`: placeholder `/` until milestone 3 replaces it with the procurement list.
-- `app/templates/base.html`, `_stepper.html` (macro `stepper(procurement, active)`; it links to the `procurements.edit`, `suppliers.index` and `offers.index` endpoints that later milestones must create).
+- `app/routes/procurements.py` (blueprint `procurements`): `/` list, `/procurements/new`, `/procurements/<id>/edit`, `/procurements/<id>/delete` (POST, cascades). Creating redirects to step 2. The list's best price is a SQL `MIN` over received offers, for display only.
+- `app/routes/suppliers.py`, `app/routes/offers.py`: placeholder pages (`coming_soon.html`) so the step bar links work; milestones 4 and 5 replace them.
+- `app/templates/base.html`; `_stepper.html` (macro `stepper(procurement, active)`, `procurement=None` on the new page disables steps 2–3); `_form.html` (macro `field(f, **attrs)` renders label, input and errors with `aria-invalid`; use it for every form field).
 - Pico CSS is vendored in `app/static/vendor/pico.min.css` (v2.1.1) so the server needs no internet access; app styles are in `app/static/app.css`.
-- `tests/conftest.py` provides `app`, `client`, `db`, `user` (anna/secret, language `de`) and `auth_client` (logged in) fixtures on `TestConfig`. The `app` fixture keeps one app context open across requests, so Flask-Babel's cached locale on `g` carries over: call `flask_babel.refresh()` in a test after changing the user's language.
+- `tests/conftest.py` provides `app`, `client`, `db`, `user` (anna/secret, language `de`) and `auth_client` (logged in) fixtures on `TestConfig`. The `app` fixture keeps one app context open across requests, so Flask-Babel's cached locale on `g` carries over: call `flask_babel.refresh()` in a test after changing the user's language. The `user` fixture uses a cheap password hash to keep the suite fast.
 
 ## Architecture and rules that span several files
 

@@ -57,3 +57,15 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .inline-form button { margin: 0; padding: 0.35rem 0.75rem; }
 .login-box { max-width: 26rem; margin: 3rem auto; }
 small.error { color: var(--delta-red); display: block; margin-top: -0.5rem; margin-bottom: 1rem; }
+
+/* Pages and forms */
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.page-head h1 { margin: 0; }
+.empty-state { text-align: center; color: var(--pico-muted-color); }
+.form-actions { display: flex; gap: 0.75rem; }
+.form-actions > * { width: auto; }
+.num-input { text-align: right; font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) { .grid > .span-2 { grid-column: span 2; } .grid:has(> .span-2) { grid-template-columns: 1fr 1fr 1fr; } }
+.danger-zone { margin-top: 3rem; border-top: 1px solid var(--pico-muted-border-color); padding-top: 1rem; }
+.danger-zone summary { color: var(--delta-red); }
+button.danger { background: var(--delta-red); border-color: var(--delta-red); }

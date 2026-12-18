@@ -1,0 +1,232 @@
+"""Milestone 3: list, create, edit and delete procurements (step 1)."""
+
+from decimal import Decimal
+
+import pytest
+from flask_babel import force_locale, refresh
+from sqlalchemy import select
+
+from app.i18n import parse_decimal_input
+from app.models import Offer, Procurement, Supplier
+
+
+def _form(**overrides):
+    data = {
+        "reference_no": "V-2026-001",
+        "title": "Laptops",
+        "description": "50 Notebooks",
+        "cost_estimate": "12.345,67",
+        "vat_rate": "19",
+    }
+    data.update(overrides)
+    return data
+
+
+def _make(db, user=None, ref="V-1", estimate=100_000, **kw):
+    p = Procurement(reference_no=ref, title=kw.pop("title", "T"), cost_estimate_cents=estimate, **kw)
+    db.session.add(p)
+    db.session.commit()
+    return p
+
+
+def _all(db):
+    return db.session.scalars(select(Procurement)).all()
+
+
+# --- parsing typed numbers -----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("locale", "text", "expected"),
+    [
+        ("de", "12.345,67", Decimal("12345.67")),
+        ("de", "1234,5", Decimal("1234.5")),
+        ("de", " 1.000 € ", Decimal("1000")),
+        ("de", "0", Decimal("0")),
+        ("en", "12,345.67", Decimal("12345.67")),
+        ("en", "€1,000", Decimal("1000")),
+        ("de", "-5", Decimal("-5")),  # sign is allowed here, ranges are checked by the form
+    ],
+)
+def test_parse_decimal_input(app, locale, text, expected):
+    with app.test_request_context(), force_locale(locale):
+        assert parse_decimal_input(text, 2) == expected
+
+
+@pytest.mark.parametrize(
+    ("locale", "text"),
+    [("de", "12,345.67"), ("en", "12.345,67"), ("de", "abc"), ("de", "NaN"),
+     ("de", "Infinity"), ("de", "1e5"), ("de", "1,234"), ("en", "1.234")],
+)
+def test_parse_decimal_input_rejects(app, locale, text):
+    # "1,234" in de and "1.234" in en are 3 decimals: too many for money.
+    with app.test_request_context(), force_locale(locale), pytest.raises(ValueError):
+        parse_decimal_input(text, 2)
+
+
+# --- list ------------------------------------------------------------------------
+
+
+def test_list_empty(auth_client):
+    page = auth_client.get("/").get_data(as_text=True)
+    assert "Noch keine Vergaben vorhanden." in page
+
+
+def test_list_shows_counts_and_best_price(auth_client, db):
+    p = _make(db, ref="V-7", title="Drucker", estimate=500_000)
+    a, b, c, d = (Supplier(procurement=p, name=n) for n in "ABCD")
+    db.session.add_all([
+        Offer(supplier=a, status="received", price_cents=420_000),
+        Offer(supplier=b, status="received", price_cents=399_950),
+        Offer(supplier=c, status="no_offer"),
+        d,  # pending
+    ])
+    db.session.commit()
+    page = auth_client.get("/").get_data(as_text=True)
+    assert "V-7" in page and "Drucker" in page
+    assert "5.000,00\xa0€" in page  # estimate
+    assert "3.999,50\xa0€" in page  # best received offer
+    assert ">4</a>" in page          # suppliers
+    assert ">2</a>" in page          # received offers
+
+
+# --- create ----------------------------------------------------------------------
+
+
+def test_new_form_has_defaults(auth_client):
+    page = auth_client.get("/procurements/new").get_data(as_text=True)
+    assert 'value="0,00"' in page
+    assert 'value="19"' in page
+
+
+def test_create(auth_client, db, user):
+    resp = auth_client.post("/procurements/new", data=_form())
+    p = _all(db)[0]
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == f"/procurements/{p.id}/suppliers"
+    assert p.reference_no == "V-2026-001"
+    assert p.cost_estimate_cents == 1_234_567
+    assert p.vat_rate == Decimal("19")
+    assert p.created_by_id == user.id
+
+
+def test_create_english_input(auth_client, db, user):
+    user.language = "en"
+    db.session.commit()
+    refresh()
+    auth_client.post("/procurements/new", data=_form(cost_estimate="12,345.67", vat_rate="7.5"))
+    p = _all(db)[0]
+    assert p.cost_estimate_cents == 1_234_567
+    assert p.vat_rate == Decimal("7.5")
+
+
+def test_create_strips_whitespace(auth_client, db):
+    auth_client.post("/procurements/new", data=_form(reference_no="  V-9  ", title=" X "))
+    p = _all(db)[0]
+    assert (p.reference_no, p.title) == ("V-9", "X")
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"reference_no": ""}, "Dieses Feld wird benötigt."),
+        ({"title": ""}, "Dieses Feld wird benötigt."),
+        ({"cost_estimate": ""}, "Dieses Feld wird benötigt."),
+        ({"cost_estimate": "-1"}, "Darf nicht negativ sein."),
+        ({"cost_estimate": "abc"}, "Keine gültige Zahl."),
+        ({"cost_estimate": "1,234"}, "Höchstens 2 Nachkommastellen."),
+        ({"vat_rate": "101"}, "Muss zwischen 0 und 100 liegen."),
+        ({"vat_rate": "-1"}, "Muss zwischen 0 und 100 liegen."),
+    ],
+)
+def test_create_validation(auth_client, db, overrides, message):
+    resp = auth_client.post("/procurements/new", data=_form(**overrides))
+    assert resp.status_code == 200
+    assert message in resp.get_data(as_text=True)
+    assert _all(db) == []
+
+
+def test_invalid_input_is_shown_again(auth_client):
+    page = auth_client.post("/procurements/new", data=_form(cost_estimate="abc")).get_data(as_text=True)
+    assert 'value="abc"' in page
+    assert 'aria-invalid="true"' in page
+
+
+def test_create_duplicate_reference_no(auth_client, db):
+    _make(db, ref="V-2026-001")
+    resp = auth_client.post("/procurements/new", data=_form())
+    assert "Diese Vergabenummer ist bereits vergeben." in resp.get_data(as_text=True)
+    assert len(_all(db)) == 1
+
+
+# --- edit ------------------------------------------------------------------------
+
+
+def test_edit_form_shows_values_in_locale(auth_client, db):
+    p = _make(db, estimate=1_234_567, vat_rate=Decimal("7.00"))
+    page = auth_client.get(f"/procurements/{p.id}/edit").get_data(as_text=True)
+    assert 'value="12.345,67"' in page
+    assert 'value="7"' in page
+
+
+def test_edit(auth_client, db):
+    p = _make(db, ref="V-1")
+    resp = auth_client.post(f"/procurements/{p.id}/edit", data=_form(reference_no="V-1", title="Neu"))
+    assert resp.headers["Location"] == f"/procurements/{p.id}/edit"
+    db.session.refresh(p)
+    assert p.title == "Neu"
+    assert p.cost_estimate_cents == 1_234_567
+
+
+def test_edit_to_existing_reference_no(auth_client, db):
+    _make(db, ref="V-1")
+    p2 = _make(db, ref="V-2")
+    resp = auth_client.post(f"/procurements/{p2.id}/edit", data=_form(reference_no="V-1"))
+    assert "Diese Vergabenummer ist bereits vergeben." in resp.get_data(as_text=True)
+    db.session.refresh(p2)
+    assert p2.reference_no == "V-2"
+
+
+def test_edit_missing_procurement(auth_client):
+    assert auth_client.get("/procurements/999/edit").status_code == 404
+
+
+# --- delete ----------------------------------------------------------------------
+
+
+def test_delete_cascades(auth_client, db):
+    p = _make(db)
+    s = Supplier(procurement=p, name="A")
+    db.session.add(Offer(supplier=s, status="received", price_cents=1))
+    db.session.commit()
+    resp = auth_client.post(f"/procurements/{p.id}/delete")
+    assert resp.headers["Location"] == "/"
+    assert _all(db) == []
+    assert db.session.query(Supplier).count() == 0
+    assert db.session.query(Offer).count() == 0
+
+
+def test_delete_requires_post(auth_client, db):
+    p = _make(db)
+    assert auth_client.get(f"/procurements/{p.id}/delete").status_code == 405
+
+
+def test_delete_missing(auth_client):
+    assert auth_client.post("/procurements/999/delete").status_code == 404
+
+
+# --- steps ----------------------------------------------------------------------
+
+
+def test_stepper_links(auth_client, db):
+    p = _make(db)
+    page = auth_client.get(f"/procurements/{p.id}/edit").get_data(as_text=True)
+    assert f'href="/procurements/{p.id}/suppliers"' in page
+    assert f'href="/procurements/{p.id}/offers"' in page
+    assert auth_client.get(f"/procurements/{p.id}/suppliers").status_code == 200
+    assert auth_client.get(f"/procurements/{p.id}/offers").status_code == 200
+
+
+@pytest.mark.parametrize("url", ["/procurements/new", "/procurements/1/edit", "/procurements/1/suppliers"])
+def test_pages_require_login(client, url):
+    assert client.get(url).status_code == 302

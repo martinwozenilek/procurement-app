@@ -1,8 +1,9 @@
-"""Locale selection and locale-aware Jinja filters for money and percent."""
+"""Locale selection, locale-aware Jinja filters, and parsing of numbers users type."""
 
+import re
 from decimal import Decimal
 
-from babel.numbers import format_currency, format_decimal, format_percent
+from babel.numbers import NumberFormatError, format_currency, format_decimal, format_percent, parse_decimal
 from flask import current_app, request
 from flask_babel import get_locale
 from flask_login import current_user
@@ -41,6 +42,39 @@ def number(value: float | Decimal | None) -> str:
     if value is None:
         return "–"
     return format_decimal(value, locale=str(get_locale()))
+
+
+# Digits, grouping/decimal separators and an optional leading minus. Rules out
+# "NaN", "Infinity" and "1e5", which Babel would otherwise accept.
+_NUMBER_RE = re.compile(r"^-?[0-9][0-9.,\s']*$")
+
+
+def parse_decimal_input(text: str, places: int) -> Decimal:
+    """Parse a number typed in the current locale ("1.234,56" in de, "1,234.56" in en).
+
+    Accepts a trailing or leading € or % sign. Raises ValueError with a
+    translatable message if the text is not a number or has too many decimals.
+    """
+    from flask_babel import gettext as _
+
+    cleaned = text.replace("€", "").replace("%", "").replace("\xa0", " ").replace("\u202f", " ").strip()
+    if not _NUMBER_RE.match(cleaned):
+        raise ValueError(_("Not a valid number."))
+    try:
+        value = parse_decimal(cleaned.replace(" ", ""), locale=str(get_locale()), strict=True)
+    except NumberFormatError:
+        raise ValueError(_("Not a valid number.")) from None
+    if not value.is_finite():
+        raise ValueError(_("Not a valid number."))
+    if value.as_tuple().exponent < -places:
+        raise ValueError(_("At most %(places)d decimal places.", places=places))
+    return value
+
+
+def format_decimal_input(value: Decimal | int, places: int, keep_zeros: bool = True) -> str:
+    """Format a number for an input field, in the current locale, without currency sign."""
+    pattern = "#,##0." + ("0" if keep_zeros else "#") * places if places else "#,##0"
+    return format_decimal(value, format=pattern, locale=str(get_locale()))
 
 
 def init_app(app) -> None:

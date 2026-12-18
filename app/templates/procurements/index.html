@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ _("Procurements") }}</h1>
+  <a href="{{ url_for('procurements.new') }}" role="button">{{ _("New procurement") }}</a>
+</div>
+
+{% if rows %}
+<div class="overflow-auto">
+<table class="striped">
+  <thead>
+    <tr>
+      <th>{{ _("Reference no.") }}</th>
+      <th>{{ _("Title") }}</th>
+      <th class="num">{{ _("Estimate (net)") }}</th>
+      <th class="num">{{ _("Suppliers") }}</th>
+      <th class="num">{{ _("Offers") }}</th>
+      <th class="num">{{ _("Best price (net)") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p, supplier_count, offer_count, best_price in rows %}
+    <tr>
+      <td><a href="{{ url_for('procurements.edit', id=p.id) }}">{{ p.reference_no }}</a></td>
+      <td>{{ p.title }}</td>
+      <td class="num">{{ p.cost_estimate_cents | money }}</td>
+      <td class="num"><a href="{{ url_for('suppliers.index', id=p.id) }}">{{ supplier_count | number }}</a></td>
+      <td class="num"><a href="{{ url_for('offers.index', id=p.id) }}">{{ offer_count | number }}</a></td>
+      <td class="num">{{ best_price | money }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<article class="empty-state">
+  <p>{{ _("No procurements yet.") }}</p>
+  <a href="{{ url_for('procurements.new') }}" role="button">{{ _("Create the first procurement") }}</a>
+</article>
+{% endif %}
+{% endblock %}

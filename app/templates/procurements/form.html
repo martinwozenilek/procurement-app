@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_form.html" import field %}
+{% from "_stepper.html" import stepper %}
+{% block title %}{{ procurement.reference_no if procurement else _("New procurement") }}{% endblock %}
+{% block content %}
+<hgroup>
+  <h1>{{ procurement.title if procurement else _("New procurement") }}</h1>
+  {% if procurement %}<p>{{ procurement.reference_no }}</p>{% endif %}
+</hgroup>
+
+{{ stepper(procurement, active=1) }}
+
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="grid">
+    <div>{{ field(form.reference_no, autofocus=not procurement, placeholder="V-2026-001") }}</div>
+    <div class="span-2">{{ field(form.title) }}</div>
+  </div>
+  {{ field(form.description) }}
+  <div class="grid">
+    <div>{{ field(form.cost_estimate, class="num-input") }}</div>
+    <div>{{ field(form.vat_rate, class="num-input") }}</div>
+  </div>
+  <div class="form-actions">
+    <button type="submit">{{ _("Save") if procurement else _("Save and continue") }}</button>
+    <a href="{{ url_for('procurements.index') }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>
+  </div>
+</form>
+
+{% if procurement %}
+<details class="danger-zone">
+  <summary>{{ _("Delete procurement") }}</summary>
+  <p>{{ _("This deletes the procurement with all its suppliers and offers. It cannot be undone.") }}</p>
+  <form method="post" action="{{ url_for('procurements.delete', id=procurement.id) }}"
+        onsubmit="return confirm({{ _('Really delete procurement %(ref)s?', ref=procurement.reference_no) | tojson | forceescape }});">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="danger">{{ _("Delete procurement") }}</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

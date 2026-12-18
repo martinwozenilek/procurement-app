@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 15:15+0100\n"
+"POT-Creation-Date: 2026-12-18 15:20+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -26,19 +26,82 @@ msgstr "Benutzername oder Passwort ist falsch."
 msgid "You have been logged out."
 msgstr "Sie wurden abgemeldet."
 
+#: app/forms.py:59
+msgid "Username"
+msgstr "Benutzername"
+
+#: app/forms.py:60
+msgid "Password"
+msgstr "Passwort"
+
+#: app/forms.py:67 app/templates/procurements/index.html:13
+msgid "Reference no."
+msgstr "Vergabenummer"
+
+#: app/forms.py:68 app/templates/procurements/index.html:14
+msgid "Title"
+msgstr "Titel"
+
+#: app/forms.py:69
+msgid "Description"
+msgstr "Beschreibung"
+
+#: app/forms.py:71
+msgid "Cost estimate (net, €)"
+msgstr "Kostenschätzung (netto, €)"
+
+#: app/forms.py:74
+msgid "Must not be negative."
+msgstr "Darf nicht negativ sein."
+
+#: app/forms.py:78
+msgid "VAT rate (%)"
+msgstr "MwSt.-Satz (%)"
+
+#: app/forms.py:80
+msgid "Must be between 0 and 100."
+msgstr "Muss zwischen 0 und 100 liegen."
+
+#: app/forms.py:93 app/routes/procurements.py:103
+msgid "This reference number is already in use."
+msgstr "Diese Vergabenummer ist bereits vergeben."
+
+#: app/i18n.py:62 app/i18n.py:66 app/i18n.py:68
+msgid "Not a valid number."
+msgstr "Keine gültige Zahl."
+
+#: app/i18n.py:70
+#, python-format
+msgid "At most %(places)d decimal places."
+msgstr "Höchstens %(places)d Nachkommastellen."
+
+#: app/routes/procurements.py:55
+#, python-format
+msgid "Procurement %(ref)s created."
+msgstr "Vergabe %(ref)s angelegt."
+
+#: app/routes/procurements.py:73
+msgid "Changes saved."
+msgstr "Änderungen gespeichert."
+
+#: app/routes/procurements.py:84
+#, python-format
+msgid "Procurement %(ref)s deleted."
+msgstr "Vergabe %(ref)s gelöscht."
+
 #: app/templates/_stepper.html:6
 msgid "General"
 msgstr "Allgemein"
 
-#: app/templates/_stepper.html:7
+#: app/templates/_stepper.html:7 app/templates/procurements/index.html:16
 msgid "Suppliers"
 msgstr "Lieferanten"
 
-#: app/templates/_stepper.html:8
+#: app/templates/_stepper.html:8 app/templates/procurements/index.html:17
 msgid "Offers"
 msgstr "Angebote"
 
-#: app/templates/base.html:6 app/templates/main/index.html:3
+#: app/templates/base.html:6 app/templates/procurements/index.html:4
 msgid "Procurements"
 msgstr "Vergaben"
 
@@ -51,12 +114,64 @@ msgstr "Vergabe-App"
 msgid "Log out"
 msgstr "Abmelden"
 
-#: app/templates/auth/login.html:2 app/templates/auth/login.html:5
-#: app/templates/auth/login.html:15
+#: app/templates/coming_soon.html:11
+msgid "This step is not built yet."
+msgstr "Dieser Schritt ist noch nicht umgesetzt."
+
+#: app/templates/auth/login.html:3 app/templates/auth/login.html:6
+#: app/templates/auth/login.html:11
 msgid "Log in"
 msgstr "Anmelden"
 
-#: app/templates/main/index.html:4
+#: app/templates/procurements/form.html:4
+#: app/templates/procurements/form.html:7
+#: app/templates/procurements/index.html:5
+msgid "New procurement"
+msgstr "Neue Vergabe"
+
+#: app/templates/procurements/form.html:25
+msgid "Save"
+msgstr "Speichern"
+
+#: app/templates/procurements/form.html:25
+msgid "Save and continue"
+msgstr "Speichern und weiter"
+
+#: app/templates/procurements/form.html:26
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: app/templates/procurements/form.html:32
+#: app/templates/procurements/form.html:37
+msgid "Delete procurement"
+msgstr "Vergabe löschen"
+
+#: app/templates/procurements/form.html:33
+msgid ""
+"This deletes the procurement with all its suppliers and offers. It cannot"
+" be undone."
+msgstr ""
+"Dadurch wird die Vergabe mit allen Lieferanten und Angeboten gelöscht. "
+"Das kann nicht rückgängig gemacht werden."
+
+#: app/templates/procurements/form.html:35
+#, python-format
+msgid "Really delete procurement %(ref)s?"
+msgstr "Vergabe %(ref)s wirklich löschen?"
+
+#: app/templates/procurements/index.html:15
+msgid "Estimate (net)"
+msgstr "Schätzung (netto)"
+
+#: app/templates/procurements/index.html:18
+msgid "Best price (net)"
+msgstr "Bestpreis (netto)"
+
+#: app/templates/procurements/index.html:37
 msgid "No procurements yet."
 msgstr "Noch keine Vergaben vorhanden."
+
+#: app/templates/procurements/index.html:38
+msgid "Create the first procurement"
+msgstr "Erste Vergabe anlegen"
 

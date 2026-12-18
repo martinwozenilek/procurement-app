@@ -1,4 +1,5 @@
 import pytest
+from werkzeug.security import generate_password_hash
 
 from app import create_app
 from app.extensions import db as _db
@@ -30,7 +31,8 @@ def user(db):
     from app.models import User
 
     u = User(username="anna", display_name="Anna Admin", language="de")
-    u.set_password("secret")
+    # A cheap hash keeps the suite fast; check_password() reads the method from the hash.
+    u.password_hash = generate_password_hash("secret", method="pbkdf2:sha256:1000")
     db.session.add(u)
     db.session.commit()
     return u

@@ -35,10 +35,14 @@ def create_app(config_class: type = Config) -> Flask:
     from .auth import bp as auth_bp
     from .auth import require_login
     from .cli import user_cli
-    from .routes.main import bp as main_bp
+    from .routes.offers import bp as offers_bp
+    from .routes.procurements import bp as procurements_bp
+    from .routes.suppliers import bp as suppliers_bp
 
     app.register_blueprint(auth_bp)
-    app.register_blueprint(main_bp)
+    app.register_blueprint(procurements_bp)
+    app.register_blueprint(suppliers_bp)
+    app.register_blueprint(offers_bp)
     app.before_request(require_login)
     app.cli.add_command(user_cli)
 
