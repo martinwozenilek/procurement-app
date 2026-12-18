@@ -25,6 +25,11 @@
   --app-neutral: #b0b6c0;  --app-neutral-bg: #2a303b;
 }
 
+/* Pico scales the font up with the screen width (up to 131 % = 21 px). Use one
+   fixed, smaller size instead; everything else is relative to it. This rule wins
+   over Pico's media queries because app.css is loaded after pico.min.css. */
+:root { --pico-font-size: 93.75%; }  /* 15 px */
+
 nav .brand { text-decoration: none; }
 
 .flash {
