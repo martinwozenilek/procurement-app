@@ -3,7 +3,19 @@ from decimal import Decimal
 from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
 from sqlalchemy import func, select
-from wtforms import Field, PasswordField, StringField, TextAreaField
+from wtforms import (
+    DateField,
+    Field,
+    FieldList,
+    Form,
+    FormField,
+    IntegerField,
+    PasswordField,
+    SelectField,
+    StringField,
+    TextAreaField,
+)
+from wtforms.fields.choices import SelectChoice
 from wtforms.validators import (
     DataRequired,
     InputRequired,
@@ -13,7 +25,7 @@ from wtforms.validators import (
     Regexp,
     ValidationError,
 )
-from wtforms.widgets import TextInput
+from wtforms.widgets import HiddenInput, TextInput
 
 from .extensions import db
 from .i18n import format_decimal_input, parse_decimal_input
@@ -136,3 +148,33 @@ class SupplierForm(FlaskForm):
             query = query.where(Supplier.id != self._supplier.id)
         if db.session.scalar(query) is not None:
             raise ValidationError(_l("This procurement already has a supplier with this name."))
+
+
+class OfferRowForm(Form):
+    """One supplier's row in the offers table. Plain Form: CSRF is on the parent form."""
+
+    supplier_id = IntegerField(widget=HiddenInput())
+    status = SelectField(
+        _l("Status"),
+        choices=[
+            SelectChoice("pending", _l("Pending")),
+            SelectChoice("received", _l("Received")),
+            SelectChoice("no_offer", _l("No offer")),
+        ],
+    )
+    # No Optional(): it would stop the chain before validate_price can require a price.
+    price = MoneyField(_l("Net price"))
+    received_at = DateField(_l("Received on"), validators=[Optional()])
+    notes = StringField(_l("Notes"), filters=[_strip], validators=[Length(max=2000)])
+
+    def validate_price(self, field):
+        if self.status.data != "received":
+            return  # the price is ignored for pending and "no offer"
+        if field.data is None:
+            raise ValidationError(_l("Enter the net price."))
+        if not 0 <= field.data <= MAX_MONEY_CENTS:
+            raise ValidationError(_l("Must not be negative."))
+
+
+class OffersForm(FlaskForm):
+    rows = FieldList(FormField(OfferRowForm))

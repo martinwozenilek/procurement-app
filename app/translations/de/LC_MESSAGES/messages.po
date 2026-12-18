@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 15:28+0100\n"
+"POT-Creation-Date: 2026-12-18 15:36+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -26,82 +26,118 @@ msgstr "Benutzername oder Passwort ist falsch."
 msgid "You have been logged out."
 msgstr "Sie wurden abgemeldet."
 
-#: app/forms.py:67
+#: app/forms.py:79
 msgid "Username"
 msgstr "Benutzername"
 
-#: app/forms.py:68
+#: app/forms.py:80
 msgid "Password"
 msgstr "Passwort"
 
-#: app/forms.py:75 app/templates/procurements/index.html:13
+#: app/forms.py:87 app/templates/procurements/index.html:13
 msgid "Reference no."
 msgstr "Vergabenummer"
 
-#: app/forms.py:76 app/templates/procurements/index.html:14
+#: app/forms.py:88 app/templates/procurements/index.html:14
 msgid "Title"
 msgstr "Titel"
 
-#: app/forms.py:77
+#: app/forms.py:89
 msgid "Description"
 msgstr "Beschreibung"
 
-#: app/forms.py:79
+#: app/forms.py:91
 msgid "Cost estimate (net, €)"
 msgstr "Kostenschätzung (netto, €)"
 
-#: app/forms.py:82
+#: app/forms.py:94 app/forms.py:176
 msgid "Must not be negative."
 msgstr "Darf nicht negativ sein."
 
-#: app/forms.py:86
+#: app/forms.py:98
 msgid "VAT rate (%)"
 msgstr "MwSt.-Satz (%)"
 
-#: app/forms.py:88
+#: app/forms.py:100
 msgid "Must be between 0 and 100."
 msgstr "Muss zwischen 0 und 100 liegen."
 
-#: app/forms.py:101 app/routes/procurements.py:103
+#: app/forms.py:113 app/routes/procurements.py:103
 msgid "This reference number is already in use."
 msgstr "Diese Vergabenummer ist bereits vergeben."
 
-#: app/forms.py:113 app/templates/suppliers/index.html:18
+#: app/forms.py:125 app/templates/suppliers/index.html:18
 msgid "Name"
 msgstr "Name"
 
-#: app/forms.py:114
+#: app/forms.py:126
 msgid "Contact person"
 msgstr "Ansprechpartner"
 
-#: app/forms.py:116
+#: app/forms.py:128
 msgid "Email"
 msgstr "E-Mail"
 
-#: app/forms.py:118
+#: app/forms.py:130
 msgid "Not a valid email address."
 msgstr "Keine gültige E-Mail-Adresse."
 
-#: app/forms.py:121
+#: app/forms.py:133
 msgid "Phone"
 msgstr "Telefon"
 
-#: app/forms.py:122
+#: app/forms.py:134
 msgid "Address"
 msgstr "Adresse"
 
-#: app/forms.py:138 app/routes/suppliers.py:78
+#: app/forms.py:150 app/routes/suppliers.py:78
 msgid "This procurement already has a supplier with this name."
 msgstr "Diese Vergabe hat bereits einen Lieferanten mit diesem Namen."
 
-#: app/i18n.py:62 app/i18n.py:66 app/i18n.py:68
+#: app/forms.py:158 app/templates/offers/index.html:81
+msgid "Status"
+msgstr "Status"
+
+#: app/forms.py:160 app/templates/_offer_status.html:4
+msgid "Pending"
+msgstr "Ausstehend"
+
+#: app/forms.py:161 app/templates/_offer_status.html:6
+msgid "Received"
+msgstr "Eingegangen"
+
+#: app/forms.py:162 app/templates/_offer_status.html:8
+msgid "No offer"
+msgstr "Kein Angebot"
+
+#: app/forms.py:166
+msgid "Net price"
+msgstr "Nettopreis"
+
+#: app/forms.py:167 app/templates/offers/index.html:106
+msgid "Received on"
+msgstr "Eingegangen am"
+
+#: app/forms.py:168 app/templates/offers/index.html:101
+msgid "Notes"
+msgstr "Notizen"
+
+#: app/forms.py:174
+msgid "Enter the net price."
+msgstr "Bitte den Nettopreis eingeben."
+
+#: app/i18n.py:65 app/i18n.py:69 app/i18n.py:71
 msgid "Not a valid number."
 msgstr "Keine gültige Zahl."
 
-#: app/i18n.py:70
+#: app/i18n.py:73
 #, python-format
 msgid "At most %(places)d decimal places."
 msgstr "Höchstens %(places)d Nachkommastellen."
+
+#: app/routes/offers.py:56
+msgid "Offers saved."
+msgstr "Angebote gespeichert."
 
 #: app/routes/procurements.py:55
 #, python-format
@@ -144,28 +180,18 @@ msgstr "Lieferant %(name)s gespeichert."
 msgid "Supplier %(name)s deleted."
 msgstr "Lieferant %(name)s gelöscht."
 
-#: app/templates/_offer_status.html:4
-msgid "Pending"
-msgstr "Ausstehend"
-
-#: app/templates/_offer_status.html:6
-msgid "Received"
-msgstr "Eingegangen"
-
-#: app/templates/_offer_status.html:8
-msgid "No offer"
-msgstr "Kein Angebot"
-
 #: app/templates/_stepper.html:6 app/templates/suppliers/index.html:73
 msgid "General"
 msgstr "Allgemein"
 
-#: app/templates/_stepper.html:7 app/templates/procurements/index.html:16
+#: app/templates/_stepper.html:7 app/templates/offers/index.html:154
+#: app/templates/procurements/index.html:16
 #: app/templates/suppliers/index.html:4
 msgid "Suppliers"
 msgstr "Lieferanten"
 
-#: app/templates/_stepper.html:8 app/templates/procurements/index.html:17
+#: app/templates/_stepper.html:8 app/templates/offers/index.html:3
+#: app/templates/offers/index.html:62 app/templates/procurements/index.html:17
 msgid "Offers"
 msgstr "Angebote"
 
@@ -173,38 +199,173 @@ msgstr "Angebote"
 msgid "Procurements"
 msgstr "Vergaben"
 
-#: app/templates/base.html:8 app/templates/base.html:16
-#: app/templates/base.html:61
+#: app/templates/base.html:8 app/templates/base.html:17
+#: app/templates/base.html:62
 msgid "Procurement App"
 msgstr "Vergabe-App"
 
-#: app/templates/base.html:26
+#: app/templates/base.html:27
 #, python-format
 msgid "Theme: %(current)s. Switch to: %(next)s"
 msgstr "Darstellung: %(current)s. Wechseln zu: %(next)s"
 
-#: app/templates/base.html:42
+#: app/templates/base.html:43
 msgid "Log out"
 msgstr "Abmelden"
-
-#: app/templates/coming_soon.html:11
-msgid "This step is not built yet."
-msgstr "Dieser Schritt ist noch nicht umgesetzt."
 
 #: app/templates/auth/login.html:3 app/templates/auth/login.html:6
 #: app/templates/auth/login.html:11
 msgid "Log in"
 msgstr "Anmelden"
 
+#: app/templates/offers/index.html:8
+#, python-format
+msgid "%(pct)s below the next higher offer (%(ref)s)"
+msgstr "%(pct)s unter dem nächsthöheren Angebot (%(ref)s)"
+
+#: app/templates/offers/index.html:10
+#, python-format
+msgid "%(pct)s below the cost estimate (%(ref)s)"
+msgstr "%(pct)s unter der Kostenschätzung (%(ref)s)"
+
+#: app/templates/offers/index.html:29
+msgid ""
+"This procurement has no suppliers yet. Add suppliers first, then enter "
+"their offers here."
+msgstr ""
+"Diese Vergabe hat noch keine Lieferanten. Legen Sie zuerst Lieferanten an"
+" und erfassen Sie dann hier deren Angebote."
+
+#: app/templates/offers/index.html:30
+msgid "Add suppliers"
+msgstr "Lieferanten anlegen"
+
+#: app/templates/offers/index.html:37
+msgid "Cost estimate"
+msgstr "Kostenschätzung"
+
+#: app/templates/offers/index.html:39 app/templates/offers/index.html:45
+msgid "net"
+msgstr "netto"
+
+#: app/templates/offers/index.html:39 app/templates/offers/index.html:45
+msgid "gross"
+msgstr "brutto"
+
+#: app/templates/offers/index.html:42 app/templates/offers/index.html:95
+msgid "Best offer"
+msgstr "Bestes Angebot"
+
+#: app/templates/offers/index.html:49
+msgid "No offers received yet."
+msgstr "Noch keine Angebote eingegangen."
+
+#: app/templates/offers/index.html:53
+msgid "Savings vs. estimate"
+msgstr "Einsparung ggü. Schätzung"
+
+#: app/templates/offers/index.html:56
+msgid "of the estimate"
+msgstr "der Schätzung"
+
+#: app/templates/offers/index.html:64
+msgid "received / no offer / pending"
+msgstr "eingegangen / kein Angebot / ausstehend"
+
+#: app/templates/offers/index.html:69
+msgid ""
+"No offers received yet. Set a supplier's status to “Received” and enter "
+"the net price."
+msgstr ""
+"Noch keine Angebote eingegangen. Setzen Sie den Status eines Lieferanten "
+"auf „Eingegangen“ und tragen Sie den Nettopreis ein."
+
+#: app/templates/offers/index.html:79
+msgid "Rank"
+msgstr "Rang"
+
+#: app/templates/offers/index.html:80
+msgid "Supplier"
+msgstr "Lieferant"
+
+#: app/templates/offers/index.html:82
+msgid "Net"
+msgstr "Netto"
+
+#: app/templates/offers/index.html:83
+msgid "Gross"
+msgstr "Brutto"
+
+#: app/templates/offers/index.html:84
+msgid "Δ to estimate"
+msgstr "Δ zur Schätzung"
+
+#: app/templates/offers/index.html:85
+msgid "Δ to best"
+msgstr "Δ zum Besten"
+
+#: app/templates/offers/index.html:86
+msgid "Flags"
+msgstr "Hinweise"
+
+#: app/templates/offers/index.html:101
+#, python-format
+msgid "Notes for %(name)s"
+msgstr "Notizen zu %(name)s"
+
+#: app/templates/offers/index.html:105
+#, python-format
+msgid "Status for %(name)s"
+msgstr "Status von %(name)s"
+
+#: app/templates/offers/index.html:106
+#, python-format
+msgid "Received on (%(name)s)"
+msgstr "Eingegangen am (%(name)s)"
+
+#: app/templates/offers/index.html:110
+#, python-format
+msgid "Net price for %(name)s"
+msgstr "Nettopreis von %(name)s"
+
+#: app/templates/offers/index.html:131
+msgid "Unusually low"
+msgstr "Ungewöhnlich niedrig"
+
+#: app/templates/offers/index.html:142 app/templates/procurements/form.html:25
+#: app/templates/suppliers/edit.html:18
+msgid "Save"
+msgstr "Speichern"
+
+#: app/templates/offers/index.html:147
+msgid ""
+"Best offer: the lowest net price among the offers received. Tied prices "
+"are all marked."
+msgstr ""
+"Bestes Angebot: der niedrigste Nettopreis unter den eingegangenen "
+"Angeboten. Bei Gleichstand werden alle markiert."
+
+#: app/templates/offers/index.html:148
+#, python-format
+msgid "Δ to estimate: green up to %(green)s, yellow up to %(yellow)s, red above."
+msgstr "Δ zur Schätzung: grün bis %(green)s, gelb bis %(yellow)s, rot darüber."
+
+#: app/templates/offers/index.html:149
+#, python-format
+msgid ""
+"Unusually low: at least %(next)s below the next higher offer, or at least"
+" %(est)s below the cost estimate. This is only a warning: check the offer"
+" before awarding (§ 60 VgV, § 44 UVgO)."
+msgstr ""
+"Ungewöhnlich niedrig: mindestens %(next)s unter dem nächsthöheren Angebot"
+" oder mindestens %(est)s unter der Kostenschätzung. Das ist nur ein "
+"Hinweis: Prüfen Sie das Angebot vor dem Zuschlag (§ 60 VgV, § 44 UVgO)."
+
 #: app/templates/procurements/form.html:4
 #: app/templates/procurements/form.html:7
 #: app/templates/procurements/index.html:5
 msgid "New procurement"
 msgstr "Neue Vergabe"
-
-#: app/templates/procurements/form.html:25 app/templates/suppliers/edit.html:18
-msgid "Save"
-msgstr "Speichern"
 
 #: app/templates/procurements/form.html:25
 msgid "Save and continue"

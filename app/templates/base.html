@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="{{ 'light dark' if theme == 'auto' else theme }}">
   <title>{% block title %}{{ _("Procurements") }}{% endblock %} · {{ _("Procurement App") }}</title>
+  <link rel="icon" href="data:,">  {# no favicon yet; stops the browser requesting /favicon.ico #}
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/pico.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
@@ -47,7 +48,7 @@
     </nav>
   </header>
 
-  <main class="container">
+  <main class="{% block main_class %}container{% endblock %}">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
         <div class="flash flash-{{ category }}" role="alert">{{ message }}</div>

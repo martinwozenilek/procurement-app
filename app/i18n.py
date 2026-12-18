@@ -18,12 +18,15 @@ def select_locale() -> str:
     ]
 
 
-def money(cents: int | None) -> str:
+def money(cents: int | None, signed: bool = False) -> str:
     """Format integer cents as currency, e.g. 1.234,56 € (de) / €1,234.56 (en)."""
     if cents is None:
         return "–"
     amount = Decimal(cents) / 100
-    return format_currency(amount, current_app.config["CURRENCY"], locale=str(get_locale()))
+    text = format_currency(amount, current_app.config["CURRENCY"], locale=str(get_locale()))
+    if signed and cents > 0:
+        text = "+" + text
+    return text
 
 
 def percent(value: float | Decimal | None, signed: bool = False) -> str:

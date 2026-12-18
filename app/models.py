@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from flask_login import UserMixin
@@ -107,7 +107,7 @@ class Offer(db.Model):
     )
     status: Mapped[str] = mapped_column(String(16))
     price_cents: Mapped[int | None] = mapped_column()  # net, NULL if no_offer
-    received_at: Mapped[datetime | None] = mapped_column()
+    received_at: Mapped[date | None] = mapped_column()
     notes: Mapped[str] = mapped_column(Text, default="")
 
     supplier: Mapped[Supplier] = relationship(back_populates="offer")

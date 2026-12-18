@@ -111,3 +111,38 @@ button.link.danger-link { color: var(--app-danger); }
 .theme-toggle { display: inline-flex; align-items: center; padding: 0.35rem 0.5rem; }
 .theme-toggle svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .theme-toggle svg .fill { fill: currentColor; stroke: none; }
+
+/* Step 3: offers & comparison */
+/* Wider than Pico's container, but keep a gap to the window edge. */
+main.container.wide { max-width: min(1600px, calc(100% - 2 * var(--pico-spacing))); }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.summary article { margin: 0; padding: 1rem; }
+.summary article > header { margin: -1rem -1rem 0.75rem; padding: 0.5rem 1rem; font-size: 0.9em; color: var(--pico-muted-color); }
+.summary .figure { font-size: 1.5rem; font-weight: 600; margin: 0; font-variant-numeric: tabular-nums; }
+.summary small { display: block; }
+.summary .best-names { margin-top: 0.25rem; color: var(--app-success); }
+.notice { padding: 0.75rem 1rem; border-radius: var(--pico-border-radius); background: var(--app-info-bg); color: var(--pico-color); }
+
+.offers-table td { vertical-align: top; }
+.offers-table th, .offers-table td { padding: 0.6rem 0.5rem; }
+.offers-table th { white-space: nowrap; }
+.offers-table .badge-warning { white-space: nowrap; }
+.offers-table input, .offers-table select { margin: 0 0 0.35rem; padding: 0.35rem 0.5rem; height: auto; font-size: 0.95em; }
+.offers-table select { padding-right: 2rem; }
+.offers-table td.supplier { min-width: 12rem; }
+.offers-table td.supplier strong { display: block; margin-bottom: 0.35rem; }
+.offers-table td.status { min-width: 10rem; }
+.offers-table td.price { min-width: 8rem; }
+.offers-table small.error { margin: 0 0 0.35rem; }
+.offers-table input:disabled, .offers-table select:disabled { opacity: 0.4; }
+.offers-table tr.row-best > td { background: var(--app-success-bg); }
+.offers-table tr.row-muted > td:not(.status):not(.supplier):not(.price) { color: var(--pico-muted-color); }
+.offers-table tr.row-muted td.supplier strong { color: var(--pico-muted-color); }
+.offers-table .star { color: var(--app-success); margin-right: 0.15rem; }
+.offers-table td.rank { font-weight: 600; }
+
+.delta-green  { color: var(--app-success); }
+.delta-yellow { color: var(--app-warning); }
+.delta-red    { color: var(--app-danger); }
+.badge-warning { background: var(--app-warning-bg); color: var(--app-warning); cursor: help; border-bottom: none; }
+.legend { margin-top: 1rem; line-height: 1.6; }

@@ -18,6 +18,10 @@ Runs on the internal single internal server for now.
 | Best offer | Lowest net price among the offers received |
 | No offer | Each supplier's offer has a status: *pending* (no entry yet), *received* or *no offer submitted*. Only *received* counts in the ranking |
 | Unusually low offer | Flagged when the price is **≥ 20 % below the next lowest offer** or **≥ 20 % below the cost estimate**. Both thresholds can be changed in the config. The flag is only a warning; the user has to review the offer (Aufklärung, cf. § 60 VgV / § 44 UVgO) |
+| Ranking | Tied prices share a rank and the next rank is skipped (1, 1, 3). Unranked rows are sorted: no offer, then pending, each by name |
+| "Next lowest offer" rule | Compared with the next **strictly higher** price, so tied offers are not compared with each other. Applies to every received offer that has a higher one, not only the cheapest |
+| Offer date | `Offer.received_at` is a date (no time) |
+| Saving step 3 | All rows are validated first; if one row is invalid, nothing is saved. A *received* offer needs a price; the price is ignored for *no offer*; setting a row back to *pending* deletes its offer (including date and notes) |
 | Lots | Not supported |
 | Auth | Login with username and password (hashed). Users are created with the CLI (`flask user create`). No self-registration and no audit trail |
 | Out of scope for now | PDF export, GLPI API, weighted criteria, lots |
@@ -40,7 +44,7 @@ Supplier     id, procurement_id → Procurement (cascade delete),
 Offer        id, supplier_id → Supplier (unique, cascade delete),
              status ('received' | 'no_offer'),
              price_cents (net, NULL if no_offer),
-             received_at, notes
+             received_at (date), notes
 ```
 
 A supplier with no `Offer` row is shown as *pending*.
@@ -118,7 +122,7 @@ procurement-app/
 2. **Auth** ✅ (2026-12-18): Flask-Login, login page, CLI commands for users, every route requires login
 3. **Step 1** ✅ (2026-12-18): create, edit, list and delete procurements, with validation (unique reference no., estimate ≥ 0)
 4. **Step 2** ✅ (2026-12-18): add, edit and delete suppliers
-5. **Step 3**: comparison service with tests, offer entry, comparison table, flags
+5. **Step 3** ✅ (2026-12-18): comparison service with tests, offer entry, comparison table, flags
 6. **i18n & polish**: German translations, language switch, number formats, sample data command (`flask seed`)
 7. **Run on the server**: README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
 

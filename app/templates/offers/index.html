@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% from "_stepper.html" import stepper %}
+{% block title %}{{ _("Offers") }} · {{ procurement.reference_no }}{% endblock %}
+{% block main_class %}container wide{% endblock %}
+
+{% macro low_reason(reason) -%}
+  {%- if reason.rule == "next_offer" -%}
+    {{ _("%(pct)s below the next higher offer (%(ref)s)", pct=reason.pct_below | percent, ref=reason.reference_cents | money) }}
+  {%- else -%}
+    {{ _("%(pct)s below the cost estimate (%(ref)s)", pct=reason.pct_below | percent, ref=reason.reference_cents | money) }}
+  {%- endif -%}
+{%- endmacro %}
+
+{# field_errors(f1, f2, ...): Jinja collects the arguments in `varargs`. #}
+{% macro field_errors() -%}
+  {%- for f in varargs if f.errors -%}<small class="error">{{ f.errors | join(" ") }}</small>{%- endfor -%}
+{%- endmacro %}
+
+{% block content %}
+<hgroup>
+  <h1>{{ procurement.title }}</h1>
+  <p>{{ procurement.reference_no }}</p>
+</hgroup>
+
+{{ stepper(procurement, active=3) }}
+
+{% if not result.rows %}
+<article class="empty-state">
+  <p>{{ _("This procurement has no suppliers yet. Add suppliers first, then enter their offers here.") }}</p>
+  <a href="{{ url_for('suppliers.index', id=procurement.id) }}" role="button">{{ _("Add suppliers") }}</a>
+</article>
+{% else %}
+
+{# ---- Summary ---- #}
+<section class="summary">
+  <article>
+    <header>{{ _("Cost estimate") }}</header>
+    <p class="figure">{{ result.estimate_cents | money }}</p>
+    <small class="muted">{{ _("net") }} · {{ result.estimate_gross_cents | money }} {{ _("gross") }}</small>
+  </article>
+  <article>
+    <header>{{ _("Best offer") }}</header>
+    {% if result.has_offers %}
+      <p class="figure">{{ result.best_cents | money }}</p>
+      <small class="muted">{{ _("net") }} · {{ result.best_gross_cents | money }} {{ _("gross") }}</small>
+      <small class="best-names">★ {{ result.best_rows | map(attribute="supplier_name") | join(", ") }}</small>
+    {% else %}
+      <p class="figure muted">–</p>
+      <small class="muted">{{ _("No offers received yet.") }}</small>
+    {% endif %}
+  </article>
+  <article>
+    <header>{{ _("Savings vs. estimate") }}</header>
+    {% if result.savings_cents is not none %}
+      <p class="figure {{ 'delta-green' if result.savings_cents >= 0 else 'delta-red' }}">{{ result.savings_cents | money }}</p>
+      <small class="muted">{{ result.savings_pct | percent }} {{ _("of the estimate") }}</small>
+    {% else %}
+      <p class="figure muted">–</p>
+    {% endif %}
+  </article>
+  <article>
+    <header>{{ _("Offers") }}</header>
+    <p class="figure">{{ result.count_received }} / {{ result.count_no_offer }} / {{ result.count_pending }}</p>
+    <small class="muted">{{ _("received / no offer / pending") }}</small>
+  </article>
+</section>
+
+{% if not result.has_offers %}
+<p class="notice">{{ _("No offers received yet. Set a supplier's status to “Received” and enter the net price.") }}</p>
+{% endif %}
+
+{# ---- Table ---- #}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="overflow-auto">
+  <table class="offers-table">
+    <thead>
+      <tr>
+        <th class="num">{{ _("Rank") }}</th>
+        <th>{{ _("Supplier") }}</th>
+        <th>{{ _("Status") }}</th>
+        <th class="num">{{ _("Net") }}</th>
+        <th class="num">{{ _("Gross") }}</th>
+        <th class="num">{{ _("Δ to estimate") }}</th>
+        <th class="num">{{ _("Δ to best") }}</th>
+        <th>{{ _("Flags") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in result.rows %}
+      {% set e = entries[row.supplier_id] %}
+      {% set invalid = e.errors | length > 0 %}
+      <tr class="{{ 'row-best' if row.is_best }}{{ ' row-muted' if row.status != 'received' }}{{ ' row-invalid' if invalid }}" data-offer-row>
+        <td class="num rank">
+          {% if row.is_best %}<span class="star" title="{{ _('Best offer') }}">★</span>{% endif %}
+          {{ row.rank or "" }}
+        </td>
+        <td class="supplier">
+          {{ e.supplier_id() }}
+          <strong>{{ row.supplier_name }}</strong>
+          {{ e.notes(placeholder=_("Notes"), **{"aria-label": _("Notes for %(name)s", name=row.supplier_name), "data-field": "notes"}) }}
+          {{ field_errors(e.notes) }}
+        </td>
+        <td class="status">
+          {{ e.status(**{"aria-label": _("Status for %(name)s", name=row.supplier_name), "data-field": "status"}) }}
+          {{ e.received_at(**{"aria-label": _("Received on (%(name)s)", name=row.supplier_name), "title": _("Received on"), "data-field": "received_at"}) }}
+          {{ field_errors(e.status, e.received_at) }}
+        </td>
+        <td class="num price">
+          {% set price_attrs = {"aria-label": _("Net price for %(name)s", name=row.supplier_name), "data-field": "price", "class": "num-input", "inputmode": "decimal", "placeholder": "0,00" if get_locale().language == "de" else "0.00"} %}
+          {% if e.price.errors %}{% set _ = price_attrs.update({"aria-invalid": "true"}) %}{% endif %}
+          {{ e.price(**price_attrs) }}
+          {{ field_errors(e.price) }}
+        </td>
+        <td class="num">{{ row.gross_cents | money if row.gross_cents is not none else "" }}</td>
+        <td class="num">
+          {% if row.delta_estimate_pct is not none %}
+            <span class="delta-{{ row.delta_estimate_level }}">
+              {{ row.delta_estimate_cents | money(signed=true) }}<br>
+              <small>{{ row.delta_estimate_pct | percent(signed=true) }}</small>
+            </span>
+          {% endif %}
+        </td>
+        <td class="num">
+          {% if row.delta_best_pct is not none and not row.is_best %}{{ row.delta_best_pct | percent(signed=true) }}{% endif %}
+        </td>
+        <td class="flags">
+          {% if row.unusually_low %}
+            <span class="badge badge-warning" tabindex="0" data-placement="left"
+                  data-tooltip="{% for r in row.low_reasons %}{{ low_reason(r) }}{{ '; ' if not loop.last }}{% endfor %}">
+              ⚠ {{ _("Unusually low") }}
+            </span>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit">{{ _("Save") }}</button>
+  </div>
+</form>
+
+<p class="legend muted"><small>
+  ★ {{ _("Best offer: the lowest net price among the offers received. Tied prices are all marked.") }}<br>
+  {{ _("Δ to estimate: green up to %(green)s, yellow up to %(yellow)s, red above.", green=cfg.DELTA_GREEN_MAX_PCT | percent(signed=true), yellow=cfg.DELTA_YELLOW_MAX_PCT | percent(signed=true)) }}<br>
+  ⚠ {{ _("Unusually low: at least %(next)s below the next higher offer, or at least %(est)s below the cost estimate. This is only a warning: check the offer before awarding (§ 60 VgV, § 44 UVgO).", next=cfg.UNUSUALLY_LOW_VS_NEXT_PCT | percent, est=cfg.UNUSUALLY_LOW_VS_ESTIMATE_PCT | percent) }}
+</small></p>
+{% endif %}
+
+<div class="step-nav">
+  <a href="{{ url_for('suppliers.index', id=procurement.id) }}" role="button" class="secondary outline">← {{ _("Suppliers") }}</a>
+</div>
+<script src="{{ url_for('static', filename='offers.js') }}"></script>
+{% endblock %}
