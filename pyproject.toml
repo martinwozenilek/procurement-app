@@ -1,0 +1,22 @@
+[project]
+name = "procurement-app"
+version = "0.1.0"
+description = "Managing procurements (Vergaben) in the German public sector"
+requires-python = ">=3.14"
+dependencies = [
+    "flask>=3.1",
+    "flask-sqlalchemy>=3.1",
+    "flask-migrate>=4.0",
+    "flask-wtf>=1.2",
+    "flask-login>=0.6.3",
+    "flask-babel>=4.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

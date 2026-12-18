@@ -1,0 +1,39 @@
+"""App configuration.
+
+Secrets and machine-specific values can be overridden in instance/config.py
+(not checked in), which is loaded after this file.
+"""
+
+import os
+
+
+class Config:
+    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
+    SQLALCHEMY_DATABASE_URI = os.environ.get(
+        "DATABASE_URL", "sqlite:///procurement.db"  # relative to instance/
+    )
+
+    # i18n
+    LANGUAGES = ["de", "en"]
+    BABEL_DEFAULT_LOCALE = "de"
+    BABEL_DEFAULT_TIMEZONE = "Europe/Berlin"
+    CURRENCY = "EUR"
+
+    # Procurement defaults
+    DEFAULT_VAT_RATE = "19.00"
+
+    # Comparison: "unusually low" flag (percent)
+    UNUSUALLY_LOW_VS_NEXT_PCT = 20
+    UNUSUALLY_LOW_VS_ESTIMATE_PCT = 20
+
+    # Comparison: colours for "Δ to estimate" (percent)
+    # green: Δ <= DELTA_GREEN_MAX_PCT, yellow: <= DELTA_YELLOW_MAX_PCT, red: above
+    DELTA_GREEN_MAX_PCT = 0
+    DELTA_YELLOW_MAX_PCT = 10
+
+
+class TestConfig(Config):
+    TESTING = True
+    SECRET_KEY = "test"
+    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    WTF_CSRF_ENABLED = False

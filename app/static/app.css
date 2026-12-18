@@ -1,0 +1,52 @@
+:root {
+  --row-best: #e6f4ea;
+  --row-muted: #888;
+  --delta-green: #1e7e34;
+  --delta-yellow: #b8860b;
+  --delta-red: #c0392b;
+}
+
+nav .brand { text-decoration: none; }
+
+.flash {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--pico-border-radius);
+  background: #eef3fb;
+  border-left: 4px solid #3b73c7;
+}
+.flash-success { background: #e6f4ea; border-color: var(--delta-green); }
+.flash-warning { background: #fff7e0; border-color: var(--delta-yellow); }
+.flash-error   { background: #fdecea; border-color: var(--delta-red); }
+
+/* Step bar */
+.stepper {
+  display: flex;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+}
+.stepper li {
+  flex: 1;
+  list-style: none;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 3px solid var(--pico-muted-border-color);
+  color: var(--pico-muted-color);
+}
+.stepper li.active { border-color: var(--pico-primary); color: var(--pico-primary); font-weight: 600; }
+.stepper li.disabled { opacity: 0.5; }
+.stepper a { text-decoration: none; }
+.stepper .step-no {
+  display: inline-block;
+  width: 1.6em; height: 1.6em;
+  line-height: 1.6em;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--pico-muted-border-color);
+  margin-right: 0.25rem;
+}
+.stepper li.active .step-no { background: var(--pico-primary); color: var(--pico-primary-inverse); }
+
+/* Numbers */
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

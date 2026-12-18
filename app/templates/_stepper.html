@@ -1,0 +1,19 @@
+{# Step bar shown on every procurement page.
+   Usage: {% from "_stepper.html" import stepper %}{{ stepper(procurement, active=1) }}
+   procurement may be None on the "new" page; later steps are then disabled. #}
+{% macro stepper(procurement, active) %}
+{% set steps = [
+  (1, _("General"), url_for('procurements.edit', id=procurement.id) if procurement else None),
+  (2, _("Suppliers"), url_for('suppliers.index', id=procurement.id) if procurement else None),
+  (3, _("Offers"), url_for('offers.index', id=procurement.id) if procurement else None),
+] %}
+<ol class="stepper">
+  {% for number, label, href in steps %}
+    <li class="{{ 'active' if number == active }}{{ ' disabled' if not href }}">
+      {% if href and number != active %}<a href="{{ href }}">{% endif %}
+      <span class="step-no">{{ number }}</span> {{ label }}
+      {% if href and number != active %}</a>{% endif %}
+    </li>
+  {% endfor %}
+</ol>
+{% endmacro %}

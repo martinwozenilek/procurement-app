@@ -1,0 +1,122 @@
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from flask_login import UserMixin
+from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from .extensions import db, login_manager
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+class User(UserMixin, db.Model):
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(80), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(256))
+    display_name: Mapped[str] = mapped_column(String(120), default="")
+    language: Mapped[str] = mapped_column(String(2), default="de")
+
+    __table_args__ = (CheckConstraint("language IN ('de', 'en')", name="language"),)
+
+    def set_password(self, password: str) -> None:
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
+
+    def __repr__(self) -> str:
+        return f"<User {self.username}>"
+
+
+class Procurement(db.Model):
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reference_no: Mapped[str] = mapped_column(String(64), unique=True)
+    title: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text, default="")
+    cost_estimate_cents: Mapped[int] = mapped_column(default=0)  # net
+    vat_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("19.00"))
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    created_at: Mapped[datetime] = mapped_column(default=_now)
+    updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now)
+
+    created_by: Mapped[User | None] = relationship()
+    suppliers: Mapped[list["Supplier"]] = relationship(
+        back_populates="procurement",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Supplier.name",
+    )
+
+    __table_args__ = (
+        CheckConstraint("cost_estimate_cents >= 0", name="cost_estimate_non_negative"),
+        CheckConstraint("vat_rate >= 0", name="vat_rate_non_negative"),
+    )
+
+    def __repr__(self) -> str:
+        return f"<Procurement {self.reference_no}>"
+
+
+class Supplier(db.Model):
+    id: Mapped[int] = mapped_column(primary_key=True)
+    procurement_id: Mapped[int] = mapped_column(
+        ForeignKey("procurement.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(255))
+    address: Mapped[str] = mapped_column(Text, default="")
+    contact_person: Mapped[str] = mapped_column(String(255), default="")
+    email: Mapped[str] = mapped_column(String(255), default="")
+    phone: Mapped[str] = mapped_column(String(64), default="")
+    # Reserved for the later GLPI import; match on external_id when re-importing.
+    external_source: Mapped[str | None] = mapped_column(String(32))
+    external_id: Mapped[str | None] = mapped_column(String(64))
+
+    procurement: Mapped[Procurement] = relationship(back_populates="suppliers")
+    offer: Mapped["Offer | None"] = relationship(
+        back_populates="supplier",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        uselist=False,
+    )
+
+    __table_args__ = (UniqueConstraint("procurement_id", "name"),)
+
+    def __repr__(self) -> str:
+        return f"<Supplier {self.name}>"
+
+
+class Offer(db.Model):
+    """A supplier without an Offer row is *pending*."""
+
+    STATUS_RECEIVED = "received"
+    STATUS_NO_OFFER = "no_offer"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    supplier_id: Mapped[int] = mapped_column(
+        ForeignKey("supplier.id", ondelete="CASCADE"), unique=True
+    )
+    status: Mapped[str] = mapped_column(String(16))
+    price_cents: Mapped[int | None] = mapped_column()  # net, NULL if no_offer
+    received_at: Mapped[datetime | None] = mapped_column()
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+    supplier: Mapped[Supplier] = relationship(back_populates="offer")
+
+    __table_args__ = (
+        CheckConstraint(
+            "(status = 'received' AND price_cents IS NOT NULL AND price_cents >= 0)"
+            " OR (status = 'no_offer' AND price_cents IS NULL)",
+            name="status_price",
+        ),
+    )
+
+    def __repr__(self) -> str:
+        return f"<Offer {self.status} {self.price_cents}>"
+
+
+@login_manager.user_loader
+def load_user(user_id: str) -> User | None:
+    return db.session.get(User, int(user_id))
