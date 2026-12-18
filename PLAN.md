@@ -127,8 +127,73 @@ procurement-app/
 6. **i18n & polish** ✅ (2026-12-18): German translations, language switch, number formats, sample data command (`flask seed`)
 7. **Run on the server** ✅ (2026-12-18): README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
 
+8. **GLPI supplier import** (draft, open questions below): pick suppliers from GLPI on step 2
+
+## Milestone 8 (draft): import suppliers from GLPI
+
+Sources: `apirest.md`, `src/Supplier.php`, `src/Contact.php` and `src/Glpi/Api/HL/` in github.com/glpi-project/glpi (main).
+
+### Which API
+
+GLPI has two APIs:
+- **Legacy REST API** `apirest.php`: documented in `apirest.md`, available in GLPI 9.x–11.x. Auth: `GET /initSession` with `Authorization: user_token <token>` (or Basic) and an optional `App-Token`; it returns a `session_token` that is sent as the `Session-Token` header; `GET /killSession` ends it.
+- **High-level API** (GLPI 11+, `src/Glpi/Api/HL`, `/Management/Supplier`): newer, with RSQL filters and OAuth, but the auth flow and the Supplier schema aren't documented clearly in the repo.
+
+**Proposal: use the legacy API.** It is documented, stable and works with GLPI 10 and 11. Keep the client behind a small interface so it can be switched to the HL API later.
+
+### Calls used (read-only)
+
+| Purpose | Request |
+|---|---|
+| Log in | `GET /apirest.php/initSession` (headers `Authorization: user_token …`, `App-Token: …`) |
+| Search by name | `GET /apirest.php/Supplier/?searchText[name]=<text>&is_deleted=false&range=0-49&expand_dropdowns=true` |
+| One supplier | `GET /apirest.php/Supplier/<id>` |
+| Its contacts | `GET /apirest.php/Supplier/<id>/Contact_Supplier` → `GET /apirest.php/Contact/<id>` (verify on the live server; sub-item listing per `apirest.md`) |
+| Log out | `GET /apirest.php/killSession` (always, in `finally`) |
+
+GET requests must have an empty body. Pagination uses `range=0-49` and the `Content-Range: 0-49/200` response header (status 206 if partial). `searchText[name]` returns DB column names, so we don't need the numeric search-option ids that `/search/Supplier` uses.
+
+### Field mapping (`glpi_suppliers` → `Supplier`)
+
+| App | GLPI |
+|---|---|
+| `name` | `name` |
+| `address` | `address`, then `postcode town`, then `country` (multi-line) |
+| `phone` | `phonenumber` |
+| `email` | `email` |
+| `contact_person` | first linked contact: `firstname name` (empty if none) |
+| `external_source` / `external_id` | `'glpi'` / GLPI `id` (as a string) |
+
+Only suppliers with `is_active = 1` and not deleted are offered. Not imported: `fax`, `website`, `comment`, `registration_number`, `suppliertypes_id`.
+
+### Code
+
+- `config.py`: `GLPI_URL` (e.g. `https://glpi.example/apirest.php`), `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GLPI_VERIFY_TLS` (true or a CA bundle path), `GLPI_TIMEOUT` (5 s). The tokens only go in `instance/config.py` or the environment. If `GLPI_URL` is not set, the feature is hidden.
+- `app/services/glpi.py`: `GlpiClient` (httpx; a context manager that opens and closes the session), `search_suppliers(text) -> list[GlpiSupplier]`, `get_supplier(id) -> GlpiSupplier`, and a pure `to_supplier_fields(GlpiSupplier) -> dict` mapping. Errors become a `GlpiError` with a message the user can read (unreachable, timeout, 401 bad token, 403 missing right).
+- Step 2 (`suppliers/index.html`): a "Search in GLPI" box next to the manual form. A GET with `?glpi_q=` shows the matches (name, town, email, "already in list") with checkboxes; a POST "Take over" imports the selected ones. The browser never talks to GLPI; the tokens stay on the server.
+- Import rules: skip a supplier whose `external_id` is already in this procurement; skip one whose name exists (case-insensitive) and say so. Imported suppliers stay editable.
+- "Update from GLPI" button on an imported supplier: fetches it again by `external_id` and overwrites name, address, contact, email and phone.
+- `flask glpi check`: logs in, reads one supplier page and prints the count, to test the URL, tokens and rights on the app server.
+- New dependency: `httpx`.
+
+### GLPI side (admin)
+
+- Enable the API (Setup → General → API), add an API client with an App-Token, and restrict it to the app server's IP.
+- A dedicated read-only user whose profile has the right **`contact_enterprise`** (Management → Suppliers/Contacts) set to *Read*, in the entity (recursive) that holds the suppliers. Its "Remote access key" is the `user_token`.
+
+### Tests
+
+There are no live calls in tests. Client tests use `httpx.MockTransport` with JSON shaped like GLPI responses (login, search, 206 with `Content-Range`, 401, timeout, session always killed). There are mapping tests, and route tests with a fake client (import, duplicates, GLPI down → flash message and manual entry still works, feature hidden without `GLPI_URL`).
+
+### Open questions
+
+1. Which GLPI version runs, at which URL, and does the app server reach it (HTTPS, internal CA)?
+2. Can an API client, App-Token and read-only API user be set up (who does it)?
+3. Import flow: search and pick per procurement (proposed), or also import the whole GLPI supplier list at once?
+4. Should "Update from GLPI" overwrite local edits, or should imported fields be read-only in the app?
+5. Contact person: first linked contact, or let the user choose when there are several?
+
 ## Later
 
-- Import suppliers from the GLPI API (`external_source='glpi'`, and match on `external_id` when importing again)
 - PDF export of the comparison for the record (Vergabevermerk)
 - Weighted award criteria
