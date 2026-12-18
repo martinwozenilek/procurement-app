@@ -11,6 +11,7 @@ Runs on the internal single internal server for now.
 | DB | SQLite (`instance/procurement.db`), can move to PostgreSQL later |
 | Packaging | `uv` + `pyproject.toml` |
 | Languages | German + English. Switch in the header and remember the choice per user. Uses Flask-Babel |
+| Dark mode | Follows the OS by default. A header button switches System / Light / Dark, remembered per user (`User.theme`) |
 | Number format | Depends on language (`1.234,56 €` / `€1,234.56`) |
 | Money | Stored as integer cents. All prices are entered **net**; gross is calculated with the procurement's VAT rate (default 19 %) |
 | Suppliers | A list per procurement. Entered by hand now, imported from GLPI later |
@@ -24,7 +25,8 @@ Runs on the internal single internal server for now.
 ## Data model
 
 ```
-User         id, username (unique), password_hash, display_name, language ('de'|'en')
+User         id, username (unique), password_hash, display_name, language ('de'|'en'),
+             theme ('auto'|'light'|'dark', default 'auto')
 
 Procurement  id, reference_no (Vergabenummer, unique), title, description,
              cost_estimate_cents (net), vat_rate (default 19.00),

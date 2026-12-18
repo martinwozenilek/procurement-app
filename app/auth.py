@@ -19,7 +19,7 @@ PUBLIC_ENDPOINTS = {"auth.login", "static"}
 _DUMMY_HASH = generate_password_hash("not-a-real-password")
 
 
-def _safe_next(target: str | None) -> str:
+def safe_next(target: str | None) -> str:
     """Only allow redirects to a path on this site (no scheme, no host)."""
     if target:
         parts = urlsplit(target)
@@ -40,7 +40,7 @@ def login():
             check_password_hash(_DUMMY_HASH, form.password.data)
         elif user.check_password(form.password.data):
             login_user(user)
-            return redirect(_safe_next(request.args.get("next")))
+            return redirect(safe_next(request.args.get("next")))
         flash(_("Invalid username or password."), "error")
 
     return render_template("auth/login.html", form=form)

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 15:24+0100\n"
+"POT-Creation-Date: 2026-12-18 15:28+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -117,6 +117,18 @@ msgstr "Änderungen gespeichert."
 msgid "Procurement %(ref)s deleted."
 msgstr "Vergabe %(ref)s gelöscht."
 
+#: app/routes/settings.py:13
+msgid "System"
+msgstr "System"
+
+#: app/routes/settings.py:13
+msgid "Light"
+msgstr "Hell"
+
+#: app/routes/settings.py:13
+msgid "Dark"
+msgstr "Dunkel"
+
 #: app/routes/suppliers.py:31
 #, python-format
 msgid "Supplier %(name)s added."
@@ -144,7 +156,7 @@ msgstr "Eingegangen"
 msgid "No offer"
 msgstr "Kein Angebot"
 
-#: app/templates/_stepper.html:6 app/templates/suppliers/index.html:71
+#: app/templates/_stepper.html:6 app/templates/suppliers/index.html:73
 msgid "General"
 msgstr "Allgemein"
 
@@ -157,16 +169,21 @@ msgstr "Lieferanten"
 msgid "Offers"
 msgstr "Angebote"
 
-#: app/templates/base.html:6 app/templates/procurements/index.html:4
+#: app/templates/base.html:8 app/templates/procurements/index.html:4
 msgid "Procurements"
 msgstr "Vergaben"
 
-#: app/templates/base.html:6 app/templates/base.html:14
-#: app/templates/base.html:42
+#: app/templates/base.html:8 app/templates/base.html:16
+#: app/templates/base.html:61
 msgid "Procurement App"
 msgstr "Vergabe-App"
 
-#: app/templates/base.html:23
+#: app/templates/base.html:26
+#, python-format
+msgid "Theme: %(current)s. Switch to: %(next)s"
+msgstr "Darstellung: %(current)s. Wechseln zu: %(next)s"
+
+#: app/templates/base.html:42
 msgid "Log out"
 msgstr "Abmelden"
 
@@ -269,11 +286,11 @@ msgstr "Löschen"
 msgid "No suppliers yet. Add the first one below."
 msgstr "Noch keine Lieferanten. Fügen Sie unten den ersten hinzu."
 
-#: app/templates/suppliers/index.html:62 app/templates/suppliers/index.html:66
+#: app/templates/suppliers/index.html:62 app/templates/suppliers/index.html:67
 msgid "Add supplier"
 msgstr "Lieferant hinzufügen"
 
-#: app/templates/suppliers/index.html:72
+#: app/templates/suppliers/index.html:74
 msgid "Continue to offers"
 msgstr "Weiter zu den Angeboten"
 

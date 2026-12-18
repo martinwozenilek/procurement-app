@@ -19,8 +19,15 @@ class User(UserMixin, db.Model):
     password_hash: Mapped[str] = mapped_column(String(256))
     display_name: Mapped[str] = mapped_column(String(120), default="")
     language: Mapped[str] = mapped_column(String(2), default="de")
+    # 'auto' follows the operating system's light/dark setting.
+    theme: Mapped[str] = mapped_column(String(5), default="auto", server_default="auto")
 
-    __table_args__ = (CheckConstraint("language IN ('de', 'en')", name="language"),)
+    THEMES = ("auto", "light", "dark")
+
+    __table_args__ = (
+        CheckConstraint("language IN ('de', 'en')", name="language"),
+        CheckConstraint("theme IN ('auto', 'light', 'dark')", name="theme"),
+    )
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)

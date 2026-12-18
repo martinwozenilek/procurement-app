@@ -1,8 +1,10 @@
 <!doctype html>
-<html lang="{{ get_locale() }}" data-theme="light">
+{# Without data-theme, Pico follows the operating system's light/dark setting. #}
+<html lang="{{ get_locale() }}"{% if theme != "auto" %} data-theme="{{ theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="{{ 'light dark' if theme == 'auto' else theme }}">
   <title>{% block title %}{{ _("Procurements") }}{% endblock %} · {{ _("Procurement App") }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/pico.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
@@ -16,6 +18,23 @@
       <ul>
         {% block nav %}{% endblock %}
         {% if current_user.is_authenticated %}
+          <li>
+            <form method="post" action="{{ url_for('settings.theme') }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="theme" value="{{ next_theme }}">
+              <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+              {% set tip = _("Theme: %(current)s. Switch to: %(next)s", current=theme_label, next=next_theme_label) %}
+              <button type="submit" class="theme-toggle secondary outline" title="{{ tip }}" aria-label="{{ tip }}">
+                {% if theme == "light" %}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+                {% elif theme == "dark" %}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+                {% else %}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg>
+                {% endif %}
+              </button>
+            </form>
+          </li>
           <li><span class="muted">{{ current_user.display_name or current_user.username }}</span></li>
           <li>
             <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
