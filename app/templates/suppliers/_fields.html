@@ -1,0 +1,10 @@
+{% from "_form.html" import field %}
+<div class="grid">
+  <div>{{ field(form.name, autofocus=autofocus|default(false)) }}</div>
+  <div>{{ field(form.contact_person) }}</div>
+</div>
+<div class="grid">
+  <div>{{ field(form.email, autocomplete="off") }}</div>
+  <div>{{ field(form.phone, autocomplete="off") }}</div>
+</div>
+{{ field(form.address) }}

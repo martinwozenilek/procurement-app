@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_stepper.html" import stepper %}
+{% block title %}{{ supplier.name }} · {{ procurement.reference_no }}{% endblock %}
+{% block content %}
+<hgroup>
+  <h1>{{ procurement.title }}</h1>
+  <p>{{ procurement.reference_no }}</p>
+</hgroup>
+
+{{ stepper(procurement, active=2) }}
+
+<article>
+  <h2>{{ _("Edit supplier") }}</h2>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {% with autofocus = true %}{% include "suppliers/_fields.html" %}{% endwith %}
+    <div class="form-actions">
+      <button type="submit">{{ _("Save") }}</button>
+      <a href="{{ url_for('suppliers.index', id=procurement.id) }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>
+    </div>
+  </form>
+</article>
+{% endblock %}

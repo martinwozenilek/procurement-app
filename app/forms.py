@@ -2,14 +2,22 @@ from decimal import Decimal
 
 from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
-from sqlalchemy import select
+from sqlalchemy import func, select
 from wtforms import Field, PasswordField, StringField, TextAreaField
-from wtforms.validators import DataRequired, InputRequired, Length, NumberRange, ValidationError
+from wtforms.validators import (
+    DataRequired,
+    InputRequired,
+    Length,
+    NumberRange,
+    Optional,
+    Regexp,
+    ValidationError,
+)
 from wtforms.widgets import TextInput
 
 from .extensions import db
 from .i18n import format_decimal_input, parse_decimal_input
-from .models import Procurement
+from .models import Procurement, Supplier
 
 
 class LocaleDecimalField(Field):
@@ -91,3 +99,40 @@ class ProcurementForm(FlaskForm):
             query = query.where(Procurement.id != self._procurement.id)
         if db.session.scalar(query) is not None:
             raise ValidationError(_l("This reference number is already in use."))
+
+
+def _strip(value):
+    return value.strip() if isinstance(value, str) else value
+
+
+# Deliberately loose: one @, something on both sides, a dot in the domain.
+_EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
+class SupplierForm(FlaskForm):
+    name = StringField(_l("Name"), filters=[_strip], validators=[DataRequired(), Length(max=255)])
+    contact_person = StringField(_l("Contact person"), filters=[_strip], validators=[Optional(), Length(max=255)])
+    email = StringField(
+        _l("Email"),
+        filters=[_strip],
+        validators=[Optional(), Length(max=255), Regexp(_EMAIL_RE, message=_l("Not a valid email address."))],
+        render_kw={"type": "email"},
+    )
+    phone = StringField(_l("Phone"), filters=[_strip], validators=[Optional(), Length(max=64)], render_kw={"type": "tel"})
+    address = TextAreaField(_l("Address"), filters=[_strip], render_kw={"rows": 3})
+
+    def __init__(self, *args, procurement: Procurement, supplier: Supplier | None = None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._procurement = procurement
+        self._supplier = supplier
+
+    def validate_name(self, field):
+        # Case-insensitive, so "Müller GmbH" and "müller gmbh" are not both added by mistake.
+        query = select(Supplier.id).where(
+            Supplier.procurement_id == self._procurement.id,
+            func.lower(Supplier.name) == field.data.lower(),
+        )
+        if self._supplier is not None:
+            query = query.where(Supplier.id != self._supplier.id)
+        if db.session.scalar(query) is not None:
+            raise ValidationError(_l("This procurement already has a supplier with this name."))

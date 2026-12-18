@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 15:20+0100\n"
+"POT-Creation-Date: 2026-12-18 15:24+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -26,45 +26,73 @@ msgstr "Benutzername oder Passwort ist falsch."
 msgid "You have been logged out."
 msgstr "Sie wurden abgemeldet."
 
-#: app/forms.py:59
+#: app/forms.py:67
 msgid "Username"
 msgstr "Benutzername"
 
-#: app/forms.py:60
+#: app/forms.py:68
 msgid "Password"
 msgstr "Passwort"
 
-#: app/forms.py:67 app/templates/procurements/index.html:13
+#: app/forms.py:75 app/templates/procurements/index.html:13
 msgid "Reference no."
 msgstr "Vergabenummer"
 
-#: app/forms.py:68 app/templates/procurements/index.html:14
+#: app/forms.py:76 app/templates/procurements/index.html:14
 msgid "Title"
 msgstr "Titel"
 
-#: app/forms.py:69
+#: app/forms.py:77
 msgid "Description"
 msgstr "Beschreibung"
 
-#: app/forms.py:71
+#: app/forms.py:79
 msgid "Cost estimate (net, €)"
 msgstr "Kostenschätzung (netto, €)"
 
-#: app/forms.py:74
+#: app/forms.py:82
 msgid "Must not be negative."
 msgstr "Darf nicht negativ sein."
 
-#: app/forms.py:78
+#: app/forms.py:86
 msgid "VAT rate (%)"
 msgstr "MwSt.-Satz (%)"
 
-#: app/forms.py:80
+#: app/forms.py:88
 msgid "Must be between 0 and 100."
 msgstr "Muss zwischen 0 und 100 liegen."
 
-#: app/forms.py:93 app/routes/procurements.py:103
+#: app/forms.py:101 app/routes/procurements.py:103
 msgid "This reference number is already in use."
 msgstr "Diese Vergabenummer ist bereits vergeben."
+
+#: app/forms.py:113 app/templates/suppliers/index.html:18
+msgid "Name"
+msgstr "Name"
+
+#: app/forms.py:114
+msgid "Contact person"
+msgstr "Ansprechpartner"
+
+#: app/forms.py:116
+msgid "Email"
+msgstr "E-Mail"
+
+#: app/forms.py:118
+msgid "Not a valid email address."
+msgstr "Keine gültige E-Mail-Adresse."
+
+#: app/forms.py:121
+msgid "Phone"
+msgstr "Telefon"
+
+#: app/forms.py:122
+msgid "Address"
+msgstr "Adresse"
+
+#: app/forms.py:138 app/routes/suppliers.py:78
+msgid "This procurement already has a supplier with this name."
+msgstr "Diese Vergabe hat bereits einen Lieferanten mit diesem Namen."
 
 #: app/i18n.py:62 app/i18n.py:66 app/i18n.py:68
 msgid "Not a valid number."
@@ -89,11 +117,39 @@ msgstr "Änderungen gespeichert."
 msgid "Procurement %(ref)s deleted."
 msgstr "Vergabe %(ref)s gelöscht."
 
-#: app/templates/_stepper.html:6
+#: app/routes/suppliers.py:31
+#, python-format
+msgid "Supplier %(name)s added."
+msgstr "Lieferant %(name)s hinzugefügt."
+
+#: app/routes/suppliers.py:50
+#, python-format
+msgid "Supplier %(name)s saved."
+msgstr "Lieferant %(name)s gespeichert."
+
+#: app/routes/suppliers.py:62
+#, python-format
+msgid "Supplier %(name)s deleted."
+msgstr "Lieferant %(name)s gelöscht."
+
+#: app/templates/_offer_status.html:4
+msgid "Pending"
+msgstr "Ausstehend"
+
+#: app/templates/_offer_status.html:6
+msgid "Received"
+msgstr "Eingegangen"
+
+#: app/templates/_offer_status.html:8
+msgid "No offer"
+msgstr "Kein Angebot"
+
+#: app/templates/_stepper.html:6 app/templates/suppliers/index.html:71
 msgid "General"
 msgstr "Allgemein"
 
 #: app/templates/_stepper.html:7 app/templates/procurements/index.html:16
+#: app/templates/suppliers/index.html:4
 msgid "Suppliers"
 msgstr "Lieferanten"
 
@@ -129,7 +185,7 @@ msgstr "Anmelden"
 msgid "New procurement"
 msgstr "Neue Vergabe"
 
-#: app/templates/procurements/form.html:25
+#: app/templates/procurements/form.html:25 app/templates/suppliers/edit.html:18
 msgid "Save"
 msgstr "Speichern"
 
@@ -137,7 +193,7 @@ msgstr "Speichern"
 msgid "Save and continue"
 msgstr "Speichern und weiter"
 
-#: app/templates/procurements/form.html:26
+#: app/templates/procurements/form.html:26 app/templates/suppliers/edit.html:19
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -174,4 +230,50 @@ msgstr "Noch keine Vergaben vorhanden."
 #: app/templates/procurements/index.html:38
 msgid "Create the first procurement"
 msgstr "Erste Vergabe anlegen"
+
+#: app/templates/suppliers/edit.html:13
+msgid "Edit supplier"
+msgstr "Lieferant bearbeiten"
+
+#: app/templates/suppliers/index.html:19
+msgid "Contact"
+msgstr "Kontakt"
+
+#: app/templates/suppliers/index.html:20
+msgid "Offer"
+msgstr "Angebot"
+
+#: app/templates/suppliers/index.html:21
+msgid "Actions"
+msgstr "Aktionen"
+
+#: app/templates/suppliers/index.html:38
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: app/templates/suppliers/index.html:40
+#, python-format
+msgid "Really delete supplier %(name)s? Its offer will be deleted too."
+msgstr "Lieferant %(name)s wirklich löschen? Sein Angebot wird ebenfalls gelöscht."
+
+#: app/templates/suppliers/index.html:42
+#, python-format
+msgid "Really delete supplier %(name)s?"
+msgstr "Lieferant %(name)s wirklich löschen?"
+
+#: app/templates/suppliers/index.html:47
+msgid "Delete"
+msgstr "Löschen"
+
+#: app/templates/suppliers/index.html:57
+msgid "No suppliers yet. Add the first one below."
+msgstr "Noch keine Lieferanten. Fügen Sie unten den ersten hinzu."
+
+#: app/templates/suppliers/index.html:62 app/templates/suppliers/index.html:66
+msgid "Add supplier"
+msgstr "Lieferant hinzufügen"
+
+#: app/templates/suppliers/index.html:72
+msgid "Continue to offers"
+msgstr "Weiter zu den Angeboten"
 

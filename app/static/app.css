@@ -62,10 +62,27 @@ small.error { color: var(--delta-red); display: block; margin-top: -0.5rem; marg
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 .page-head h1 { margin: 0; }
 .empty-state { text-align: center; color: var(--pico-muted-color); }
-.form-actions { display: flex; gap: 0.75rem; }
-.form-actions > * { width: auto; }
+.form-actions { display: flex; gap: 0.75rem; align-items: center; }
+.form-actions > button, .form-actions > [role="button"] { width: auto; margin: 0; }
 .num-input { text-align: right; font-variant-numeric: tabular-nums; }
 @media (min-width: 768px) { .grid > .span-2 { grid-column: span 2; } .grid:has(> .span-2) { grid-template-columns: 1fr 1fr 1fr; } }
 .danger-zone { margin-top: 3rem; border-top: 1px solid var(--pico-muted-border-color); padding-top: 1rem; }
 .danger-zone summary { color: var(--delta-red); }
 button.danger { background: var(--delta-red); border-color: var(--delta-red); }
+
+/* Suppliers / offer status */
+.pre-line { white-space: pre-line; }
+td.actions, th.actions { text-align: right; white-space: nowrap; }
+td.actions > * { margin-left: 0.75rem; }
+td.actions .inline-form { display: inline; }
+button.link {
+  background: none; border: none; padding: 0; margin: 0; width: auto;
+  color: var(--pico-primary); text-decoration: underline; cursor: pointer; font-size: inherit;
+}
+button.link.danger-link { color: var(--delta-red); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 1rem; font-size: 0.85em; white-space: nowrap; }
+.badge-pending  { background: #eee; color: #555; }
+.badge-received { background: var(--row-best); color: var(--delta-green); }
+.badge-no-offer { background: #fdecea; color: var(--delta-red); }
+.step-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }

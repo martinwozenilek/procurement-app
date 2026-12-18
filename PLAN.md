@@ -115,7 +115,7 @@ procurement-app/
 1. **Scaffold** ✅ (2026-12-18): pyproject, app factory, config, models, first migration, base layout, Babel setup
 2. **Auth** ✅ (2026-12-18): Flask-Login, login page, CLI commands for users, every route requires login
 3. **Step 1** ✅ (2026-12-18): create, edit, list and delete procurements, with validation (unique reference no., estimate ≥ 0)
-4. **Step 2**: add, edit and delete suppliers
+4. **Step 2** ✅ (2026-12-18): add, edit and delete suppliers
 5. **Step 3**: comparison service with tests, offer entry, comparison table, flags
 6. **i18n & polish**: German translations, language switch, number formats, sample data command (`flask seed`)
 7. **Run on the server**: README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit

@@ -1,0 +1,10 @@
+{# Status badge for a supplier's offer. A supplier without an Offer row is pending. #}
+{% macro offer_status(offer) %}
+  {% if offer is none %}
+    <span class="badge badge-pending">{{ _("Pending") }}</span>
+  {% elif offer.status == "received" %}
+    <span class="badge badge-received">{{ _("Received") }}</span>
+  {% else %}
+    <span class="badge badge-no-offer">{{ _("No offer") }}</span>
+  {% endif %}
+{% endmacro %}

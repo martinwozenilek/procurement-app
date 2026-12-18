@@ -90,6 +90,19 @@ def test_list_shows_counts_and_best_price(auth_client, db):
     assert ">2</a>" in page          # received offers
 
 
+def test_list_counts_are_per_procurement(auth_client, db):
+    # Regression: the offer count once counted received offers across all procurements.
+    p1 = _make(db, ref="V-1", title="Eins")
+    _make(db, ref="V-2", title="Zwei")
+    s = Supplier(procurement=p1, name="A")
+    db.session.add(Offer(supplier=s, status="received", price_cents=100))
+    db.session.commit()
+    page = auth_client.get("/").get_data(as_text=True)
+    row = page[page.index("Zwei"):page.index("</tr>", page.index("Zwei"))]
+    assert row.count(">0</a>") == 2  # 0 suppliers, 0 offers
+    assert "–" in row                # no best price
+
+
 # --- create ----------------------------------------------------------------------
 
 

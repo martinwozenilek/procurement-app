@@ -20,12 +20,12 @@ def index():
         .where(Supplier.procurement_id == Procurement.id)
         .scalar_subquery()
     )
-    received = (
-        select(Offer.price_cents)
+    offer_count = (
+        select(func.count(Offer.id))
         .join(Supplier)
         .where(Supplier.procurement_id == Procurement.id, Offer.status == Offer.STATUS_RECEIVED)
+        .scalar_subquery()
     )
-    offer_count = select(func.count()).select_from(received.subquery()).scalar_subquery()
     # Display only: the lowest received net price. Ranking and flags live in services/comparison.py.
     best_price = (
         select(func.min(Offer.price_cents))

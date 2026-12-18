@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1 (scaffold), 2 (auth) and 3 (step 1: procurements) are done; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+Milestones 1 (scaffold), 2 (auth), 3 (step 1: procurements) and 4 (step 2: suppliers) are done; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 
@@ -46,8 +46,9 @@ uv run pybabel compile -d app/translations # required after editing .po files
 - `app/forms.py`: WTForms forms. `LocaleDecimalField` (a `Decimal`) and `MoneyField` (integer cents) parse and render numbers in the user's locale; use them for every number input. Labels and validator messages use `lazy_gettext` imported as `_l`, which is why extraction needs `-k _l`.
 - `app/cli.py`: the `flask user` command group.
 - `app/routes/procurements.py` (blueprint `procurements`): `/` list, `/procurements/new`, `/procurements/<id>/edit`, `/procurements/<id>/delete` (POST, cascades). Creating redirects to step 2. The list's best price is a SQL `MIN` over received offers, for display only.
-- `app/routes/suppliers.py`, `app/routes/offers.py`: placeholder pages (`coming_soon.html`) so the step bar links work; milestones 4 and 5 replace them.
-- `app/templates/base.html`; `_stepper.html` (macro `stepper(procurement, active)`, `procurement=None` on the new page disables steps 2–3); `_form.html` (macro `field(f, **attrs)` renders label, input and errors with `aria-invalid`; use it for every form field).
+- `app/routes/suppliers.py` (blueprint `suppliers`, prefix `/procurements/<id>/suppliers`): the list with the add form on the same page (GET/POST `""`), `/<supplier_id>/edit`, `/<supplier_id>/delete` (POST, also deletes the offer). A supplier ID that belongs to another procurement gives 404. Names are unique per procurement, compared case-insensitively in the form (the DB constraint is case-sensitive).
+- `app/routes/offers.py`: placeholder page (`coming_soon.html`) until milestone 5.
+- `app/templates/base.html`; `_stepper.html` (macro `stepper(procurement, active)`, `procurement=None` on the new page disables steps 2–3); `_form.html` (macro `field(f, **attrs)` renders label, input and errors with `aria-invalid`; use it for every form field); `_offer_status.html` (macro `offer_status(offer)`: the pending / received / no offer badge).
 - Pico CSS is vendored in `app/static/vendor/pico.min.css` (v2.1.1) so the server needs no internet access; app styles are in `app/static/app.css`.
 - `tests/conftest.py` provides `app`, `client`, `db`, `user` (anna/secret, language `de`) and `auth_client` (logged in) fixtures on `TestConfig`. The `app` fixture keeps one app context open across requests, so Flask-Babel's cached locale on `g` carries over: call `flask_babel.refresh()` in a test after changing the user's language. The `user` fixture uses a cheap password hash to keep the suite fast.
 

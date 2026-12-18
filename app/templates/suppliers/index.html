@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_stepper.html" import stepper %}
+{% from "_offer_status.html" import offer_status %}
+{% block title %}{{ _("Suppliers") }} · {{ procurement.reference_no }}{% endblock %}
+{% block content %}
+<hgroup>
+  <h1>{{ procurement.title }}</h1>
+  <p>{{ procurement.reference_no }}</p>
+</hgroup>
+
+{{ stepper(procurement, active=2) }}
+
+{% if suppliers %}
+<div class="overflow-auto">
+<table class="striped">
+  <thead>
+    <tr>
+      <th>{{ _("Name") }}</th>
+      <th>{{ _("Contact") }}</th>
+      <th>{{ _("Offer") }}</th>
+      <th class="actions"><span class="visually-hidden">{{ _("Actions") }}</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in suppliers %}
+    <tr>
+      <td>
+        <strong>{{ s.name }}</strong>
+        {% if s.address %}<br><small class="muted pre-line">{{ s.address }}</small>{% endif %}
+      </td>
+      <td>
+        {% if s.contact_person %}{{ s.contact_person }}<br>{% endif %}
+        {% if s.email %}<a href="mailto:{{ s.email }}">{{ s.email }}</a><br>{% endif %}
+        {% if s.phone %}<a href="tel:{{ s.phone | replace(' ', '') }}">{{ s.phone }}</a>{% endif %}
+      </td>
+      <td>{{ offer_status(s.offer) }}</td>
+      <td class="actions">
+        <a href="{{ url_for('suppliers.edit', id=procurement.id, supplier_id=s.id) }}">{{ _("Edit") }}</a>
+        {% if s.offer %}
+          {% set question = _("Really delete supplier %(name)s? Its offer will be deleted too.", name=s.name) %}
+        {% else %}
+          {% set question = _("Really delete supplier %(name)s?", name=s.name) %}
+        {% endif %}
+        <form method="post" action="{{ url_for('suppliers.delete', id=procurement.id, supplier_id=s.id) }}"
+              class="inline-form" onsubmit="return confirm({{ question | tojson | forceescape }});">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link danger-link">{{ _("Delete") }}</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<article class="empty-state">
+  <p>{{ _("No suppliers yet. Add the first one below.") }}</p>
+</article>
+{% endif %}
+
+<article id="add-supplier">
+  <h2>{{ _("Add supplier") }}</h2>
+  <form method="post" action="{{ url_for('suppliers.index', id=procurement.id) }}#add-supplier" novalidate>
+    {{ form.hidden_tag() }}
+    {% with autofocus = (not suppliers) or (form.errors | length > 0) %}{% include "suppliers/_fields.html" %}{% endwith %}
+    <div class="form-actions">
+      <button type="submit">{{ _("Add supplier") }}</button>
+    </div>
+  </form>
+</article>
+
+<div class="step-nav">
+  <a href="{{ url_for('procurements.edit', id=procurement.id) }}" role="button" class="secondary outline">← {{ _("General") }}</a>
+  <a href="{{ url_for('offers.index', id=procurement.id) }}" role="button">{{ _("Continue to offers") }} →</a>
+</div>
+{% endblock %}
