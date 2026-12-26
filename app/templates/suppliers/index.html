@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_min_suppliers.html" import min_suppliers_hint %}
 {% from "_procurement_heading.html" import procurement_heading %}
 {% from "_stepper.html" import stepper %}
 {% from "_offer_status.html" import offer_status %}
@@ -7,6 +8,8 @@
 {{ procurement_heading(procurement) }}
 
 {{ stepper(procurement, active=2) }}
+
+{{ min_suppliers_hint(suppliers | length) }}
 
 {% if suppliers %}
 <div class="overflow-auto">

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_min_suppliers.html" import min_suppliers_hint %}
 {% from "_procurement_heading.html" import procurement_heading %}
 {% from "_stepper.html" import stepper %}
 {% block title %}{{ _("Offers") }} · {{ procurement.reference_no }}{% endblock %}
@@ -21,6 +22,8 @@
 {{ procurement_heading(procurement) }}
 
 {{ stepper(procurement, active=3) }}
+
+{{ min_suppliers_hint(result.rows | length) }}
 
 {% if not result.rows %}
 <article class="empty-state">

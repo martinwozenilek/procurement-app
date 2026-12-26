@@ -1,0 +1,6 @@
+{# Hint when fewer suppliers were asked than § 12 (2) UVgO requires in principle (MIN_SUPPLIERS). Only a hint. #}
+{% macro min_suppliers_hint(count) -%}
+  {%- if 0 < count < config.MIN_SUPPLIERS -%}
+  <p class="notice notice-warning">⚠ {{ _("Only %(count)s of at least %(min)s suppliers have been asked for an offer. § 12 (2) UVgO requires at least three in principle; record the reason if there are fewer.", count=count, min=config.MIN_SUPPLIERS) }}</p>
+  {%- endif -%}
+{%- endmacro %}
