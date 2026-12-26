@@ -1,19 +1,27 @@
 {% extends "base.html" %}
-{% block title %}{{ company.name }} · {{ _("Supplier directory") }}{% endblock %}
+{% block title %}{{ company.name if company else _("New supplier") }} · {{ _("Supplier directory") }}{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('companies.detail', company_id=company.id) }}">← {{ company.name }}</a></p>
+{% set back = url_for('companies.detail', company_id=company.id) if company else url_for('companies.index') %}
+<p><a href="{{ back }}">← {{ company.name if company else _("Supplier directory") }}</a></p>
 <article>
+  {% if company %}
   <h2>{{ _("Edit directory entry") }}</h2>
   <p class="muted"><small>{{ _("Changes apply to procurements you add this supplier to from now on. Procurements it already takes part in keep their details.") }}</small></p>
+  {% else %}
+  <h2>{{ _("New supplier") }}</h2>
+  <p class="muted"><small>{{ _("The supplier is added to the directory and can then be picked on step 2 of any procurement.") }}</small></p>
+  {% endif %}
   <form method="post" novalidate>
     {{ form.hidden_tag() }}
     {% with autofocus = true %}{% include "suppliers/_fields.html" %}{% endwith %}
     <div class="form-actions">
       <button type="submit">{{ _("Save") }}</button>
-      <a href="{{ url_for('companies.detail', company_id=company.id) }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>
+      <a href="{{ back }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>
     </div>
   </form>
 </article>
+
+{% if company %}
 
 <article>
   <h2>{{ _("Archive or delete") }}</h2>
@@ -39,4 +47,5 @@
     <p class="muted"><small>{{ _("It takes part in procurements, so it can only be archived, not deleted.") }}</small></p>
   {% endif %}
 </article>
+{% endif %}
 {% endblock %}

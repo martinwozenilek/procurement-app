@@ -240,6 +240,7 @@ Procurement  + awarded_supplier_id → Supplier (NULL, ON DELETE SET NULL)
 |---|---|
 | `/companies` | **Supplier overview**: name, town, number of procurements taken part in, **number won**, total awarded net value, last award date. Sort by won (default) or name; search box; filter active / archived. Link in the header ("Lieferanten") |
 | `/companies/<id>` | **Supplier detail**: master data, then the **list of won procurements** (reference no., title, award date, awarded net and gross price, link to step 3); below it, procurements taken part in without winning (offer status, net price, "open" / "awarded to another supplier") |
+| `/companies/new` | Add a supplier to the directory directly, without a procurement |
 | `/companies/<id>/edit` | Edit master data, archive / reactivate, delete (only without suppliers) |
 | Step 2 | A "From the supplier directory" select (active companies not yet in this procurement; POST `/procurements/<id>/suppliers/from-directory`) above the manual form. Picking a company copies its data into the new `Supplier` snapshot. Option "Also update the directory" when editing a supplier |
 | Step 3 | Award section under the comparison: radio buttons on received offers, pre-selected suggestion = best offer, warning if the chosen one is flagged as unusually low or isn't the cheapest, plus award date (default today). Saved with its own POST `/procurements/<id>/offers/award` |

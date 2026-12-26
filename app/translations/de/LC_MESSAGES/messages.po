@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 21:10+0100\n"
+"POT-Creation-Date: 2026-12-26 21:33+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -104,7 +104,7 @@ msgstr "Beschreibung"
 msgid "Cost estimate (net, €)"
 msgstr "Kostenschätzung (netto, €)"
 
-#: app/forms.py:97 app/forms.py:228
+#: app/forms.py:97 app/forms.py:229
 msgid "Must not be negative."
 msgstr "Darf nicht negativ sein."
 
@@ -120,8 +120,8 @@ msgstr "Muss zwischen 0 und 100 liegen."
 msgid "This reference number is already in use."
 msgstr "Diese Vergabenummer ist bereits vergeben."
 
-#: app/forms.py:130 app/templates/companies/index.html:17
-#: app/templates/companies/index.html:27 app/templates/suppliers/index.html:18
+#: app/forms.py:130 app/templates/companies/index.html:18
+#: app/templates/companies/index.html:28 app/templates/suppliers/index.html:18
 msgid "Name"
 msgstr "Name"
 
@@ -153,7 +153,7 @@ msgstr "Auch den Eintrag im Lieferantenverzeichnis ändern"
 msgid "This procurement already has a supplier with this name."
 msgstr "Diese Vergabe hat bereits einen Lieferanten mit diesem Namen."
 
-#: app/forms.py:173 app/forms.py:194
+#: app/forms.py:173 app/forms.py:195 app/routes/companies.py:169
 msgid "Another supplier in the directory already has this name."
 msgstr ""
 "Im Lieferantenverzeichnis gibt es bereits einen Lieferanten mit diesem "
@@ -163,43 +163,43 @@ msgstr ""
 msgid "From the supplier directory"
 msgstr "Aus dem Lieferantenverzeichnis"
 
-#: app/forms.py:201
+#: app/forms.py:202
 msgid "Award to"
 msgstr "Zuschlag an"
 
-#: app/forms.py:202 app/templates/companies/detail.html:34
+#: app/forms.py:203 app/templates/companies/detail.html:34
 msgid "Award date"
 msgstr "Zuschlagsdatum"
 
-#: app/forms.py:210 app/templates/offers/index.html:87
+#: app/forms.py:211 app/templates/offers/index.html:87
 msgid "Status"
 msgstr "Status"
 
-#: app/forms.py:212 app/templates/_offer_status.html:4
+#: app/forms.py:213 app/templates/_offer_status.html:4
 msgid "Pending"
 msgstr "Ausstehend"
 
-#: app/forms.py:213 app/templates/_offer_status.html:6
+#: app/forms.py:214 app/templates/_offer_status.html:6
 msgid "Received"
 msgstr "Eingegangen"
 
-#: app/forms.py:214 app/templates/_offer_status.html:8
+#: app/forms.py:215 app/templates/_offer_status.html:8
 msgid "No offer"
 msgstr "Kein Angebot"
 
-#: app/forms.py:218
+#: app/forms.py:219
 msgid "Net price"
 msgstr "Nettopreis"
 
-#: app/forms.py:219 app/templates/offers/index.html:113
+#: app/forms.py:220 app/templates/offers/index.html:113
 msgid "Received on"
 msgstr "Eingegangen am"
 
-#: app/forms.py:220 app/templates/offers/index.html:108
+#: app/forms.py:221 app/templates/offers/index.html:108
 msgid "Notes"
 msgstr "Notizen"
 
-#: app/forms.py:226
+#: app/forms.py:227
 msgid "Enter the net price."
 msgstr "Bitte den Nettopreis eingeben."
 
@@ -212,24 +212,29 @@ msgstr "Keine gültige Zahl."
 msgid "At most %(places)d decimal places."
 msgstr "Höchstens %(places)d Nachkommastellen."
 
-#: app/routes/companies.py:110 app/routes/suppliers.py:99
+#: app/routes/companies.py:83
+#, python-format
+msgid "Supplier %(name)s added to the directory."
+msgstr "Lieferant %(name)s in das Verzeichnis aufgenommen."
+
+#: app/routes/companies.py:123 app/routes/suppliers.py:99
 #, python-format
 msgid "Supplier %(name)s saved."
 msgstr "Lieferant %(name)s gespeichert."
 
-#: app/routes/companies.py:121
+#: app/routes/companies.py:134
 #, python-format
 msgid "Supplier %(name)s reactivated."
 msgstr "Lieferant %(name)s wieder aktiviert."
 
-#: app/routes/companies.py:123
+#: app/routes/companies.py:136
 #, python-format
 msgid "Supplier %(name)s archived. It is no longer offered for new procurements."
 msgstr ""
 "Lieferant %(name)s archiviert. Er wird für neue Vergaben nicht mehr "
 "angeboten."
 
-#: app/routes/companies.py:132
+#: app/routes/companies.py:145
 #, python-format
 msgid ""
 "%(name)s takes part in procurements and cannot be deleted. Archive it "
@@ -238,7 +243,7 @@ msgstr ""
 "%(name)s ist an Vergaben beteiligt und kann nicht gelöscht werden. "
 "Archivieren Sie den Lieferanten stattdessen."
 
-#: app/routes/companies.py:138 app/routes/suppliers.py:116
+#: app/routes/companies.py:151 app/routes/suppliers.py:116
 #, python-format
 msgid "Supplier %(name)s deleted."
 msgstr "Lieferant %(name)s gelöscht."
@@ -345,18 +350,19 @@ msgid "Offers"
 msgstr "Angebote"
 
 #: app/templates/base.html:8 app/templates/base.html:17
-#: app/templates/companies/index.html:28
+#: app/templates/companies/index.html:29
 #: app/templates/procurements/index.html:4
 msgid "Procurements"
 msgstr "Vergaben"
 
-#: app/templates/base.html:8 app/templates/base.html:78
+#: app/templates/base.html:8
 msgid "Procurement App"
 msgstr "Vergabe-App"
 
-#: app/templates/base.html:22 app/templates/companies/detail.html:3
+#: app/templates/base.html:19 app/templates/companies/detail.html:3
 #: app/templates/companies/detail.html:5 app/templates/companies/edit.html:2
-#: app/templates/companies/index.html:2 app/templates/companies/index.html:5
+#: app/templates/companies/edit.html:5 app/templates/companies/index.html:2
+#: app/templates/companies/index.html:5
 msgid "Supplier directory"
 msgstr "Lieferantenverzeichnis"
 
@@ -378,8 +384,8 @@ msgstr "Abmelden"
 msgid "Log in"
 msgstr "Anmelden"
 
-#: app/templates/companies/detail.html:8 app/templates/companies/index.html:12
-#: app/templates/companies/index.html:39
+#: app/templates/companies/detail.html:8 app/templates/companies/index.html:13
+#: app/templates/companies/index.html:40
 msgid "Archived"
 msgstr "Archiviert"
 
@@ -438,11 +444,16 @@ msgstr "Zuschlag an anderen Lieferanten"
 msgid "Open"
 msgstr "Offen"
 
-#: app/templates/companies/edit.html:6
+#: app/templates/companies/edit.html:2 app/templates/companies/edit.html:11
+#: app/templates/companies/index.html:6
+msgid "New supplier"
+msgstr "Neuer Lieferant"
+
+#: app/templates/companies/edit.html:8
 msgid "Edit directory entry"
 msgstr "Verzeichniseintrag bearbeiten"
 
-#: app/templates/companies/edit.html:7
+#: app/templates/companies/edit.html:9
 msgid ""
 "Changes apply to procurements you add this supplier to from now on. "
 "Procurements it already takes part in keep their details."
@@ -451,92 +462,100 @@ msgstr ""
 "hinzufügen. Vergaben, an denen er schon beteiligt ist, behalten ihre "
 "Angaben."
 
-#: app/templates/companies/edit.html:12 app/templates/offers/index.html:149
+#: app/templates/companies/edit.html:12
+msgid ""
+"The supplier is added to the directory and can then be picked on step 2 "
+"of any procurement."
+msgstr ""
+"Der Lieferant wird in das Verzeichnis aufgenommen und kann dann in "
+"Schritt 2 jeder Vergabe ausgewählt werden."
+
+#: app/templates/companies/edit.html:18 app/templates/offers/index.html:149
 #: app/templates/procurements/form.html:25 app/templates/suppliers/edit.html:25
 msgid "Save"
 msgstr "Speichern"
 
-#: app/templates/companies/edit.html:13 app/templates/procurements/form.html:26
+#: app/templates/companies/edit.html:19 app/templates/procurements/form.html:26
 #: app/templates/suppliers/edit.html:26
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: app/templates/companies/edit.html:19
+#: app/templates/companies/edit.html:27
 msgid "Archive or delete"
 msgstr "Archivieren oder löschen"
 
-#: app/templates/companies/edit.html:24
+#: app/templates/companies/edit.html:32
 msgid "Archive"
 msgstr "Archivieren"
 
-#: app/templates/companies/edit.html:25
+#: app/templates/companies/edit.html:33
 msgid "Archived suppliers are no longer offered for new procurements."
 msgstr "Archivierte Lieferanten werden für neue Vergaben nicht mehr angeboten."
 
-#: app/templates/companies/edit.html:28
+#: app/templates/companies/edit.html:36
 msgid "Reactivate"
 msgstr "Wieder aktivieren"
 
-#: app/templates/companies/edit.html:32 app/templates/suppliers/index.html:45
+#: app/templates/companies/edit.html:40 app/templates/suppliers/index.html:45
 #, python-format
 msgid "Really delete supplier %(name)s?"
 msgstr "Lieferant %(name)s wirklich löschen?"
 
-#: app/templates/companies/edit.html:36 app/templates/suppliers/index.html:50
+#: app/templates/companies/edit.html:44 app/templates/suppliers/index.html:50
 msgid "Delete"
 msgstr "Löschen"
 
-#: app/templates/companies/edit.html:39
+#: app/templates/companies/edit.html:47
 msgid "It takes part in procurements, so it can only be archived, not deleted."
 msgstr ""
 "Der Lieferant ist an Vergaben beteiligt und kann daher nur archiviert, "
 "nicht gelöscht werden."
 
-#: app/templates/companies/index.html:9
+#: app/templates/companies/index.html:10
 msgid "Search by name"
 msgstr "Nach Namen suchen"
 
-#: app/templates/companies/index.html:10
+#: app/templates/companies/index.html:11
 msgid "Show"
 msgstr "Anzeigen"
 
-#: app/templates/companies/index.html:11
+#: app/templates/companies/index.html:12
 msgid "Active"
 msgstr "Aktiv"
 
-#: app/templates/companies/index.html:13
+#: app/templates/companies/index.html:14
 msgid "All"
 msgstr "Alle"
 
-#: app/templates/companies/index.html:15
+#: app/templates/companies/index.html:16
 msgid "Sort by"
 msgstr "Sortieren nach"
 
-#: app/templates/companies/index.html:16
+#: app/templates/companies/index.html:17
 msgid "Most awards first"
 msgstr "Meiste Zuschläge zuerst"
 
-#: app/templates/companies/index.html:19
+#: app/templates/companies/index.html:20
 msgid "Filter"
 msgstr "Filtern"
 
-#: app/templates/companies/index.html:29
+#: app/templates/companies/index.html:30
 msgid "Awards won"
 msgstr "Zuschläge"
 
-#: app/templates/companies/index.html:30
+#: app/templates/companies/index.html:31
 msgid "Awarded value (net)"
 msgstr "Zuschlagssumme (netto)"
 
-#: app/templates/companies/index.html:31
+#: app/templates/companies/index.html:32
 msgid "Last award"
 msgstr "Letzter Zuschlag"
 
-#: app/templates/companies/index.html:53
+#: app/templates/companies/index.html:54
 msgid "No suppliers match this filter."
 msgstr "Keine Lieferanten für diesen Filter."
 
-#: app/templates/companies/index.html:55
+#: app/templates/companies/index.html:56
 msgid ""
 "The directory is still empty. Suppliers are added to it automatically "
 "when you add them to a procurement."

@@ -180,14 +180,15 @@ class DirectoryPickForm(FlaskForm):
 
 
 class CompanyForm(_ContactFieldsForm):
-    def __init__(self, *args, company: Company, **kwargs):
+    def __init__(self, *args, company: Company | None = None, **kwargs):
         super().__init__(*args, **kwargs)
         self._company = company
 
     def validate_name(self, field):
         other = db.session.scalar(
             select(Company.id).where(
-                Company.name_key == normalise_name(field.data), Company.id != self._company.id
+                Company.name_key == normalise_name(field.data),
+                Company.id != (self._company.id if self._company else -1),
             )
         )
         if other is not None:

@@ -247,3 +247,43 @@ def test_pages_require_login(client, history):
 
 def test_header_link(auth_client):
     assert 'href="/companies"' in auth_client.get("/").get_data(as_text=True)
+
+
+# --- new directory entry ----------------------------------------------------------------
+
+
+def test_new_company_page(auth_client):
+    page = auth_client.get("/companies/new").get_data(as_text=True)
+    assert "Neuer Lieferant" in page and "Archivieren" not in page
+    assert 'href="/companies/new"' in auth_client.get("/companies").get_data(as_text=True)
+
+
+def test_create_company(auth_client, db):
+    resp = auth_client.post("/companies/new", data={
+        "name": "  Neue   Firma GmbH ", "email": "info@neu.de", "address": "Weg 2",
+    })
+    c = db.session.scalar(select(Company))
+    assert resp.status_code == 302 and resp.headers["Location"] == f"/companies/{c.id}"
+    assert (c.name, c.name_key, c.email, c.address, c.is_active) == (
+        "Neue Firma GmbH", "neue firma gmbh", "info@neu.de", "Weg 2", True)
+    assert c.suppliers == []
+
+
+def test_create_company_rejects_duplicate_and_invalid(auth_client, db):
+    db.session.add(Company(name="Alpha", name_key="alpha"))
+    db.session.commit()
+    page = auth_client.post("/companies/new", data={"name": "ALPHA"}).get_data(as_text=True)
+    assert "bereits einen Lieferanten mit diesem Namen" in page
+    page = auth_client.post("/companies/new", data={"name": "", "email": "x"}).get_data(as_text=True)
+    assert "keine gültige E-Mail" in page.lower() or "E-Mail" in page
+    assert db.session.query(Company).count() == 1
+
+
+def test_new_company_is_offered_on_step_2(auth_client, db, procurement):
+    auth_client.post("/companies/new", data={"name": "Frisch AG"})
+    page = auth_client.get(f"/procurements/{procurement.id}/suppliers").get_data(as_text=True)
+    assert ">Frisch AG</option>" in page
+
+
+def test_new_company_requires_login(client):
+    assert client.get("/companies/new").status_code == 302

@@ -3,6 +3,7 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_babel import gettext as _
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased, selectinload
 
 from ..extensions import db
@@ -70,6 +71,20 @@ def index():
     return render_template("companies/index.html", rows=rows, q=q, sort=sort, status=status)
 
 
+@bp.route("/new", methods=["GET", "POST"])
+def new():
+    """Add a supplier to the directory without adding it to a procurement."""
+    form = CompanyForm()
+    if form.validate_on_submit():
+        company = Company()
+        _fill(company, form)
+        db.session.add(company)
+        if _commit(form):
+            flash(_("Supplier %(name)s added to the directory.", name=company.name), "success")
+            return redirect(url_for("companies.detail", company_id=company.id))
+    return render_template("companies/edit.html", company=None, form=form)
+
+
 @bp.get("/<int:company_id>")
 def detail(company_id: int):
     company = db.get_or_404(Company, company_id)
@@ -103,12 +118,10 @@ def edit(company_id: int):
     company = db.get_or_404(Company, company_id)
     form = CompanyForm(company=company, obj=company)
     if form.validate_on_submit():
-        for field in Company.FIELDS:
-            setattr(company, field, getattr(form, field).data or "")
-        company.name_key = normalise_name(company.name)
-        db.session.commit()
-        flash(_("Supplier %(name)s saved.", name=company.name), "success")
-        return redirect(url_for("companies.detail", company_id=company.id))
+        _fill(company, form)
+        if _commit(form):
+            flash(_("Supplier %(name)s saved.", name=company.name), "success")
+            return redirect(url_for("companies.detail", company_id=company.id))
     return render_template("companies/edit.html", company=company, form=form)
 
 
@@ -137,3 +150,21 @@ def delete(company_id: int):
     db.session.commit()
     flash(_("Supplier %(name)s deleted.", name=name), "success")
     return redirect(url_for("companies.index"))
+
+
+def _fill(company: Company, form: CompanyForm) -> None:
+    for field in Company.FIELDS:
+        setattr(company, field, getattr(form, field).data or "")
+    company.name = " ".join(company.name.split())
+    company.name_key = normalise_name(company.name)
+
+
+def _commit(form: CompanyForm) -> bool:
+    """Commit; on a unique-name race, show it as a form error instead of a 500."""
+    try:
+        db.session.commit()
+        return True
+    except IntegrityError:
+        db.session.rollback()
+        form.name.errors.append(_("Another supplier in the directory already has this name."))
+        return False
