@@ -203,7 +203,7 @@ Goal: a supplier entered once is stored in the DB and can be picked again for la
 | Topic | Proposal |
 |---|---|
 | Directory vs. per-procurement supplier | New table `Company` (the directory). `Supplier` stays the per-procurement entry and gets `company_id`. Its name, address and contact remain a **snapshot** of what applied in that procurement, so later edits to the directory don't change old records (the Vergabevermerk needs the old data) |
-| What "won" means | An **explicit award**: `Procurement.awarded_supplier_id`, set on step 3. Only that counts as won. The cheapest offer is only a suggestion, because the lowest price can be excluded (unusually low offer, § 60 VgV) and an open procurement has no winner yet |
+| What "won" means | **Decided (2026-12-26):** an **explicit award**: `Procurement.awarded_supplier_id`, set on step 3. Only that counts as won. The cheapest offer is only a suggestion, because the lowest price can be excluded (unusually low offer, § 60 VgV) and an open procurement has no winner yet |
 | Award rules | Only a supplier with a *received* offer can be awarded. Changing the offer to *no offer* / *pending* or deleting the supplier clears the award (FK `ON DELETE SET NULL` plus a check in the save logic). One winner per procurement (no lots) |
 | Matching an existing company | Picked explicitly on step 2. When a name is typed by hand, a company with the same name (case-insensitive, trimmed) is reused; otherwise a new one is created. No fuzzy matching |
 | Deleting | A company that is linked to any supplier can't be deleted (FK `RESTRICT`); it can be archived (`is_active = false`) so it is no longer offered on step 2. Deleting a procurement leaves the company in place |
@@ -255,7 +255,7 @@ Migration backfill (duplicates differing only in case merge into one company); f
 
 ### Open questions
 
-1. **Definition of "won"**: explicit award as proposed, or simply "had the best offer" (no extra step, but open procurements and excluded offers would count)?
+1. ~~Definition of "won"~~: decided, explicit award on step 3.
 2. Should step 3 require a reason when the awarded offer isn't the cheapest (for the Vergabevermerk), or is a warning enough?
 3. Edits on step 2: update the directory too by default, or only the snapshot?
 4. Procurement status: is "awarded" enough, or do you want a status field (open / awarded / cancelled) now?
