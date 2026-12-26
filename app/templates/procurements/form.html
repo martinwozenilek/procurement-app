@@ -1,19 +1,28 @@
 {% extends "base.html" %}
+{% from "_procurement_heading.html" import procurement_heading %}
 {% from "_form.html" import field %}
 {% from "_stepper.html" import stepper %}
-{% block title %}{{ procurement.reference_no if procurement else _("New procurement") }}{% endblock %}
+{% block title %}{{ procurement.reference_no if procurement else _("New procurement") }}<script>
+  // Put the cursor after the pre-filled "ITV.<year>." so only the ID has to be typed.
+  for (const el of document.querySelectorAll("[data-cursor-end]")) {
+    el.addEventListener("focus", () => { const n = el.value.length; el.setSelectionRange(n, n); }, { once: true });
+    if (document.activeElement === el) { const n = el.value.length; el.setSelectionRange(n, n); }
+  }
+</script>
+{% endblock %}
 {% block content %}
-<hgroup>
-  <h1>{{ procurement.title if procurement else _("New procurement") }}</h1>
-  {% if procurement %}<p>{{ procurement.reference_no }}</p>{% endif %}
-</hgroup>
+{% if procurement %}{{ procurement_heading(procurement) }}{% else %}<h1>{{ _("New procurement") }}</h1>{% endif %}
 
 {{ stepper(procurement, active=1) }}
 
 <form method="post" novalidate>
   {{ form.hidden_tag() }}
   <div class="grid">
-    <div>{{ field(form.reference_no, autofocus=not procurement, placeholder="V-2026-001") }}</div>
+    <div>
+      {{ field(form.reference_no, autofocus=not procurement, autocomplete="off", spellcheck="false",
+               placeholder=config.REFERENCE_PREFIX ~ ".2026.114S", **{"data-cursor-end": ""}) }}
+      {% if not form.reference_no.errors %}<small class="muted">{{ _("Format: %(prefix)s.year.ID, e.g. %(prefix)s.2026.114S", prefix=config.REFERENCE_PREFIX) }}</small>{% endif %}
+    </div>
     <div class="span-2">{{ field(form.title) }}</div>
   </div>
   {{ field(form.description) }}
@@ -38,4 +47,11 @@
   </form>
 </details>
 {% endif %}
+<script>
+  // Put the cursor after the pre-filled "ITV.<year>." so only the ID has to be typed.
+  for (const el of document.querySelectorAll("[data-cursor-end]")) {
+    el.addEventListener("focus", () => { const n = el.value.length; el.setSelectionRange(n, n); }, { once: true });
+    if (document.activeElement === el) { const n = el.value.length; el.setSelectionRange(n, n); }
+  }
+</script>
 {% endblock %}

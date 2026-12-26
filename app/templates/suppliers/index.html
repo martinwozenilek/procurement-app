@@ -1,12 +1,10 @@
 {% extends "base.html" %}
+{% from "_procurement_heading.html" import procurement_heading %}
 {% from "_stepper.html" import stepper %}
 {% from "_offer_status.html" import offer_status %}
 {% block title %}{{ _("Suppliers") }} · {{ procurement.reference_no }}{% endblock %}
 {% block content %}
-<hgroup>
-  <h1>{{ procurement.title }}</h1>
-  <p>{{ procurement.reference_no }}</p>
-</hgroup>
+{{ procurement_heading(procurement) }}
 
 {{ stepper(procurement, active=2) }}
 
@@ -76,7 +74,7 @@
 <article id="add-supplier">
   <h2>{{ _("Add new supplier") }}</h2>
   <p class="muted"><small>{{ _("If a supplier with this name is already in the directory, it is linked to that entry.") }}</small></p>
-  <form method="post" action="{{ url_for('suppliers.index', id=procurement.id) }}#add-supplier" novalidate>
+  <form method="post" action="{{ url_for('suppliers.index', id=procurement.id) }}#add-supplier" id="add-supplier-form" novalidate>
     {{ form.hidden_tag() }}
     {% with autofocus = (not suppliers) or (form.errors | length > 0) %}{% include "suppliers/_fields.html" %}{% endwith %}
     <div class="form-actions">
@@ -87,6 +85,7 @@
 
 <div class="step-nav">
   <a href="{{ url_for('procurements.edit', id=procurement.id) }}" role="button" class="secondary outline">← {{ _("General") }}</a>
-  <a href="{{ url_for('offers.index', id=procurement.id) }}" role="button">{{ _("Continue to offers") }} →</a>
+  {# Submits the add form: saves a supplier typed in there, then opens step 3. #}
+  <button type="submit" form="add-supplier-form" name="action" value="continue">{{ _("Save and continue") }} →</button>
 </div>
 {% endblock %}
