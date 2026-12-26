@@ -15,7 +15,7 @@ Runs on the internal single internal server for now.
 | Reference no. | Always `ITV.<year>.<ID>`, e.g. `ITV.2026.114S` (decided 2026-12-26). The year has four digits; the ID is letters and digits, with hyphens allowed inside. Stored upper-case. The new form is pre-filled with `ITV.<current year>.`, so only the ID has to be typed, and the year can still be changed. The prefix is `REFERENCE_PREFIX` in `config.py` |
 | Number format | Depends on language (`1.234,56 €` / `€1,234.56`) |
 | Money | Stored as integer cents. All prices are entered **net**; gross is calculated with the procurement's VAT rate (default 19 %) |
-| Suppliers | A list per procurement. Entered by hand now, imported from GLPI later |
+| Suppliers | A shared supplier directory (`Company`); each procurement keeps a snapshot per supplier (`Supplier`). Picked from the directory or typed in; a GLPI import is planned (milestone 8) |
 | Best offer | Lowest net price among the offers received |
 | No offer | Each supplier's offer has a status: *pending* (no entry yet), *received* or *no offer submitted*. Only *received* counts in the ranking |
 | Unusually low offer | Flagged when the price is **≥ 20 % below the next lowest offer** or **≥ 20 % below the cost estimate**. Both thresholds can be changed in the config. The flag is only a warning; the user has to review the offer (Aufklärung, cf. § 60 VgV / § 44 UVgO) |
@@ -28,6 +28,7 @@ Runs on the internal single internal server for now.
 | Auth | Login with username and password (hashed). Users are created with the CLI (`flask user create`). No self-registration and no audit trail |
 | PDF documentation | After the award, step 3 offers a "Vergabedokumentation" PDF (WeasyPrint, from `pdf/documentation.html`): letterhead (`ORGANISATION_NAME`), general data, every supplier asked for an offer, offers and price comparison, award with reason, and fields for place/date and signature with the exporting user's name. Generated on every request, not stored (no audit-proof archive for now) (decided 2026-12-26) |
 | Fewer than three suppliers | Steps 2 and 3 show a hint when 1–2 suppliers were asked (§ 12 Abs. 2 UVgO: in principle at least three). Only a hint; `MIN_SUPPLIERS` in `config.py` |
+| Award | An explicit choice on step 3 (`Procurement.awarded_supplier_id`, `awarded_at`); the best offer is only pre-selected. Only a received offer can be awarded |
 | Award reason | `Procurement.award_reason`, required when the award does not go to the lowest offer or goes to an unusually low one; shown in the PDF |
 | Procedure type | The app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO); a Direktauftrag needs no offer comparison. So there is no procedure field: the PDF states this procedure as fixed text (decided 2026-12-26) |
 | Out of scope for now | GLPI API, weighted criteria, lots, other procedure types, stored/audit-proof PDFs |
@@ -38,14 +39,21 @@ Runs on the internal single internal server for now.
 User         id, username (unique), password_hash, display_name, language ('de'|'en'),
              theme ('auto'|'light'|'dark', default 'auto')
 
-Procurement  id, reference_no (Vergabenummer, unique), title, description,
+Procurement  id, reference_no (Vergabenummer ITV.<year>.<ID>, unique), title, description,
              cost_estimate_cents (net), vat_rate (default 19.00),
-             created_by → User, created_at, updated_at
+             created_by → User, created_at, updated_at,
+             awarded_supplier_id → Supplier (NULL, ON DELETE SET NULL), awarded_at (date),
+             award_reason (text, default '')
+
+Company      id, name, name_key (normalised name, unique), address, contact_person,
+             email, phone, is_active (default true),
+             external_source (NULL | 'glpi'), external_id   # for the GLPI import
+             created_at, updated_at
 
 Supplier     id, procurement_id → Procurement (cascade delete),
-             name, address, contact_person, email, phone,
-             external_source (NULL | 'glpi'), external_id   # for the GLPI import later
-             unique(procurement_id, name)
+             company_id → Company (NOT NULL, ON DELETE RESTRICT),
+             name, address, contact_person, email, phone   # snapshot for this procurement
+             unique(procurement_id, name), unique(procurement_id, company_id)
 
 Offer        id, supplier_id → Supplier (unique, cascade delete),
              status ('received' | 'no_offer'),
@@ -53,7 +61,8 @@ Offer        id, supplier_id → Supplier (unique, cascade delete),
              received_at (date), notes
 ```
 
-A supplier with no `Offer` row is shown as *pending*.
+A supplier with no `Offer` row is shown as *pending*. "Awarded" (won) is derived from
+`awarded_supplier_id`; there is no status field.
 
 ## Pages
 
@@ -62,8 +71,10 @@ A supplier with no `Offer` row is shown as *pending*.
 | `/login`, `/logout` | Login |
 | `/` | Procurement list: reference no., title, estimate, number of suppliers and offers, best price, award. Filters: open (default, no award yet) / awarded / all; no offers received / some offers with others pending; only mine (created by me) |
 | `/procurements/new`, `/procurements/<id>/edit` | **Step 1**: general information |
-| `/procurements/<id>/suppliers` | **Step 2**: list of suppliers with add, edit and delete |
-| `/procurements/<id>/offers` | **Step 3**: offer entry and comparison |
+| `/procurements/<id>/suppliers` | **Step 2**: list of suppliers; add from the directory or by hand, edit, delete; "Save and continue" |
+| `/procurements/<id>/offers` | **Step 3**: offer entry and comparison, award with reason |
+| `/procurements/<id>/offers/documentation.pdf` | Procurement documentation PDF (after the award) |
+| `/companies`, `/companies/new`, `/companies/<id>`, `/companies/<id>/edit` | Supplier directory: overview with awards won, add, detail with won procurements, edit/archive/delete (see milestone 9) |
 
 A step bar (1 General → 2 Suppliers → 3 Offers) is shown on every procurement page.
 
@@ -102,24 +113,26 @@ compare(estimate_cents, vat_rate, offers: list[OfferInput], cfg) -> ComparisonRe
 procurement-app/
   pyproject.toml
   babel.cfg
-  config.py
+  config.py              # defaults; instance/config.py (not in git) overrides them
+  wsgi.py, gunicorn.conf.py, deploy/  (systemd user unit, update.sh)
   app/
-    __init__.py          # app factory
+    __init__.py          # app factory, SQLite pragmas
     extensions.py        # db, migrate, csrf, login_manager, babel
     models.py
     forms.py
     auth.py              # login/logout blueprint
-    cli.py               # flask user create / list / set-password
-    i18n.py              # locale selector, money/percent filters
+    cli.py, seed.py      # flask user …, flask seed
+    errors.py
+    i18n.py              # locale selector, money/percent/number/date filters
     services/comparison.py
-    routes/procurements.py
-    routes/suppliers.py
-    routes/offers.py
-    templates/  (base, _stepper, auth/, procurements/, suppliers/, offers/)
-    static/app.css
+    services/directory.py
+    routes/procurements.py, suppliers.py, offers.py, companies.py, settings.py
+    templates/  (base, _stepper, _form, _offer_status, _procurement_heading, _min_suppliers,
+                 auth/, procurements/, suppliers/, offers/, companies/, pdf/, errors/)
+    static/app.css, offers.js, vendor/pico.min.css
     translations/de/LC_MESSAGES/messages.po
   migrations/
-  tests/  (test_comparison.py, test_routes.py)
+  tests/
 ```
 
 ## Milestones
@@ -132,10 +145,14 @@ procurement-app/
 6. **i18n & polish** ✅ (2026-12-18): German translations, language switch, number formats, sample data command (`flask seed`)
 7. **Run on the server** ✅ (2026-12-18): README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
 
-8. **GLPI supplier import** (draft, open questions below): pick suppliers from GLPI on step 2
-9. **Supplier directory and awards** ✅ (2026-12-26, branch `feature/supplier-directory`): reuse suppliers across procurements, record the award, overview of who won what
+8. **GLPI supplier import** (draft, open questions below): import suppliers from GLPI into the supplier directory
+9. **Supplier directory and awards** ✅ (2026-12-26, PR #1): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
+10. **UI improvements** ✅ (2026-12-26, PR #2): reference no. `ITV.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
+11. **Procurement documentation** ✅ (2026-12-26, PR #3): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
 
 ## Milestone 8 (draft): import suppliers from GLPI
+
+> **Since milestone 9:** the import fills the supplier directory (`Company`, which now holds `external_source` / `external_id`), and step 2 picks from there. Read "`Supplier`" below as "`Company`" where it is about the imported fields and the duplicate check (match on `external_id`, then on the normalised name).
 
 Sources: `apirest.md`, `src/Supplier.php`, `src/Contact.php` and `src/Glpi/Api/HL/` in github.com/glpi-project/glpi (main).
 
@@ -210,7 +227,7 @@ Goal: a supplier entered once is stored in the DB and can be picked again for la
 | Directory vs. per-procurement supplier | New table `Company` (the directory). `Supplier` stays the per-procurement entry and gets `company_id`. Its name, address and contact remain a **snapshot** of what applied in that procurement, so later edits to the directory don't change old records (the Vergabevermerk needs the old data) |
 | What "won" means | **Decided (2026-12-26):** an **explicit award**: `Procurement.awarded_supplier_id`, set on step 3. Only that counts as won. The cheapest offer is only a suggestion, because the lowest price can be excluded (unusually low offer, § 60 VgV) and an open procurement has no winner yet |
 | Award rules | Only a supplier with a *received* offer can be awarded. Changing the offer to *no offer* / *pending* or deleting the supplier clears the award (FK `ON DELETE SET NULL` plus a check in the save logic). One winner per procurement (no lots) |
-| Award warnings | Only hints, no required reason field yet: "not the lowest offer" and "flagged as unusually low" are shown in the award section. A reason field comes with the PDF export (Vergabevermerk) |
+| Award warnings | "Not the lowest offer" and "flagged as unusually low" are shown in the award section. Since milestone 11 they also make the reason (`award_reason`) required |
 | Editing on step 2 | Changes only this procurement's copy by default. A switch "Also update the entry in the supplier directory" copies the details to the company too |
 | Procurement status | No status field. "Awarded" is derived from `awarded_supplier_id` |
 | Overview value | Total awarded value is shown **net**, like everything else |
@@ -243,7 +260,7 @@ Procurement  + awarded_supplier_id → Supplier (NULL, ON DELETE SET NULL)
 
 | Route | Page |
 |---|---|
-| `/companies` | **Supplier overview**: name, town, number of procurements taken part in, **number won**, total awarded net value, last award date. Sort by won (default) or name; search box; filter active / archived. Link in the header ("Lieferanten") |
+| `/companies` | **Supplier overview**: name, town, number of procurements taken part in, **number won**, total awarded net value, last award date. Sort by won (default) or name; search box; filter active / archived. Link in the header ("Lieferantenverzeichnis", next to "Vergaben") |
 | `/companies/<id>` | **Supplier detail**: master data, then the **list of won procurements** (reference no., title, award date, awarded net and gross price, link to step 3); below it, procurements taken part in without winning (offer status, net price, "open" / "awarded to another supplier") |
 | `/companies/new` | Add a supplier to the directory directly, without a procurement |
 | `/companies/<id>/edit` | Edit master data, archive / reactivate, delete (only without suppliers) |
@@ -265,13 +282,9 @@ Procurement  + awarded_supplier_id → Supplier (NULL, ON DELETE SET NULL)
 
 Migration backfill (duplicates differing only in case merge into one company); find-or-create; step 2 pick from directory and duplicate check per procurement; award only for received offers of the same procurement; award cleared on status change / supplier delete; overview counts and sums (ties, no awards, archived); detail lists only won procurements; company with suppliers can't be deleted; i18n test stays green.
 
-### Open questions
+### Questions (closed)
 
-1. ~~Definition of "won"~~: decided, explicit award on step 3.
-2. Should step 3 require a reason when the awarded offer isn't the cheapest (for the Vergabevermerk), or is a warning enough?
-3. Edits on step 2: update the directory too by default, or only the snapshot?
-4. Procurement status: is "awarded" enough, or do you want a status field (open / awarded / cancelled) now?
-5. Overview columns: is the total awarded value wanted, and net or gross?
+All answered on 2026-12-26 (see the decisions above): explicit award; a warning first, a required reason since milestone 11; edits change only the snapshot unless the switch is set; no status field; total awarded value, net.
 
 ## Later
 
