@@ -1,4 +1,7 @@
+import re
 from decimal import Decimal
+
+from flask import current_app
 
 from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
@@ -86,6 +89,21 @@ class LoginForm(FlaskForm):
 MAX_MONEY_CENTS = 999_999_999_999  # 9.999.999.999,99 €
 
 
+def _reference_re(prefix: str) -> re.Pattern:
+    # <prefix>.<four-digit year>.<ID: letters and digits, hyphens inside>
+    return re.compile(rf"^{re.escape(prefix)}\.\d{{4}}\.[A-Z0-9]+(?:-[A-Z0-9]+)*$")
+
+
+def normalise_reference_no(value: str) -> str:
+    """Trim and upper-case, so "itv.2026.114s" and "ITV.2026.114S" are the same number."""
+    return (value or "").strip().upper()
+
+
+def reference_no_template(prefix: str, year: int) -> str:
+    """What the new procurement form is pre-filled with, e.g. "ITV.2026."."""
+    return f"{prefix}.{year}."
+
+
 class ProcurementForm(FlaskForm):
     reference_no = StringField(_l("Reference no."), validators=[DataRequired(), Length(max=64)])
     title = StringField(_l("Title"), validators=[DataRequired(), Length(max=255)])
@@ -108,7 +126,10 @@ class ProcurementForm(FlaskForm):
         self._procurement = procurement
 
     def validate_reference_no(self, field):
-        field.data = field.data.strip()
+        field.data = normalise_reference_no(field.data)
+        prefix = current_app.config["REFERENCE_PREFIX"].upper()
+        if not _reference_re(prefix).match(field.data):
+            raise ValidationError(_l("Use the format %(prefix)s.year.ID, e.g. %(prefix)s.2026.114S.", prefix=prefix))
         query = select(Procurement.id).where(Procurement.reference_no == field.data)
         if self._procurement is not None:
             query = query.where(Procurement.id != self._procurement.id)

@@ -7,7 +7,7 @@ from decimal import Decimal
 # status: "received", "no_offer" or None (pending)
 SAMPLES = [
     (
-        "V-2026-101",
+        "ITV.2026.101",
         "Büromöbel für das Bürgerbüro",
         "Schreibtische, Bürostühle und Rollcontainer für 12 Arbeitsplätze.",
         "48000", "19",
@@ -20,7 +20,7 @@ SAMPLES = [
         ],
     ),
     (
-        "V-2026-102",
+        "ITV.2026.102",
         "Wartung der Netzwerkkomponenten 2027",
         "Jahreswartungsvertrag für Switches, Router und WLAN-Access-Points.",
         "25000", "19",
@@ -32,7 +32,7 @@ SAMPLES = [
         ],
     ),
     (
-        "V-2026-103",
+        "ITV.2026.103",
         "Schulbücher Grundschule am Park",
         "Klassensätze für das Schuljahr 2027/28.",
         "12000", "7",
@@ -43,7 +43,7 @@ SAMPLES = [
         ],
     ),
     (
-        "V-2026-104",
+        "ITV.2026.104",
         "Unterhaltsreinigung Sporthalle",
         "Ohne Kostenschätzung: Δ-Prozentwerte werden nicht berechnet.",
         "0", "19",
@@ -53,9 +53,9 @@ SAMPLES = [
         ],
     ),
     (
-        "V-2026-105",
+        "ITV.2026.105",
         "Netzwerkschränke Verwaltungsgebäude",
-        "Drei 42-HE-Schränke inkl. Patchfelder. Lieferanten aus V-2026-102 wiederverwendet.",
+        "Drei 42-HE-Schränke inkl. Patchfelder. Lieferanten aus ITV.2026.102 wiederverwendet.",
         "9000", "19",
         [
             ("Netzwerk Service Mitte GmbH", "received", "8450", date(2026, 12, 10), ""),
@@ -65,13 +65,13 @@ SAMPLES = [
     ),
 ]
 
-# reference_no -> (awarded supplier, award date). V-2026-101 deliberately skips the
+# reference_no -> (awarded supplier, award date). ITV.2026.101 deliberately skips the
 # lowest (unusually low) offer, to show the warning on step 3.
 AWARDS = {
-    "V-2026-101": ("Holzwerk Brandt GmbH", date(2026, 12, 12)),
-    "V-2026-102": ("DataLine Systems GmbH", date(2026, 12, 8)),
-    "V-2026-104": ("Glanzwerk Gebäudeservice", date(2026, 12, 14)),
-    "V-2026-105": ("Netzwerk Service Mitte GmbH", date(2026, 12, 18)),
+    "ITV.2026.101": ("Holzwerk Brandt GmbH", date(2026, 12, 12)),
+    "ITV.2026.102": ("DataLine Systems GmbH", date(2026, 12, 8)),
+    "ITV.2026.104": ("Glanzwerk Gebäudeservice", date(2026, 12, 14)),
+    "ITV.2026.105": ("Netzwerk Service Mitte GmbH", date(2026, 12, 18)),
 }
 
 

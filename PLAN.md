@@ -12,6 +12,7 @@ Runs on the internal single internal server for now.
 | Packaging | `uv` + `pyproject.toml` |
 | Languages | German + English. Switch in the header and remember the choice per user. Uses Flask-Babel. On the login page the choice is kept in the session; after login the user's saved language wins |
 | Dark mode | Follows the OS by default. A header button switches System / Light / Dark, remembered per user (`User.theme`) |
+| Reference no. | Always `ITV.<year>.<ID>`, e.g. `ITV.2026.114S` (decided 2026-12-26). The year has four digits; the ID is letters and digits, with hyphens allowed inside. Stored upper-case. The new form is pre-filled with `ITV.<current year>.`, so only the ID has to be typed, and the year can still be changed. The prefix is `REFERENCE_PREFIX` in `config.py` |
 | Number format | Depends on language (`1.234,56 €` / `€1,234.56`) |
 | Money | Stored as integer cents. All prices are entered **net**; gross is calculated with the procurement's VAT rate (default 19 %) |
 | Suppliers | A list per procurement. Entered by hand now, imported from GLPI later |

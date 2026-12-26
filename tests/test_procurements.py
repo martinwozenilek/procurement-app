@@ -12,7 +12,7 @@ from app.models import Offer, Procurement, Supplier
 
 def _form(**overrides):
     data = {
-        "reference_no": "V-2026-001",
+        "reference_no": "ITV.2026.001",
         "title": "Laptops",
         "description": "50 Notebooks",
         "cost_estimate": "12.345,67",
@@ -161,7 +161,7 @@ def test_create(auth_client, db, user):
     p = _all(db)[0]
     assert resp.status_code == 302
     assert resp.headers["Location"] == f"/procurements/{p.id}/suppliers"
-    assert p.reference_no == "V-2026-001"
+    assert p.reference_no == "ITV.2026.001"
     assert p.cost_estimate_cents == 1_234_567
     assert p.vat_rate == Decimal("19")
     assert p.created_by_id == user.id
@@ -178,9 +178,9 @@ def test_create_english_input(auth_client, db, user):
 
 
 def test_create_strips_whitespace(auth_client, db):
-    auth_client.post("/procurements/new", data=_form(reference_no="  V-9  ", title=" X "))
+    auth_client.post("/procurements/new", data=_form(reference_no="  itv.2026.9s  ", title=" X "))
     p = _all(db)[0]
-    assert (p.reference_no, p.title) == ("V-9", "X")
+    assert (p.reference_no, p.title) == ("ITV.2026.9S", "X")
 
 
 @pytest.mark.parametrize(
@@ -210,7 +210,7 @@ def test_invalid_input_is_shown_again(auth_client):
 
 
 def test_create_duplicate_reference_no(auth_client, db):
-    _make(db, ref="V-2026-001")
+    _make(db, ref="ITV.2026.001")
     resp = auth_client.post("/procurements/new", data=_form())
     assert "Diese Vergabenummer ist bereits vergeben." in resp.get_data(as_text=True)
     assert len(_all(db)) == 1
@@ -227,8 +227,8 @@ def test_edit_form_shows_values_in_locale(auth_client, db):
 
 
 def test_edit(auth_client, db):
-    p = _make(db, ref="V-1")
-    resp = auth_client.post(f"/procurements/{p.id}/edit", data=_form(reference_no="V-1", title="Neu"))
+    p = _make(db, ref="ITV.2026.1")
+    resp = auth_client.post(f"/procurements/{p.id}/edit", data=_form(reference_no="ITV.2026.1", title="Neu"))
     assert resp.headers["Location"] == f"/procurements/{p.id}/edit"
     db.session.refresh(p)
     assert p.title == "Neu"
@@ -236,12 +236,12 @@ def test_edit(auth_client, db):
 
 
 def test_edit_to_existing_reference_no(auth_client, db):
-    _make(db, ref="V-1")
-    p2 = _make(db, ref="V-2")
-    resp = auth_client.post(f"/procurements/{p2.id}/edit", data=_form(reference_no="V-1"))
+    _make(db, ref="ITV.2026.1")
+    p2 = _make(db, ref="ITV.2026.2")
+    resp = auth_client.post(f"/procurements/{p2.id}/edit", data=_form(reference_no="itv.2026.1"))
     assert "Diese Vergabenummer ist bereits vergeben." in resp.get_data(as_text=True)
     db.session.refresh(p2)
-    assert p2.reference_no == "V-2"
+    assert p2.reference_no == "ITV.2026.2"
 
 
 def test_edit_missing_procurement(auth_client):
@@ -287,3 +287,35 @@ def test_stepper_links(auth_client, db):
 @pytest.mark.parametrize("url", ["/procurements/new", "/procurements/1/edit", "/procurements/1/suppliers"])
 def test_pages_require_login(client, url):
     assert client.get(url).status_code == 302
+
+
+# --- reference number format ----------------------------------------------------------
+
+
+def test_new_form_is_prefilled_with_prefix_and_year(auth_client):
+    from datetime import date
+
+    page = auth_client.get("/procurements/new").get_data(as_text=True)
+    assert f'value="ITV.{date.today().year}."' in page
+
+
+@pytest.mark.parametrize("ref", ["ITV.2026.114S", "ITV.2025.7", "ITV.2027.A-12", "itv.2026.114s"])
+def test_reference_no_valid(auth_client, db, ref):
+    resp = auth_client.post("/procurements/new", data=_form(reference_no=ref))
+    assert resp.status_code == 302
+    assert _all(db)[0].reference_no == ref.upper()
+
+
+@pytest.mark.parametrize(
+    "ref", ["ITV.2026.", "ITV.2026", "V-2026-001", "ITV.26.114S", "ITV.2026.114 S", "ITV.2026.-1", "XYZ.2026.1"]
+)
+def test_reference_no_invalid(auth_client, db, ref):
+    page = auth_client.post("/procurements/new", data=_form(reference_no=ref)).get_data(as_text=True)
+    assert "Format ITV.Jahr.ID" in page
+    assert _all(db) == []
+
+
+def test_reference_prefix_comes_from_config(app, auth_client, db):
+    app.config["REFERENCE_PREFIX"] = "ABC"
+    assert 'value="ABC.' in auth_client.get("/procurements/new").get_data(as_text=True)
+    assert auth_client.post("/procurements/new", data=_form(reference_no="ABC.2026.1")).status_code == 302

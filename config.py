@@ -21,6 +21,9 @@ class Config:
 
     # Procurement defaults
     DEFAULT_VAT_RATE = "19.00"
+    # Reference numbers look like <prefix>.<year>.<id>, e.g. ITV.2026.114S. The new
+    # procurement form is pre-filled with "<prefix>.<current year>.".
+    REFERENCE_PREFIX = "ITV"
 
     # Comparison: "unusually low" flag (percent)
     UNUSUALLY_LOW_VS_NEXT_PCT = 20

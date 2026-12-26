@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 
 from flask import Blueprint, current_app, flash, redirect, render_template, url_for
@@ -8,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
 from ..extensions import db
-from ..forms import ProcurementForm
+from ..forms import ProcurementForm, reference_no_template
 from ..models import Offer, Procurement, Supplier
 
 bp = Blueprint("procurements", __name__)
@@ -46,6 +47,8 @@ def index():
 def new():
     form = ProcurementForm()
     if not form.is_submitted():
+        # The user only types the ID; the year can still be changed.
+        form.reference_no.data = reference_no_template(current_app.config["REFERENCE_PREFIX"], date.today().year)
         form.cost_estimate.data = 0
         form.vat_rate.data = Decimal(current_app.config["DEFAULT_VAT_RATE"])
     if form.validate_on_submit():
