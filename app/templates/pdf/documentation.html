@@ -143,7 +143,9 @@
 
   <div class="signature">
     <div><div class="line">{{ _("Place, date") }}</div></div>
-    <div><div class="line">{{ _("Signature") }}<br><strong>{{ exported_by }}</strong></div></div>
+    <div><div class="line">{{ _("Signature") }}<br>
+      {#- Staff sign on behalf of the board ("im Auftrag"). -#}
+      <strong>{{ _("on behalf of %(name)s", name=exported_by) }}</strong></div></div>
   </div>
 
   <p class="small muted" style="margin-top: 10mm">{{ _("Created on %(when)s by %(name)s.", when=exported_at | datetime, name=exported_by) }}</p>

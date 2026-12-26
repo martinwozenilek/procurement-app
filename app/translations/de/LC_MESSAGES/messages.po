@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 22:25+0100\n"
+"POT-Creation-Date: 2026-12-26 22:38+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -172,21 +172,21 @@ msgstr ""
 msgid "From the supplier directory"
 msgstr "Aus dem Lieferantenverzeichnis"
 
-#: app/forms.py:223 app/templates/pdf/documentation.html:125
+#: app/forms.py:223 app/templates/pdf/documentation.html:127
 msgid "Award to"
 msgstr "Zuschlag an"
 
 #: app/forms.py:224 app/templates/companies/detail.html:34
-#: app/templates/pdf/documentation.html:126
+#: app/templates/pdf/documentation.html:128
 msgid "Award date"
 msgstr "Zuschlagsdatum"
 
-#: app/forms.py:227 app/templates/pdf/documentation.html:138
+#: app/forms.py:227 app/templates/pdf/documentation.html:140
 msgid "Reason for the award"
 msgstr "Begründung des Zuschlags"
 
 #: app/forms.py:236 app/templates/offers/index.html:85
-#: app/templates/pdf/documentation.html:89
+#: app/templates/pdf/documentation.html:91
 msgid "Status"
 msgstr "Status"
 
@@ -207,7 +207,7 @@ msgid "Net price"
 msgstr "Nettopreis"
 
 #: app/forms.py:245 app/templates/offers/index.html:111
-#: app/templates/pdf/documentation.html:90
+#: app/templates/pdf/documentation.html:92
 msgid "Received on"
 msgstr "Eingegangen am"
 
@@ -443,12 +443,12 @@ msgstr "Gewonnene Vergaben"
 
 #: app/templates/companies/detail.html:35
 #: app/templates/companies/detail.html:72 app/templates/offers/index.html:86
-#: app/templates/pdf/documentation.html:91
+#: app/templates/pdf/documentation.html:93
 msgid "Net"
 msgstr "Netto"
 
 #: app/templates/companies/detail.html:36 app/templates/offers/index.html:87
-#: app/templates/pdf/documentation.html:92
+#: app/templates/pdf/documentation.html:94
 msgid "Gross"
 msgstr "Brutto"
 
@@ -469,7 +469,7 @@ msgid "Offer"
 msgstr "Angebot"
 
 #: app/templates/companies/detail.html:73 app/templates/offers/index.html:153
-#: app/templates/pdf/documentation.html:123
+#: app/templates/pdf/documentation.html:125
 #: app/templates/procurements/index.html:9
 #: app/templates/procurements/index.html:39
 msgid "Award"
@@ -635,13 +635,13 @@ msgstr "Kostenschätzung"
 
 #: app/templates/offers/index.html:37 app/templates/offers/index.html:43
 #: app/templates/offers/index.html:175 app/templates/pdf/documentation.html:55
-#: app/templates/pdf/documentation.html:128
+#: app/templates/pdf/documentation.html:130
 msgid "net"
 msgstr "netto"
 
 #: app/templates/offers/index.html:37 app/templates/offers/index.html:43
 #: app/templates/pdf/documentation.html:55
-#: app/templates/pdf/documentation.html:128
+#: app/templates/pdf/documentation.html:130
 msgid "gross"
 msgstr "brutto"
 
@@ -684,19 +684,19 @@ msgstr ""
 "Noch keine Angebote eingegangen. Setzen Sie den Status eines Lieferanten "
 "auf „Eingegangen“ und tragen Sie den Nettopreis ein."
 
-#: app/templates/offers/index.html:83 app/templates/pdf/documentation.html:87
+#: app/templates/offers/index.html:83 app/templates/pdf/documentation.html:89
 msgid "Rank"
 msgstr "Rang"
 
-#: app/templates/offers/index.html:84 app/templates/pdf/documentation.html:88
+#: app/templates/offers/index.html:84 app/templates/pdf/documentation.html:90
 msgid "Supplier"
 msgstr "Lieferant"
 
-#: app/templates/offers/index.html:88 app/templates/pdf/documentation.html:93
+#: app/templates/offers/index.html:88 app/templates/pdf/documentation.html:95
 msgid "Δ to estimate"
 msgstr "Δ zur Schätzung"
 
-#: app/templates/offers/index.html:89 app/templates/pdf/documentation.html:94
+#: app/templates/offers/index.html:89 app/templates/pdf/documentation.html:96
 msgid "Δ to best"
 msgstr "Δ zum Besten"
 
@@ -704,7 +704,7 @@ msgstr "Δ zum Besten"
 msgid "Flags"
 msgstr "Hinweise"
 
-#: app/templates/offers/index.html:105 app/templates/pdf/documentation.html:104
+#: app/templates/offers/index.html:105 app/templates/pdf/documentation.html:106
 #: app/templates/procurements/index.html:11
 #: app/templates/suppliers/index.html:36
 msgid "Awarded"
@@ -731,7 +731,7 @@ msgid "Net price for %(name)s"
 msgstr "Nettopreis von %(name)s"
 
 #: app/templates/offers/index.html:136 app/templates/offers/index.html:177
-#: app/templates/pdf/documentation.html:105
+#: app/templates/pdf/documentation.html:107
 msgid "Unusually low"
 msgstr "Ungewöhnlich niedrig"
 
@@ -767,7 +767,7 @@ msgstr "Zuschlag speichern"
 msgid "An award needs at least one received offer."
 msgstr "Für einen Zuschlag ist mindestens ein eingegangenes Angebot nötig."
 
-#: app/templates/offers/index.html:197 app/templates/pdf/documentation.html:119
+#: app/templates/offers/index.html:197 app/templates/pdf/documentation.html:121
 msgid ""
 "Best offer: the lowest net price among the offers received. Tied prices "
 "are all marked."
@@ -780,7 +780,7 @@ msgstr ""
 msgid "Δ to estimate: green up to %(green)s, yellow up to %(yellow)s, red above."
 msgstr "Δ zur Schätzung: grün bis %(green)s, gelb bis %(yellow)s, rot darüber."
 
-#: app/templates/offers/index.html:199 app/templates/pdf/documentation.html:120
+#: app/templates/offers/index.html:199 app/templates/pdf/documentation.html:122
 #, python-format
 msgid ""
 "Unusually low: at least %(next)s below the next higher offer, or at least"
@@ -817,31 +817,36 @@ msgstr "Kontakt"
 msgid "Offers and price comparison"
 msgstr "Angebote und Preisspiegel"
 
-#: app/templates/pdf/documentation.html:128
+#: app/templates/pdf/documentation.html:130
 msgid "Price"
 msgstr "Preis"
 
-#: app/templates/pdf/documentation.html:130
+#: app/templates/pdf/documentation.html:132
 msgid "Compared with the estimate"
 msgstr "Abweichung von der Kostenschätzung"
 
-#: app/templates/pdf/documentation.html:135
+#: app/templates/pdf/documentation.html:137
 msgid "The award does not go to the lowest offer."
 msgstr "Der Zuschlag geht nicht an das niedrigste Angebot."
 
-#: app/templates/pdf/documentation.html:136
+#: app/templates/pdf/documentation.html:138
 msgid "The awarded offer is flagged as unusually low."
 msgstr "Das bezuschlagte Angebot ist als ungewöhnlich niedrig markiert."
 
-#: app/templates/pdf/documentation.html:143
+#: app/templates/pdf/documentation.html:145
 msgid "Place, date"
 msgstr "Ort, Datum"
 
-#: app/templates/pdf/documentation.html:144
+#: app/templates/pdf/documentation.html:146
 msgid "Signature"
 msgstr "Unterschrift"
 
-#: app/templates/pdf/documentation.html:147
+#: app/templates/pdf/documentation.html:148
+#, python-format
+msgid "on behalf of %(name)s"
+msgstr "im Auftrag %(name)s"
+
+#: app/templates/pdf/documentation.html:151
 #, python-format
 msgid "Created on %(when)s by %(name)s."
 msgstr "Erstellt am %(when)s von %(name)s."

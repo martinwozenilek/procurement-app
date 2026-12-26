@@ -111,7 +111,7 @@ def test_documentation_content(app, auth_client, procurement):
     assert "Der Zuschlag geht nicht an das niedrigste Angebot." in html
     assert "Cheap ausgeschlossen." in html
     assert "Ort, Datum" in html and "Unterschrift" in html
-    assert "Anna Admin" in html  # the user who exports it
+    assert "im Auftrag Anna Admin" in html  # the user who exports it, on behalf of the board
 
 
 def test_documentation_without_letterhead(app, auth_client, procurement):
