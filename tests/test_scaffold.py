@@ -106,4 +106,8 @@ def test_delete_procurement_cascades(db):
 def test_home_link_is_named_after_the_list(auth_client):
     page = auth_client.get("/procurements/new").get_data(as_text=True)
     assert '<a href="/" class="brand"><strong>Vergaben</strong></a>' in page
-    assert page.count("Vergabe-App") == 2  # only the <title> and the footer
+    assert page.count("Vergabe-App") == 1  # only the <title>; no footer
+    assert "<footer" not in page
+    # The directory link sits right next to the home link, in the left-hand menu.
+    left_menu = page.split("<ul>")[1].split("</ul>")[0]
+    assert 'href="/companies"' in left_menu
