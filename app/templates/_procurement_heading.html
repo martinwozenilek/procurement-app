@@ -1,0 +1,4 @@
+{# One-line page heading for a procurement's pages: "Title – Reference no." #}
+{% macro procurement_heading(procurement) -%}
+<h1 class="procurement-heading">{{ procurement.title }} <span class="reference-no">– {{ procurement.reference_no }}</span></h1>
+{%- endmacro %}

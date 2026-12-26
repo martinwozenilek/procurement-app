@@ -1,12 +1,10 @@
 {% extends "base.html" %}
+{% from "_procurement_heading.html" import procurement_heading %}
 {% from "_stepper.html" import stepper %}
 {% from "_offer_status.html" import offer_status %}
 {% block title %}{{ _("Suppliers") }} · {{ procurement.reference_no }}{% endblock %}
 {% block content %}
-<hgroup>
-  <h1>{{ procurement.title }}</h1>
-  <p>{{ procurement.reference_no }}</p>
-</hgroup>
+{{ procurement_heading(procurement) }}
 
 {{ stepper(procurement, active=2) }}
 

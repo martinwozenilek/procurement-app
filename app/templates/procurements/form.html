@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_procurement_heading.html" import procurement_heading %}
 {% from "_form.html" import field %}
 {% from "_stepper.html" import stepper %}
 {% block title %}{{ procurement.reference_no if procurement else _("New procurement") }}<script>
@@ -10,10 +11,7 @@
 </script>
 {% endblock %}
 {% block content %}
-<hgroup>
-  <h1>{{ procurement.title if procurement else _("New procurement") }}</h1>
-  {% if procurement %}<p>{{ procurement.reference_no }}</p>{% endif %}
-</hgroup>
+{% if procurement %}{{ procurement_heading(procurement) }}{% else %}<h1>{{ _("New procurement") }}</h1>{% endif %}
 
 {{ stepper(procurement, active=1) }}
 

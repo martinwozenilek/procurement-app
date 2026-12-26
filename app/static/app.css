@@ -185,3 +185,5 @@ main.container.wide { max-width: min(1600px, calc(100% - 2 * var(--pico-spacing)
 .filter-bar .filter-check input { margin: 0; }
 .filter-reset { align-self: center; }
 .filter-bar input, .filter-bar select { margin-bottom: 0; }
+/* Procurement pages: "Title – Reference no." on one line; the number never breaks apart. */
+.procurement-heading .reference-no { white-space: nowrap; }
