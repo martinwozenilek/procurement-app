@@ -96,9 +96,18 @@ def date_filter(value) -> str:
     return format_date(value, "medium")
 
 
+def datetime_filter(value) -> str:
+    """Date and time in the user's locale, e.g. "26.12.2026, 22:30". The value is shown as is
+    (no time zone conversion), so pass local time."""
+    if value is None:
+        return "–"
+    return f"{date_filter(value)}, {value:%H:%M}"
+
+
 def init_app(app) -> None:
     app.add_template_filter(money, "money")
     app.add_template_filter(percent, "percent")
     app.add_template_filter(number, "number")
     app.add_template_filter(date_filter, "date")
+    app.add_template_filter(datetime_filter, "datetime")
     app.jinja_env.globals["get_locale"] = get_locale

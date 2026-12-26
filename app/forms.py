@@ -222,6 +222,10 @@ class AwardForm(FlaskForm):
     # "" means no award (yet).
     supplier_id = RadioField(_l("Award to"), validators=[Optional()], validate_choice=True)
     awarded_at = DateField(_l("Award date"), validators=[Optional()])
+    # Required by the route when the chosen offer is not the lowest or is unusually low.
+    reason = TextAreaField(
+        _l("Reason for the award"), filters=[_strip], validators=[Length(max=5000)], render_kw={"rows": 3}
+    )
 
 
 class OfferRowForm(Form):

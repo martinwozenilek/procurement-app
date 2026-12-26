@@ -1,6 +1,7 @@
-from datetime import date
+from datetime import date, datetime
 
-from flask import Blueprint, current_app, flash, redirect, render_template, url_for
+from flask import Blueprint, current_app, flash, make_response, redirect, render_template, url_for
+from flask_login import current_user
 from flask_babel import gettext as _
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
@@ -87,6 +88,7 @@ def index(id: int):
         else:
             award_form.supplier_id.data = ""
         award_form.awarded_at.data = procurement.awarded_at or date.today()
+        award_form.reason.data = procurement.award_reason
 
     return render_template(
         "offers/index.html",
@@ -95,7 +97,7 @@ def index(id: int):
         form=form,
         entries=entries,
         award_form=award_form,
-        award_hints=_award_hints(procurement, result),
+        award_hints=award_hints(result, procurement.awarded_supplier_id),
         cfg=current_app.config,
     )
 
@@ -117,8 +119,12 @@ def award(id: int):
         return redirect(url_for("offers.index", id=id) + "#award")
 
     supplier = db.session.get(Supplier, int(form.supplier_id.data))
+    if award_hints(result, supplier.id) and not form.reason.data:
+        flash(_("Enter a reason: the chosen offer is not the lowest or is flagged as unusually low."), "error")
+        return redirect(url_for("offers.index", id=id) + "#award")
     procurement.awarded_supplier = supplier
     procurement.awarded_at = form.awarded_at.data or date.today()
+    procurement.award_reason = form.reason.data or ""
     db.session.commit()
     # Warnings (not the lowest offer, unusually low) are shown in the award section.
     flash(_("Award to %(name)s saved.", name=supplier.name), "success")
@@ -143,14 +149,14 @@ def _award_form(procurement: Procurement, result) -> AwardForm:
     return form
 
 
-def _award_hints(procurement: Procurement, result) -> list[str]:
-    """Warnings about the current award. Only hints: the award is the user's decision."""
-    row = next((r for r in result.rows if r.supplier_id == procurement.awarded_supplier_id), None)
+def award_hints(result, supplier_id: int | None) -> list[str]:
+    """Warnings about awarding to this supplier. They make a reason required, nothing more."""
+    row = next((r for r in result.rows if r.supplier_id == supplier_id), None)
     if row is None:
         return []
     hints = []
     if not row.is_best:
-        hints.append(_("The award does not go to the lowest offer. Record the reasons in the file."))
+        hints.append(_("The award does not go to the lowest offer. Give the reason for the award."))
     if row.unusually_low:
         hints.append(_("The awarded offer is flagged as unusually low. Check it before awarding (§ 60 VgV, § 44 UVgO)."))
     return hints
@@ -159,6 +165,7 @@ def _award_hints(procurement: Procurement, result) -> list[str]:
 def _clear_award(procurement: Procurement) -> None:
     procurement.awarded_supplier = None
     procurement.awarded_at = None
+    procurement.award_reason = ""
 
 
 def _save(supplier: Supplier, row) -> None:
@@ -173,3 +180,49 @@ def _save(supplier: Supplier, row) -> None:
     offer.received_at = row.received_at.data
     offer.notes = row.notes.data or ""
     db.session.add(offer)
+
+
+@bp.get("/documentation.pdf")
+def documentation(id: int):
+    """The procurement documentation (Vergabedokumentation) as a PDF, after the award.
+
+    Generated on every request and not stored; the PDF shows when it was created.
+    """
+    procurement = db.get_or_404(Procurement, id)
+    if procurement.awarded_supplier_id is None:
+        flash(_("The documentation can be exported once the award has been made."), "error")
+        return redirect(url_for("offers.index", id=id) + "#award")
+    html = render_documentation_html(procurement)
+    from weasyprint import HTML  # imported here: loading it is slow and only this route needs it
+
+    pdf = HTML(string=html, base_url=current_app.root_path).write_pdf()
+    response = make_response(pdf)
+    response.headers["Content-Type"] = "application/pdf"
+    filename = _("Procurement documentation") + f" {procurement.reference_no}.pdf"
+    # inline: opens in the browser's PDF viewer; filename* keeps umlauts (RFC 6266).
+    from urllib.parse import quote
+
+    response.headers["Content-Disposition"] = (
+        f"inline; filename=\"{procurement.reference_no}.pdf\"; filename*=UTF-8''{quote(filename)}"
+    )
+    return response
+
+
+def render_documentation_html(procurement: Procurement) -> str:
+    """The HTML the PDF is made from (also used by the tests)."""
+    suppliers = _suppliers(procurement.id)
+    result = _compare(procurement, suppliers)
+    by_id = {s.id: s for s in suppliers}
+    awarded_row = next((r for r in result.rows if r.supplier_id == procurement.awarded_supplier_id), None)
+    return render_template(
+        "pdf/documentation.html",
+        procurement=procurement,
+        suppliers=sorted(suppliers, key=lambda s: s.name.casefold()),
+        result=result,
+        by_id=by_id,
+        awarded_row=awarded_row,
+        exported_by=current_user.display_name or current_user.username,
+        exported_at=datetime.now(),
+        organisation=current_app.config.get("ORGANISATION_NAME", ""),
+        cfg=current_app.config,
+    )

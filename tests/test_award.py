@@ -29,8 +29,10 @@ def _url(p, suffix=""):
     return f"/procurements/{p.id}/offers{suffix}"
 
 
-def _award(client, p, supplier_id, on="2026-12-20"):
-    return client.post(_url(p, "/award"), data={"award-supplier_id": str(supplier_id), "award-awarded_at": on})
+def _award(client, p, supplier_id, on="2026-12-20", reason="Begründung"):
+    # Every supplier in this fixture needs a reason (Cheap is unusually low, the others are not the lowest).
+    return client.post(_url(p, "/award"), data={
+        "award-supplier_id": str(supplier_id), "award-awarded_at": on, "award-reason": reason})
 
 
 def test_best_offer_is_preselected(auth_client, procurement):

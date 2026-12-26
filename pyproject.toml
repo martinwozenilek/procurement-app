@@ -12,6 +12,7 @@ dependencies = [
     "flask-babel>=4.0",
     "python-dotenv>=1.2.4",
     "gunicorn>=27.0.1",
+    "weasyprint>=70.0",
 ]
 
 [dependency-groups]

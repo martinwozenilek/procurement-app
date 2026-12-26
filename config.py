@@ -24,6 +24,9 @@ class Config:
     # Reference numbers look like <prefix>.<year>.<id>, e.g. ITV.2026.114S. The new
     # procurement form is pre-filled with "<prefix>.<current year>.".
     REFERENCE_PREFIX = "ITV"
+    # Letterhead of the procurement documentation PDF, e.g. "Landkreis Muster – Schul-IT".
+    # Set it in instance/config.py; left empty, the PDF has no letterhead line.
+    ORGANISATION_NAME = ""
 
     # Comparison: "unusually low" flag (percent)
     UNUSUALLY_LOW_VS_NEXT_PCT = 20

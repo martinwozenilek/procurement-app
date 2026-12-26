@@ -1,0 +1,151 @@
+{#- Procurement documentation (Vergabedokumentation), rendered to PDF by WeasyPrint.
+    Self-contained: no Pico, no app.css. Black on white, so it prints well. -#}
+{% from "_offer_status.html" import offer_status %}
+<!doctype html>
+<html lang="{{ get_locale().language }}">
+<head>
+<meta charset="utf-8">
+<title>{{ _("Procurement documentation") }} {{ procurement.reference_no }}</title>
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 18mm 22mm 20mm;
+    @bottom-left { content: "{{ procurement.reference_no }}"; font-size: 8pt; color: #555; }
+    @bottom-right { content: "{{ _('Page') }} " counter(page) " / " counter(pages); font-size: 8pt; color: #555; }
+  }
+  html { font-family: "Noto Sans", "Liberation Sans", "DejaVu Sans", sans-serif; font-size: 9.5pt; color: #000; line-height: 1.35; }
+  .letterhead { font-size: 9pt; color: #333; border-bottom: 0.5pt solid #000; padding-bottom: 2mm; margin-bottom: 6mm; }
+  h1 { font-size: 16pt; margin: 0 0 1mm; }
+  .subtitle { font-size: 11pt; margin: 0 0 5mm; }
+  h2 { font-size: 11.5pt; margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: 0.5pt solid #999; break-after: avoid; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 2mm; }
+  th, td { text-align: left; vertical-align: top; padding: 1.3mm 1.5mm; border-bottom: 0.4pt solid #bbb; }
+  thead th { border-bottom: 0.8pt solid #000; font-size: 8.5pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  .num { text-align: right; white-space: nowrap; }
+  .facts th { width: 45mm; font-weight: normal; color: #333; }
+  .small { font-size: 8.5pt; }
+  .muted { color: #555; }
+  .pre-line { white-space: pre-line; }
+  .badge { font-size: 8pt; }
+  .best { font-weight: bold; }
+  .offers { table-layout: fixed; }
+  .offers th, .offers td { padding-left: 1mm; padding-right: 1mm; }
+  .offers thead th { white-space: normal; }
+  .awarded td { background: #eee; }
+  .note { margin: 1mm 0; }
+  .reason { border: 0.4pt solid #999; padding: 2mm 3mm; white-space: pre-line; }
+  .signature { margin-top: 18mm; display: flex; gap: 15mm; break-inside: avoid; }
+  .signature > div { flex: 1; }
+  .signature .line { border-top: 0.6pt solid #000; padding-top: 1mm; margin-top: 14mm; font-size: 8.5pt; }
+</style>
+</head>
+<body>
+  {% if organisation %}<div class="letterhead">{{ organisation }}</div>{% endif %}
+
+  <h1>{{ _("Procurement documentation") }}</h1>
+  <p class="subtitle">{{ procurement.title }} – {{ procurement.reference_no }}</p>
+
+  <h2>{{ _("General") }}</h2>
+  <table class="facts">
+    <tr><th>{{ _("Reference no.") }}</th><td>{{ procurement.reference_no }}</td></tr>
+    <tr><th>{{ _("Title") }}</th><td>{{ procurement.title }}</td></tr>
+    {% if procurement.description %}<tr><th>{{ _("Description") }}</th><td class="pre-line">{{ procurement.description }}</td></tr>{% endif %}
+    <tr><th>{{ _("Cost estimate") }}</th><td>{{ result.estimate_cents | money }} {{ _("net") }} · {{ result.estimate_gross_cents | money }} {{ _("gross") }}</td></tr>
+    <tr><th>{{ _("VAT rate") }}</th><td>{{ procurement.vat_rate | percent }}</td></tr>
+    <tr><th>{{ _("Created by") }}</th><td>{{ (procurement.created_by.display_name or procurement.created_by.username) if procurement.created_by else "–" }}, {{ procurement.created_at | date }}</td></tr>
+  </table>
+
+  <h2>{{ _("Suppliers asked for an offer") }} ({{ suppliers | length }})</h2>
+  <table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Address") }}</th><th>{{ _("Contact") }}</th></tr></thead>
+    <tbody>
+    {% for s in suppliers %}
+      <tr>
+        <td><strong>{{ s.name }}</strong></td>
+        <td class="pre-line small">{{ s.address or "–" }}</td>
+        <td class="small">
+          {% if s.contact_person %}{{ s.contact_person }}<br>{% endif %}
+          {% if s.email %}{{ s.email }}<br>{% endif %}
+          {% if s.phone %}{{ s.phone }}{% endif %}
+          {% if not (s.contact_person or s.email or s.phone) %}–{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>{{ _("Offers and price comparison") }}</h2>
+  <p class="small muted">{{ _("received / no offer / pending") }}: {{ result.count_received }} / {{ result.count_no_offer }} / {{ result.count_pending }}</p>
+  <table class="offers">
+    <colgroup>
+      {# 169 mm in total: a little less than the 172 mm between the page margins. #}
+      <col style="width: 8mm"><col style="width: 38mm"><col style="width: 21mm"><col style="width: 20mm">
+      <col style="width: 22mm"><col style="width: 22mm"><col style="width: 19mm"><col style="width: 19mm">
+    </colgroup>
+    <thead>
+      <tr>
+        <th class="num">{{ _("Rank") }}</th>
+        <th>{{ _("Supplier") }}</th>
+        <th>{{ _("Status") }}</th>
+        <th>{{ _("Received on") }}</th>
+        <th class="num">{{ _("Net") }}</th>
+        <th class="num">{{ _("Gross") }}</th>
+        <th class="num">{{ _("Δ to estimate") }}</th>
+        <th class="num">{{ _("Δ to best") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in result.rows %}
+      {% set s = by_id[row.supplier_id] %}
+      <tr class="{{ 'awarded' if row.supplier_id == procurement.awarded_supplier_id }}">
+        <td class="num {{ 'best' if row.is_best }}">{{ row.rank or "" }}</td>
+        <td>
+          <span class="{{ 'best' if row.is_best }}">{{ row.supplier_name }}</span>
+          {% if row.supplier_id == procurement.awarded_supplier_id %}<br><span class="small">{{ _("Awarded") }}</span>{% endif %}
+          {% if row.unusually_low %}<br><span class="small">⚠ {{ _("Unusually low") }}</span>{% endif %}
+          {% if s.offer and s.offer.notes %}<br><span class="small muted">{{ s.offer.notes }}</span>{% endif %}
+        </td>
+        <td class="small">{{ offer_status(s.offer) | striptags }}</td>
+        <td class="small">{{ s.offer.received_at | date if s.offer and s.offer.received_at else "–" }}</td>
+        <td class="num">{{ row.net_cents | money if row.net_cents is not none else "" }}</td>
+        <td class="num">{{ row.gross_cents | money if row.gross_cents is not none else "" }}</td>
+        <td class="num">{% if row.delta_estimate_pct is not none %}{{ row.delta_estimate_pct | percent(signed=true) }}{% endif %}</td>
+        <td class="num">{% if row.delta_best_pct is not none and not row.is_best %}{{ row.delta_best_pct | percent(signed=true) }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="small muted">
+    {{ _("Best offer: the lowest net price among the offers received. Tied prices are all marked.") }}
+    {{ _("Unusually low: at least %(next)s below the next higher offer, or at least %(est)s below the cost estimate. This is only a warning: check the offer before awarding (§ 60 VgV, § 44 UVgO).", next=cfg.UNUSUALLY_LOW_VS_NEXT_PCT | percent, est=cfg.UNUSUALLY_LOW_VS_ESTIMATE_PCT | percent) }}
+  </p>
+
+  <h2>{{ _("Award") }}</h2>
+  <table class="facts">
+    <tr><th>{{ _("Award to") }}</th><td><strong>{{ procurement.awarded_supplier.name }}</strong></td></tr>
+    <tr><th>{{ _("Award date") }}</th><td>{{ procurement.awarded_at | date }}</td></tr>
+    {% if awarded_row %}
+    <tr><th>{{ _("Price") }}</th><td>{{ awarded_row.net_cents | money }} {{ _("net") }} · {{ awarded_row.gross_cents | money }} {{ _("gross") }}</td></tr>
+    {% if result.estimate_cents %}
+    <tr><th>{{ _("Compared with the estimate") }}</th><td>{{ awarded_row.delta_estimate_cents | money(signed=true) }} ({{ awarded_row.delta_estimate_pct | percent(signed=true) }})</td></tr>
+    {% endif %}
+    {% endif %}
+  </table>
+  {# Statements for the record, not the instructions shown on step 3. #}
+  {% if awarded_row and not awarded_row.is_best %}<p class="note">⚠ {{ _("The award does not go to the lowest offer.") }}</p>{% endif %}
+  {% if awarded_row and awarded_row.unusually_low %}<p class="note">⚠ {{ _("The awarded offer is flagged as unusually low.") }}</p>{% endif %}
+  {% if procurement.award_reason %}
+    <p class="note"><strong>{{ _("Reason for the award") }}</strong></p>
+    <div class="reason">{{ procurement.award_reason }}</div>
+  {% endif %}
+
+  <div class="signature">
+    <div><div class="line">{{ _("Place, date") }}</div></div>
+    <div><div class="line">{{ _("Signature") }}<br><strong>{{ exported_by }}</strong></div></div>
+  </div>
+
+  <p class="small muted" style="margin-top: 10mm">{{ _("Created on %(when)s by %(name)s.", when=exported_at | datetime, name=exported_by) }}</p>
+</body>
+</html>

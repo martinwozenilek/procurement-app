@@ -15,6 +15,7 @@ notes for working on the code are in [CLAUDE.md](CLAUDE.md).
 
 - Python 3.14
 - [uv](https://docs.astral.sh/uv/)
+- Pango (for the PDF export with WeasyPrint; usually installed with any desktop, e.g. the `pango` package)
 
 ## Development
 
@@ -66,6 +67,8 @@ after `config.py`:
 | `SECRET_KEY` | dev value | **Must be set for production.** Signs sessions and CSRF tokens. gunicorn refuses to start with the default |
 | `SQLALCHEMY_DATABASE_URI` | `sqlite:///procurement.db` | Relative SQLite paths are inside `instance/`. Can also come from `DATABASE_URL` |
 | `DEFAULT_VAT_RATE` | `19.00` | VAT rate for new procurements |
+| `REFERENCE_PREFIX` | `ITV` | Reference numbers must look like `ITV.<year>.<ID>`; new procurements are pre-filled with `ITV.<current year>.` |
+| `ORGANISATION_NAME` | empty | Letterhead of the documentation PDF, e.g. `"Landkreis Muster – Schul-IT"`. Empty: no letterhead line |
 | `UNUSUALLY_LOW_VS_NEXT_PCT` | `20` | Flag an offer that is at least this many % below the next higher offer |
 | `UNUSUALLY_LOW_VS_ESTIMATE_PCT` | `20` | Flag an offer that is at least this many % below the cost estimate |
 | `DELTA_GREEN_MAX_PCT` / `DELTA_YELLOW_MAX_PCT` | `0` / `10` | Colours for "Δ to estimate": green up to, yellow up to, red above |
