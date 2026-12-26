@@ -77,4 +77,4 @@ systemctl --user status|restart procurement-app; journalctl --user -u procuremen
 
 ## Out of scope for now
 
-Lots (Lose), weighted award criteria, the procedure type (Verfahrensart), stored PDFs and the GLPI API. Don't build them unless asked.
+Lots (Lose), weighted award criteria, other procedure types (the app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb, stated as fixed text in the PDF), stored PDFs and the GLPI API. Don't build them unless asked.

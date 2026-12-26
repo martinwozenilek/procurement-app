@@ -100,6 +100,7 @@ def test_documentation_content(app, auth_client, procurement):
         login_user(procurement.created_by)
         html = render_documentation_html(procurement)
     assert "Landkreis Muster – Schul-IT" in html
+    assert "Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO)" in html
     assert "Vergabedokumentation" in html and "ITV.2026.7 – Laptops" in html
     # every supplier that was asked, including the one that never answered
     for name in ("Cheap", "Mid", "Later", "Silent"):

@@ -51,6 +51,8 @@
   <table class="facts">
     <tr><th>{{ _("Reference no.") }}</th><td>{{ procurement.reference_no }}</td></tr>
     <tr><th>{{ _("Title") }}</th><td>{{ procurement.title }}</td></tr>
+    {#- The app only handles this procedure: a direct award needs no offer comparison. -#}
+    <tr><th>{{ _("Procedure") }}</th><td>{{ _("Negotiated award without competition for participation (§ 12 (2) UVgO)") }}</td></tr>
     {% if procurement.description %}<tr><th>{{ _("Description") }}</th><td class="pre-line">{{ procurement.description }}</td></tr>{% endif %}
     <tr><th>{{ _("Cost estimate") }}</th><td>{{ result.estimate_cents | money }} {{ _("net") }} · {{ result.estimate_gross_cents | money }} {{ _("gross") }}</td></tr>
     <tr><th>{{ _("VAT rate") }}</th><td>{{ procurement.vat_rate | percent }}</td></tr>
