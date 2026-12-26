@@ -65,6 +65,12 @@ SAMPLES = [
     ),
 ]
 
+# Needed where the award does not go to the lowest offer.
+AWARD_REASONS = {
+    "ITV.2026.101": "Das niedrigste Angebot (Möbelhaus Sommer & Söhne) wurde nach Aufklärung ausgeschlossen: "
+                    "Der Preis war nicht auskömmlich kalkuliert (§ 60 VgV).",
+}
+
 # reference_no -> (awarded supplier, award date). ITV.2026.101 deliberately skips the
 # lowest (unusually low) offer, to show the warning on step 3.
 AWARDS = {
@@ -118,6 +124,7 @@ def seed(session, created_by_id: int | None = None) -> tuple[list[str], list[str
             if AWARDS.get(ref, (None,))[0] == name:
                 p.awarded_supplier = s
                 p.awarded_at = AWARDS[ref][1]
+                p.award_reason = AWARD_REASONS.get(ref, "")
         session.add(p)
         created.append(ref)
     session.commit()

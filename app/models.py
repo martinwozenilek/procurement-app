@@ -55,6 +55,8 @@ class Procurement(db.Model):
         ForeignKey("supplier.id", ondelete="SET NULL", use_alter=True), index=True
     )
     awarded_at: Mapped[date | None] = mapped_column()
+    # Required when the award does not go to the lowest offer or goes to an unusually low one.
+    award_reason: Mapped[str] = mapped_column(Text, default="", server_default="")
 
     created_by: Mapped[User | None] = relationship()
     # post_update breaks the procurement <-> supplier cycle when flushing.

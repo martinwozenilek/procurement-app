@@ -119,6 +119,7 @@ def delete(id: int, supplier_id: int):
         # The FK would set it to NULL as well; doing it here keeps the session in sync.
         procurement.awarded_supplier = None
         procurement.awarded_at = None
+        procurement.award_reason = ""
         flash(_("The award to %(name)s was removed.", name=name), "warning")
     db.session.delete(supplier)
     db.session.commit()

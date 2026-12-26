@@ -26,7 +26,11 @@ Runs on the internal single internal server for now.
 | Lots | Not supported |
 | Hosting | gunicorn as a systemd user service on the server, port 8000, plain HTTP on the internal network. SQLite in WAL mode; `deploy/update.sh` backs up the DB before migrating |
 | Auth | Login with username and password (hashed). Users are created with the CLI (`flask user create`). No self-registration and no audit trail |
-| Out of scope for now | PDF export, GLPI API, weighted criteria, lots |
+| PDF documentation | After the award, step 3 offers a "Vergabedokumentation" PDF (WeasyPrint, from `pdf/documentation.html`): letterhead (`ORGANISATION_NAME`), general data, every supplier asked for an offer, offers and price comparison, award with reason, and fields for place/date and signature with the exporting user's name. Generated on every request, not stored (no audit-proof archive for now) (decided 2026-12-26) |
+| Fewer than three suppliers | Steps 2 and 3 show a hint when 1–2 suppliers were asked (§ 12 Abs. 2 UVgO: in principle at least three). Only a hint; `MIN_SUPPLIERS` in `config.py` |
+| Award reason | `Procurement.award_reason`, required when the award does not go to the lowest offer or goes to an unusually low one; shown in the PDF |
+| Procedure type | The app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO); a Direktauftrag needs no offer comparison. So there is no procedure field: the PDF states this procedure as fixed text (decided 2026-12-26) |
+| Out of scope for now | GLPI API, weighted criteria, lots, other procedure types, stored/audit-proof PDFs |
 
 ## Data model
 
@@ -271,5 +275,4 @@ Migration backfill (duplicates differing only in case merge into one company); f
 
 ## Later
 
-- PDF export of the comparison for the record (Vergabevermerk)
 - Weighted award criteria

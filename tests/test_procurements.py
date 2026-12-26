@@ -383,3 +383,10 @@ def test_list_no_match_message(auth_client, db):
     page = auth_client.get("/").get_data(as_text=True)
     assert "Keine Vergaben für diesen Filter." in page
     assert "Noch keine Vergaben" not in page
+
+
+def test_heading_is_reference_no_then_title(auth_client, db):
+    p = _make(db, ref="ITV.2026.5", title="Beamer")
+    for url in (f"/procurements/{p.id}/edit", f"/procurements/{p.id}/suppliers", f"/procurements/{p.id}/offers"):
+        page = auth_client.get(url).get_data(as_text=True)
+        assert '<span class="reference-no">ITV.2026.5</span> – Beamer</h1>' in page

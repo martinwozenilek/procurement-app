@@ -230,3 +230,22 @@ def test_save_and_continue_stays_on_invalid_input(auth_client, db, procurement):
     assert resp.status_code == 200
     assert "Dieses Feld wird benötigt." in resp.get_data(as_text=True)
     assert _suppliers(db, procurement) == []
+
+
+# --- fewer than three suppliers -------------------------------------------------------
+
+
+@pytest.mark.parametrize(("count", "shown"), [(0, False), (1, True), (2, True), (3, False)])
+def test_min_suppliers_hint(auth_client, db, procurement, count, shown):
+    for i in range(count):
+        _supplier(db, procurement, f"S{i}")
+    for url in (_url(procurement), f"/procurements/{procurement.id}/offers"):
+        page = auth_client.get(url).get_data(as_text=True)
+        assert ("§ 12 Abs. 2 UVgO" in page) is shown, (url, count)
+
+
+def test_min_suppliers_from_config(app, auth_client, db, procurement):
+    app.config["MIN_SUPPLIERS"] = 5
+    for i in range(4):
+        _supplier(db, procurement, f"S{i}")
+    assert "Erst 4 von mindestens 5" in auth_client.get(_url(procurement)).get_data(as_text=True)
