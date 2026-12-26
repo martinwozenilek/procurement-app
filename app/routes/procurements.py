@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from flask import Blueprint, current_app, flash, redirect, render_template, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_babel import gettext as _
 from flask_login import current_user
 from sqlalchemy import func, select
@@ -15,8 +15,19 @@ from ..models import Offer, Procurement, Supplier
 bp = Blueprint("procurements", __name__)
 
 
+# List filters (query string). The defaults show what still needs work.
+AWARD_FILTERS = ("open", "awarded", "all")  # open = no award yet
+OFFER_FILTERS = ("any", "none", "partial")  # none = no offer received; partial = some, others pending
+
+
 @bp.get("/")
 def index():
+    award = request.args.get("award", "open")
+    award = award if award in AWARD_FILTERS else "open"
+    offers = request.args.get("offers", "any")
+    offers = offers if offers in OFFER_FILTERS else "any"
+    mine = request.args.get("mine") == "1"
+
     supplier_count = (
         select(func.count(Supplier.id))
         .where(Supplier.procurement_id == Procurement.id)
@@ -28,6 +39,13 @@ def index():
         .where(Supplier.procurement_id == Procurement.id, Offer.status == Offer.STATUS_RECEIVED)
         .scalar_subquery()
     )
+    # A supplier without an Offer row is pending.
+    pending_count = (
+        select(func.count(Supplier.id))
+        .outerjoin(Offer)
+        .where(Supplier.procurement_id == Procurement.id, Offer.id.is_(None))
+        .scalar_subquery()
+    )
     # Display only: the lowest received net price. Ranking and flags live in services/comparison.py.
     best_price = (
         select(func.min(Offer.price_cents))
@@ -35,12 +53,30 @@ def index():
         .where(Supplier.procurement_id == Procurement.id, Offer.status == Offer.STATUS_RECEIVED)
         .scalar_subquery()
     )
-    rows = db.session.execute(
+    query = (
         select(Procurement, supplier_count, offer_count, best_price)
         .options(joinedload(Procurement.created_by), joinedload(Procurement.awarded_supplier))  # one query
         .order_by(Procurement.created_at.desc(), Procurement.id.desc())
-    ).all()
-    return render_template("procurements/index.html", rows=rows)
+    )
+    if award == "open":
+        query = query.where(Procurement.awarded_supplier_id.is_(None))
+    elif award == "awarded":
+        query = query.where(Procurement.awarded_supplier_id.is_not(None))
+    if offers == "none":
+        query = query.where(offer_count == 0)
+    elif offers == "partial":
+        query = query.where(offer_count > 0, pending_count > 0)
+    if mine:
+        query = query.where(Procurement.created_by_id == current_user.id)
+
+    rows = db.session.execute(query).all()
+    # Tells "nothing matches the default filter" apart from "no procurements at all".
+    has_any = bool(rows) or db.session.scalar(select(Procurement.id).limit(1)) is not None
+    filtered = (award, offers, mine) != ("open", "any", False)
+    return render_template(
+        "procurements/index.html", rows=rows, award=award, offers=offers, mine=mine,
+        filtered=filtered, has_any=has_any,
+    )
 
 
 @bp.route("/procurements/new", methods=["GET", "POST"])

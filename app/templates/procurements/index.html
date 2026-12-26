@@ -5,6 +5,25 @@
   <a href="{{ url_for('procurements.new') }}" role="button">{{ _("New procurement") }}</a>
 </div>
 
+<form method="get" class="filter-bar" aria-label="{{ _('Filter procurements') }}">
+  <select name="award" aria-label="{{ _('Award') }}">
+    <option value="open" {{ 'selected' if award == 'open' }}>{{ _("Open (no award yet)") }}</option>
+    <option value="awarded" {{ 'selected' if award == 'awarded' }}>{{ _("Awarded") }}</option>
+    <option value="all" {{ 'selected' if award == 'all' }}>{{ _("All procurements") }}</option>
+  </select>
+  <select name="offers" aria-label="{{ _('Offers') }}">
+    <option value="any" {{ 'selected' if offers == 'any' }}>{{ _("Any offers") }}</option>
+    <option value="none" {{ 'selected' if offers == 'none' }}>{{ _("No offers received yet") }}</option>
+    <option value="partial" {{ 'selected' if offers == 'partial' }}>{{ _("Some offers, others pending") }}</option>
+  </select>
+  <label class="filter-check">
+    <input type="checkbox" name="mine" value="1" {{ 'checked' if mine }}>
+    {{ _("Only mine") }}
+  </label>
+  <button type="submit" class="secondary">{{ _("Filter") }}</button>
+  {% if filtered %}<a href="{{ url_for('procurements.index') }}" class="filter-reset">{{ _("Reset") }}</a>{% endif %}
+</form>
+
 {% if rows %}
 <div class="overflow-auto">
 <table class="striped">
@@ -40,6 +59,11 @@
   </tbody>
 </table>
 </div>
+{% elif has_any %}
+<article class="empty-state">
+  <p>{{ _("No procurements match this filter.") }}</p>
+  <a href="{{ url_for('procurements.index', award='all') }}">{{ _("Show all procurements") }}</a>
+</article>
 {% else %}
 <article class="empty-state">
   <p>{{ _("No procurements yet.") }}</p>

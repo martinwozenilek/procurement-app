@@ -319,3 +319,67 @@ def test_reference_prefix_comes_from_config(app, auth_client, db):
     app.config["REFERENCE_PREFIX"] = "ABC"
     assert 'value="ABC.' in auth_client.get("/procurements/new").get_data(as_text=True)
     assert auth_client.post("/procurements/new", data=_form(reference_no="ABC.2026.1")).status_code == 302
+
+
+# --- list filters -----------------------------------------------------------------------
+
+
+@pytest.fixture
+def filter_data(db, user):
+    """open/no offers, open/partial, open/complete (by someone else), awarded."""
+    from app.models import User
+
+    other = User(username="bert", password_hash="x")
+    db.session.add(other)
+    db.session.commit()
+    none = _make(db, ref="ITV.2026.1", title="Ohne Angebote", created_by_id=user.id,
+                 suppliers=[Supplier(name="A"), Supplier(name="B", offer=Offer(status="no_offer"))])
+    partial = _make(db, ref="ITV.2026.2", title="Teilweise", created_by_id=user.id,
+                    suppliers=[Supplier(name="A", offer=Offer(status="received", price_cents=1)), Supplier(name="B")])
+    complete = _make(db, ref="ITV.2026.3", title="Komplett", created_by_id=other.id,
+                     suppliers=[Supplier(name="A", offer=Offer(status="received", price_cents=1))])
+    awarded = _make(db, ref="ITV.2026.4", title="Vergeben", created_by_id=user.id,
+                    suppliers=[Supplier(name="A", offer=Offer(status="received", price_cents=1))])
+    awarded.awarded_supplier = awarded.suppliers[0]
+    db.session.commit()
+    return none, partial, complete, awarded
+
+
+def _titles(client, query=""):
+    page = client.get("/" + query).get_data(as_text=True)
+    return {t for t in ("Ohne Angebote", "Teilweise", "Komplett", "Vergeben") if f"<td>{t}</td>" in page}
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("", {"Ohne Angebote", "Teilweise", "Komplett"}),  # default: open only
+        ("?award=awarded", {"Vergeben"}),
+        ("?award=all", {"Ohne Angebote", "Teilweise", "Komplett", "Vergeben"}),
+        ("?offers=none", {"Ohne Angebote"}),
+        ("?offers=partial", {"Teilweise"}),
+        ("?mine=1", {"Ohne Angebote", "Teilweise"}),
+        ("?award=all&mine=1", {"Ohne Angebote", "Teilweise", "Vergeben"}),
+        ("?award=bogus&offers=bogus", {"Ohne Angebote", "Teilweise", "Komplett"}),
+    ],
+)
+def test_list_filters(auth_client, filter_data, query, expected):
+    assert _titles(auth_client, query) == expected
+
+
+def test_list_filter_form_keeps_selection(auth_client, filter_data):
+    page = auth_client.get("/?award=awarded&offers=partial&mine=1").get_data(as_text=True)
+    assert '<option value="awarded" selected>' in page
+    assert '<option value="partial" selected>' in page
+    assert 'name="mine" value="1" checked' in page
+    assert "Zurücksetzen" in page
+    assert "Zurücksetzen" not in auth_client.get("/").get_data(as_text=True)
+
+
+def test_list_no_match_message(auth_client, db):
+    p = _make(db, suppliers=[Supplier(name="A", offer=Offer(status="received", price_cents=1))])
+    p.awarded_supplier = p.suppliers[0]
+    db.session.commit()
+    page = auth_client.get("/").get_data(as_text=True)
+    assert "Keine Vergaben für diesen Filter." in page
+    assert "Noch keine Vergaben" not in page

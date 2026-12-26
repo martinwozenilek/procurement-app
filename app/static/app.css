@@ -176,8 +176,12 @@ main.container.wide { max-width: min(1600px, calc(100% - 2 * var(--pico-spacing)
 .award-options { display: grid; gap: 0.25rem; margin-bottom: 1rem; }
 .award-options label { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
 .award-hint { color: var(--app-warning); }
-.filter-bar { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+.filter-bar { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
 .filter-bar > * { margin-bottom: 0; }
 .filter-bar input[type="search"] { flex: 1 1 16rem; }
 .filter-bar select { flex: 0 0 auto; width: auto; }
 .filter-bar { margin-bottom: 1rem; }
+.filter-bar .filter-check { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; margin: 0 auto 0 0; }
+.filter-bar .filter-check input { margin: 0; }
+.filter-reset { align-self: center; }
+.filter-bar input, .filter-bar select { margin-bottom: 0; }

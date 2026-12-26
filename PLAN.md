@@ -56,7 +56,7 @@ A supplier with no `Offer` row is shown as *pending*.
 | Route | Page |
 |---|---|
 | `/login`, `/logout` | Login |
-| `/` | Procurement list: reference no., title, estimate, number of suppliers and offers, best price |
+| `/` | Procurement list: reference no., title, estimate, number of suppliers and offers, best price, award. Filters: open (default, no award yet) / awarded / all; no offers received / some offers with others pending; only mine (created by me) |
 | `/procurements/new`, `/procurements/<id>/edit` | **Step 1**: general information |
 | `/procurements/<id>/suppliers` | **Step 2**: list of suppliers with add, edit and delete |
 | `/procurements/<id>/offers` | **Step 3**: offer entry and comparison |

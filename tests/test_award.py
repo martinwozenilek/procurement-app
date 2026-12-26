@@ -121,7 +121,7 @@ def test_deleting_procurement_with_award(auth_client, db, procurement):
 
 def test_list_shows_award(auth_client, procurement):
     _award(auth_client, procurement, _s(procurement, "Mid").id)
-    page = auth_client.get("/").get_data(as_text=True)
+    page = auth_client.get("/?award=awarded").get_data(as_text=True)  # hidden by the default filter
     assert ">Mid</a>" in page
 
 
