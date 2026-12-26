@@ -4,20 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1–7 and 9 (supplier directory and awards) are done, plus dark mode. Milestone 8 (GLPI import) is a draft. `README.md` covers setup, configuration and running on the server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+Milestones 1–7 and 9 (supplier directory and awards) are done, plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) is a draft. `README.md` covers setup, configuration and running on the server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 
 A Flask web app for managing procurements (Vergaben) in the German public sector. There are three steps per procurement:
-1. general information (reference no., title, description, net cost estimate, VAT rate)
-2. the supplier list
-3. offer entry and price comparison
+1. general information (reference no. `ITV.<year>.<ID>`, title, description, net cost estimate, VAT rate)
+2. the supplier list (picked from the shared supplier directory or typed in)
+3. offer entry and price comparison, the award (with a reason when needed) and the documentation PDF
+
+The procedure is always the Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO).
 
 It runs only on the internal single internal server for now, as a systemd user service with gunicorn (see README).
 
 ## Stack
 
-Python 3.14, Flask 3, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-WTF, Flask-Login, Flask-Babel, Jinja2 + Pico CSS, SQLite. Packages are managed with `uv` (`pyproject.toml`). Tests use pytest.
+Python 3.14, Flask 3, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-WTF, Flask-Login, Flask-Babel, Jinja2 + Pico CSS, SQLite, WeasyPrint (PDF; needs Pango). Packages are managed with `uv` (`pyproject.toml`). Tests use pytest.
 
 ## Commands
 
@@ -41,11 +43,11 @@ systemctl --user status|restart procurement-app; journalctl --user -u procuremen
 ## Code layout (as built)
 
 - `wsgi.py` + `gunicorn.conf.py`: production entry point. `wsgi.py` refuses to start with the default `SECRET_KEY`. `deploy/procurement-app.service` is a systemd **user** unit (lingering is on for the account); `deploy/update.sh` is the update procedure.
-- `config.py`: `Config` (defaults, `REFERENCE_PREFIX`, `MIN_SUPPLIERS` (hint on steps 2–3 via `_min_suppliers.html`), comparison thresholds, Δ colour thresholds) and `TestConfig` (in-memory SQLite, no CSRF). Secrets and machine-specific overrides go in `instance/config.py` (not checked in); `SECRET_KEY` and `DATABASE_URL` can also come from the environment.
+- `config.py`: `Config` (defaults, `REFERENCE_PREFIX`, `MIN_SUPPLIERS` (hint on steps 2–3 via `_min_suppliers.html`), `ORGANISATION_NAME` (PDF letterhead; set in `instance/config.py` on the server), comparison thresholds, Δ colour thresholds) and `TestConfig` (in-memory SQLite, no CSRF). Secrets and machine-specific overrides go in `instance/config.py` (not checked in); `SECRET_KEY` and `DATABASE_URL` can also come from the environment.
 - `app/__init__.py`: `create_app()` factory. It also sets SQLite pragmas on every connection: `foreign_keys` (the cascade deletes depend on it), `journal_mode=WAL` and `busy_timeout` (for several gunicorn workers).
 - `app/extensions.py`: the extension objects and the SQLAlchemy constraint naming convention. Migrations use `render_as_batch=True` so Alembic can alter SQLite tables; keep both.
 - `app/models.py`: `User`, `Procurement`, `Company`, `Supplier`, `Offer`, plus the Flask-Login `user_loader`. `Procurement.awarded_supplier` uses `post_update=True` to break the procurement ↔ supplier FK cycle. DB check constraints enforce estimate ≥ 0 and the status/price rule on `Offer`. Alembic autogenerate does not detect check constraints: add them to migrations by hand, named with `op.f('ck_<table>_<name>')` so the naming convention doesn't prefix them twice.
-- `app/i18n.py`: locale selector (the logged-in user's `language`, else the language chosen on the login page (stored in the session), else `Accept-Language`, else `de`); the Jinja filters `money` (cents → currency, `signed=True` adds `+`), `percent` (percent units, one decimal, `signed=True` adds `+`) and `number`; and `parse_decimal_input` / `format_decimal_input` for numbers users type (`12.345,67` in de, `12,345.67` in en; rejects the other locale's format, `NaN`, exponents and too many decimals).
+- `app/i18n.py`: locale selector (the logged-in user's `language`, else the language chosen on the login page (stored in the session), else `Accept-Language`, else `de`); the Jinja filters `money` (cents → currency, `signed=True` adds `+`), `percent` (percent units, one decimal, `signed=True` adds `+`), `number`, `date` and `datetime` (no time zone conversion: pass local time); and `parse_decimal_input` / `format_decimal_input` for numbers users type (`12.345,67` in de, `12,345.67` in en; rejects the other locale's format, `NaN`, exponents and too many decimals).
 - `app/auth.py`: `/login` (GET/POST) and `/logout` (POST only, CSRF-protected). `require_login()` is registered as a global `before_request` hook, so **new routes are protected automatically**; only endpoints in `PUBLIC_ENDPOINTS` are open. The `next` redirect only accepts local paths.
 - `app/forms.py`: WTForms forms. `ProcurementForm` upper-cases the reference number and requires `<REFERENCE_PREFIX>.<yyyy>.<ID>`; `reference_no_template()` gives the pre-fill for the new form (`ITV.2026.`), and `procurements/form.html` puts the cursor after it. `LocaleDecimalField` (a `Decimal`) and `MoneyField` (integer cents) parse and render numbers in the user's locale; use them for every number input. Labels and validator messages use `lazy_gettext` imported as `_l`, which is why extraction needs `-k _l`.
 - `app/cli.py`: the `flask user` command group and `flask seed`. The sample data lives in `app/seed.py`.
@@ -70,9 +72,9 @@ systemctl --user status|restart procurement-app; journalctl --user -u procuremen
 - **Offer status:** a supplier with no `Offer` row is *pending*. `Offer.status` is `received` or `no_offer`, and `price_cents` is NULL when the status is `no_offer`. Only `received` offers are ranked. Tied lowest prices are all marked best.
 - **"Unusually low" flag:** the price is ≥ X % below the next lowest offer (only when there are ≥ 2 offers) or ≥ Y % below the estimate. The thresholds and the colour thresholds for "Δ to estimate" are set in `config.py`, not in the code. The flag is only a warning.
 - **Suppliers belong to one procurement; companies are shared.** A `Supplier` is a snapshot of a `Company` for one procurement. Editing a company never changes existing suppliers, and editing a supplier changes the company only with the explicit switch. `Company.external_source` / `external_id` are kept for the GLPI import (match on `external_id` when importing again). Don't use them for anything else.
-- **Award:** `Procurement.awarded_supplier_id` is an explicit choice on step 3 and is what "won" means; the best offer is only pre-selected. Only a supplier of the same procurement with a received offer can be awarded. Warnings (not the lowest, unusually low) are hints only.
+- **Award:** `Procurement.awarded_supplier_id` is an explicit choice on step 3 and is what "won" means; the best offer is only pre-selected. Only a supplier of the same procurement with a received offer can be awarded. When the award does not go to the lowest offer or goes to an unusually low one, `Procurement.award_reason` is required; otherwise these warnings are hints only. Clearing the award also clears the reason.
 - **Migrations on SQLite:** `migrations/env.py` turns foreign keys off while migrating (batch mode recreates tables and would otherwise cascade-delete child rows) and runs `foreign_key_check` afterwards.
-- **i18n:** every text the user sees must be marked for translation (`_()` / `gettext`). German and English. The locale comes from `User.language`, and money and percent formatting follow the locale through Jinja filters in `app/i18n.py`.
+- **i18n:** every text the user sees must be marked for translation (`_()` / `gettext`). In templates, `_()` always %-formats, so a literal `%` in a msgid breaks rendering: write `%%` or avoid it. German and English. The locale comes from `User.language`, and money and percent formatting follow the locale through Jinja filters in `app/i18n.py`.
 - **Auth:** every route except `/login` requires login. There is no audit trail.
 
 ## Out of scope for now

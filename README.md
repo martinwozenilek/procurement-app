@@ -3,11 +3,18 @@
 A small Flask web app for managing procurements (Vergaben) in the German public sector.
 Each procurement goes through three steps:
 
-1. **General**: reference no., title, description, net cost estimate, VAT rate
-2. **Suppliers**: who is asked for an offer
+1. **General**: reference no. (`ITV.<year>.<ID>`), title, description, net cost estimate, VAT rate
+2. **Suppliers**: who is asked for an offer, picked from the supplier directory or typed in
+   (with a hint when fewer than three are asked, § 12 Abs. 2 UVgO)
 3. **Offers**: enter the offers and compare them (ranking, gross prices, Δ to the estimate,
-   "unusually low" warnings according to § 60 VgV / § 44 UVgO)
+   "unusually low" warnings according to § 60 VgV / § 44 UVgO), then make the award (with a
+   reason when it does not go to the lowest offer) and export the procurement documentation as a PDF
 
+The app covers the Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO); direct
+awards need no offer comparison and are not handled here.
+
+Further pages: the procurement list (filters: open / awarded, offer state, only mine) and the
+supplier directory (`/companies`: awards won per supplier, the procurements each one won).
 German and English UI, light and dark mode. Scope and decisions are in [PLAN.md](PLAN.md);
 notes for working on the code are in [CLAUDE.md](CLAUDE.md).
 
@@ -86,6 +93,12 @@ so the service starts at boot without anyone logged in.
    mkdir -p instance
    echo "SECRET_KEY = \"$(python3 -c 'import secrets; print(secrets.token_hex(32))')\"" > instance/config.py
    chmod 600 instance/config.py
+   ```
+
+   Add the letterhead for the documentation PDF to the same file:
+
+   ```bash
+   echo 'ORGANISATION_NAME = "Landkreis Muster – Schul-IT"' >> instance/config.py
    ```
 
 2. **Dependencies, database, translations**:
