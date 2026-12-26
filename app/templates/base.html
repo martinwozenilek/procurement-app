@@ -18,6 +18,9 @@
       </ul>
       <ul>
         {% block nav %}{% endblock %}
+        {% if current_user.is_authenticated %}
+          <li><a href="{{ url_for('companies.index') }}"{% if request.blueprint == 'companies' %} aria-current="page"{% endif %}>{{ _("Supplier directory") }}</a></li>
+        {% endif %}
         <li>
           <form method="post" action="{{ url_for('settings.language') }}" class="inline-form lang-switch"
                 aria-label="{{ _('Language') }}">

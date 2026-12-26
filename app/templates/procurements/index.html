@@ -17,6 +17,7 @@
       <th class="num">{{ _("Suppliers") }}</th>
       <th class="num">{{ _("Offers") }}</th>
       <th class="num">{{ _("Best price (net)") }}</th>
+      <th>{{ _("Award") }}</th>
     </tr>
   </thead>
   <tbody>
@@ -29,6 +30,11 @@
       <td class="num"><a href="{{ url_for('suppliers.index', id=p.id) }}">{{ supplier_count | number }}</a></td>
       <td class="num"><a href="{{ url_for('offers.index', id=p.id) }}">{{ offer_count | number }}</a></td>
       <td class="num">{{ best_price | money }}</td>
+      <td>
+        {% if p.awarded_supplier %}
+          <a href="{{ url_for('companies.detail', company_id=p.awarded_supplier.company_id) }}">{{ p.awarded_supplier.name }}</a>
+        {% else %}<span class="muted">–</span>{% endif %}
+      </td>
     </tr>
     {% endfor %}
   </tbody>

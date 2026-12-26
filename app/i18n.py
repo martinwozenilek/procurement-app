@@ -87,8 +87,18 @@ def format_decimal_input(value: Decimal | int, places: int, keep_zeros: bool = T
     return format_decimal(value, format=pattern, locale=str(get_locale()))
 
 
+def date_filter(value) -> str:
+    """A date in the user's locale ("26.12.2026" / "Dec 26, 2026"); "–" for None."""
+    if value is None:
+        return "–"
+    from flask_babel import format_date
+
+    return format_date(value, "medium")
+
+
 def init_app(app) -> None:
     app.add_template_filter(money, "money")
     app.add_template_filter(percent, "percent")
     app.add_template_filter(number, "number")
+    app.add_template_filter(date_filter, "date")
     app.jinja_env.globals["get_locale"] = get_locale

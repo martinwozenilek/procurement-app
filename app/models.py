@@ -50,9 +50,20 @@ class Procurement(db.Model):
     created_at: Mapped[datetime] = mapped_column(default=_now)
     updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now)
 
+    # The award is an explicit choice on step 3; the cheapest offer is only a suggestion.
+    awarded_supplier_id: Mapped[int | None] = mapped_column(
+        ForeignKey("supplier.id", ondelete="SET NULL", use_alter=True), index=True
+    )
+    awarded_at: Mapped[date | None] = mapped_column()
+
     created_by: Mapped[User | None] = relationship()
+    # post_update breaks the procurement <-> supplier cycle when flushing.
+    awarded_supplier: Mapped["Supplier | None"] = relationship(
+        foreign_keys=[awarded_supplier_id], post_update=True
+    )
     suppliers: Mapped[list["Supplier"]] = relationship(
         back_populates="procurement",
+        foreign_keys="Supplier.procurement_id",
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="Supplier.name",
@@ -67,7 +78,40 @@ class Procurement(db.Model):
         return f"<Procurement {self.reference_no}>"
 
 
+class Company(db.Model):
+    """The supplier directory: one row per company, reused across procurements.
+
+    A procurement's `Supplier` row keeps its own copy (snapshot) of these fields, so editing
+    a company later does not change the record of past procurements.
+    """
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    # Lower-cased, trimmed name; makes the name unique regardless of case.
+    name_key: Mapped[str] = mapped_column(String(255), unique=True)
+    address: Mapped[str] = mapped_column(Text, default="")
+    contact_person: Mapped[str] = mapped_column(String(255), default="")
+    email: Mapped[str] = mapped_column(String(255), default="")
+    phone: Mapped[str] = mapped_column(String(64), default="")
+    # Archived companies are no longer offered on step 2.
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="1")
+    # Reserved for the later GLPI import; match on external_id when re-importing.
+    external_source: Mapped[str | None] = mapped_column(String(32))
+    external_id: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(default=_now)
+    updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now)
+
+    suppliers: Mapped[list["Supplier"]] = relationship(back_populates="company")
+
+    FIELDS = ("name", "address", "contact_person", "email", "phone")
+
+    def __repr__(self) -> str:
+        return f"<Company {self.name}>"
+
+
 class Supplier(db.Model):
+    """A company taking part in one procurement, with a snapshot of its details."""
+
     id: Mapped[int] = mapped_column(primary_key=True)
     procurement_id: Mapped[int] = mapped_column(
         ForeignKey("procurement.id", ondelete="CASCADE"), index=True
@@ -77,11 +121,12 @@ class Supplier(db.Model):
     contact_person: Mapped[str] = mapped_column(String(255), default="")
     email: Mapped[str] = mapped_column(String(255), default="")
     phone: Mapped[str] = mapped_column(String(64), default="")
-    # Reserved for the later GLPI import; match on external_id when re-importing.
-    external_source: Mapped[str | None] = mapped_column(String(32))
-    external_id: Mapped[str | None] = mapped_column(String(64))
+    company_id: Mapped[int] = mapped_column(ForeignKey("company.id", ondelete="RESTRICT"), index=True)
 
-    procurement: Mapped[Procurement] = relationship(back_populates="suppliers")
+    procurement: Mapped[Procurement] = relationship(
+        back_populates="suppliers", foreign_keys=[procurement_id]
+    )
+    company: Mapped[Company] = relationship(back_populates="suppliers")
     offer: Mapped["Offer | None"] = relationship(
         back_populates="supplier",
         cascade="all, delete-orphan",
@@ -89,7 +134,14 @@ class Supplier(db.Model):
         uselist=False,
     )
 
-    __table_args__ = (UniqueConstraint("procurement_id", "name"),)
+    __table_args__ = (
+        UniqueConstraint("procurement_id", "name"),
+        UniqueConstraint("procurement_id", "company_id"),
+    )
+
+    @property
+    def is_awarded(self) -> bool:
+        return self.procurement is not None and self.procurement.awarded_supplier_id == self.id
 
     def __repr__(self) -> str:
         return f"<Supplier {self.name}>"

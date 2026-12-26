@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} · {{ _("Supplier directory") }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('companies.detail', company_id=company.id) }}">← {{ company.name }}</a></p>
+<article>
+  <h2>{{ _("Edit directory entry") }}</h2>
+  <p class="muted"><small>{{ _("Changes apply to procurements you add this supplier to from now on. Procurements it already takes part in keep their details.") }}</small></p>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {% with autofocus = true %}{% include "suppliers/_fields.html" %}{% endwith %}
+    <div class="form-actions">
+      <button type="submit">{{ _("Save") }}</button>
+      <a href="{{ url_for('companies.detail', company_id=company.id) }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>
+    </div>
+  </form>
+</article>
+
+<article>
+  <h2>{{ _("Archive or delete") }}</h2>
+  <form method="post" action="{{ url_for('companies.archive', company_id=company.id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if company.is_active %}
+      <input type="hidden" name="active" value="0">
+      <button type="submit" class="secondary">{{ _("Archive") }}</button>
+      <small class="muted">{{ _("Archived suppliers are no longer offered for new procurements.") }}</small>
+    {% else %}
+      <input type="hidden" name="active" value="1">
+      <button type="submit" class="secondary">{{ _("Reactivate") }}</button>
+    {% endif %}
+  </form>
+  {% if not company.suppliers %}
+    {% set question = _("Really delete supplier %(name)s?", name=company.name) %}
+    <form method="post" action="{{ url_for('companies.delete', company_id=company.id) }}" class="inline-form"
+          onsubmit="return confirm({{ question | tojson | forceescape }});">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="link danger-link">{{ _("Delete") }}</button>
+    </form>
+  {% else %}
+    <p class="muted"><small>{{ _("It takes part in procurements, so it can only be archived, not deleted.") }}</small></p>
+  {% endif %}
+</article>
+{% endblock %}

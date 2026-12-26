@@ -44,4 +44,16 @@ def test_seeded_pages_render(app, db, auth_client):
             assert auth_client.get(f"/procurements/{p.id}/{step}").status_code == 200
     page = auth_client.get("/procurements/1/offers").get_data(as_text=True)
     assert "Ungewöhnlich niedrig" in page  # V-2026-101 has a flagged offer
-    assert db.session.query(Offer).filter_by(status="received").count() == 9
+    assert db.session.query(Offer).filter_by(status="received").count() == 11
+
+
+def test_seed_shares_companies_and_awards(app, db):
+    from app.models import Company
+    from app.seed import AWARDS
+
+    app.test_cli_runner().invoke(args=["seed"])
+    names = {s[0] for sample in SAMPLES for s in sample[5]}
+    assert db.session.query(Company).count() == len(names)  # reused across procurements
+    awarded = {p.reference_no: p.awarded_supplier.name for p in db.session.scalars(select(Procurement))
+               if p.awarded_supplier}
+    assert awarded == {ref: name for ref, (name, _) in AWARDS.items()}

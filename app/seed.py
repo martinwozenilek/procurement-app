@@ -52,7 +52,27 @@ SAMPLES = [
             ("Sauber & Partner", "received", "21000", date(2026, 12, 6), ""),
         ],
     ),
+    (
+        "V-2026-105",
+        "Netzwerkschränke Verwaltungsgebäude",
+        "Drei 42-HE-Schränke inkl. Patchfelder. Lieferanten aus V-2026-102 wiederverwendet.",
+        "9000", "19",
+        [
+            ("Netzwerk Service Mitte GmbH", "received", "8450", date(2026, 12, 10), ""),
+            ("DataLine Systems GmbH", "received", "8900", date(2026, 12, 11), ""),
+            ("Kabel & Co. IT-Dienste", "no_offer", None, date(2026, 12, 9), ""),
+        ],
+    ),
 ]
+
+# reference_no -> (awarded supplier, award date). V-2026-101 deliberately skips the
+# lowest (unusually low) offer, to show the warning on step 3.
+AWARDS = {
+    "V-2026-101": ("Holzwerk Brandt GmbH", date(2026, 12, 12)),
+    "V-2026-102": ("DataLine Systems GmbH", date(2026, 12, 8)),
+    "V-2026-104": ("Glanzwerk Gebäudeservice", date(2026, 12, 14)),
+    "V-2026-105": ("Netzwerk Service Mitte GmbH", date(2026, 12, 18)),
+}
 
 
 def _slug(name: str) -> str:
@@ -64,7 +84,10 @@ def _cents(euros: str) -> int:
 
 
 def seed(session, created_by_id: int | None = None) -> tuple[list[str], list[str]]:
-    """Add the sample procurements that don't exist yet. Returns (created, skipped) reference numbers."""
+    """Add the sample procurements that don't exist yet. Returns (created, skipped) reference numbers.
+
+    Suppliers with the same name share one directory company (linked by the before_flush hook).
+    """
     from sqlalchemy import select
 
     from .models import Offer, Procurement, Supplier
@@ -92,6 +115,9 @@ def seed(session, created_by_id: int | None = None) -> tuple[list[str], list[str
                     notes=notes,
                 )
             p.suppliers.append(s)
+            if AWARDS.get(ref, (None,))[0] == name:
+                p.awarded_supplier = s
+                p.awarded_at = AWARDS[ref][1]
         session.add(p)
         created.append(ref)
     session.commit()

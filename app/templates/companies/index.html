@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Supplier directory") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ _("Supplier directory") }}</h1>
+</div>
+
+<form method="get" class="filter-bar" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ _('Search by name') }}" aria-label="{{ _('Search by name') }}">
+  <select name="status" aria-label="{{ _('Show') }}">
+    <option value="active" {{ 'selected' if status == 'active' }}>{{ _("Active") }}</option>
+    <option value="archived" {{ 'selected' if status == 'archived' }}>{{ _("Archived") }}</option>
+    <option value="all" {{ 'selected' if status == 'all' }}>{{ _("All") }}</option>
+  </select>
+  <select name="sort" aria-label="{{ _('Sort by') }}">
+    <option value="won" {{ 'selected' if sort == 'won' }}>{{ _("Most awards first") }}</option>
+    <option value="name" {{ 'selected' if sort == 'name' }}>{{ _("Name") }}</option>
+  </select>
+  <button type="submit" class="secondary">{{ _("Filter") }}</button>
+</form>
+
+{% if rows %}
+<div class="overflow-auto">
+<table class="striped">
+  <thead>
+    <tr>
+      <th>{{ _("Name") }}</th>
+      <th class="num">{{ _("Procurements") }}</th>
+      <th class="num">{{ _("Awards won") }}</th>
+      <th class="num">{{ _("Awarded value (net)") }}</th>
+      <th class="num">{{ _("Last award") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for c, participations, won, won_cents, last_award in rows %}
+    <tr>
+      <td>
+        <a href="{{ url_for('companies.detail', company_id=c.id) }}"><strong>{{ c.name }}</strong></a>
+        {% if not c.is_active %}<span class="badge badge-pending">{{ _("Archived") }}</span>{% endif %}
+      </td>
+      <td class="num">{{ participations | number }}</td>
+      <td class="num">{{ won | number }}</td>
+      <td class="num">{{ won_cents | money if won else "–" }}</td>
+      <td class="num">{{ last_award | date }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<article class="empty-state">
+  {% if q or status != "active" %}
+    <p>{{ _("No suppliers match this filter.") }}</p>
+  {% else %}
+    <p>{{ _("The directory is still empty. Suppliers are added to it automatically when you add them to a procurement.") }}</p>
+  {% endif %}
+</article>
+{% endif %}
+{% endblock %}

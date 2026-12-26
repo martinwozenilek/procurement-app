@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_offer_status.html" import offer_status %}
+{% block title %}{{ company.name }} · {{ _("Supplier directory") }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('companies.index') }}">← {{ _("Supplier directory") }}</a></p>
+<div class="page-head">
+  <hgroup>
+    <h1>{{ company.name }} {% if not company.is_active %}<span class="badge badge-pending">{{ _("Archived") }}</span>{% endif %}</h1>
+    <p>{{ _("%(won)s of %(total)s procurements won", won=won | length, total=(won | length) + (other | length)) }}</p>
+  </hgroup>
+  <a href="{{ url_for('companies.edit', company_id=company.id) }}" role="button" class="secondary outline">{{ _("Edit") }}</a>
+</div>
+
+<article>
+  <div class="grid">
+    <div>
+      {% if company.contact_person %}{{ company.contact_person }}<br>{% endif %}
+      {% if company.email %}<a href="mailto:{{ company.email }}">{{ company.email }}</a><br>{% endif %}
+      {% if company.phone %}<a href="tel:{{ company.phone | replace(' ', '') }}">{{ company.phone }}</a>{% endif %}
+      {% if not (company.contact_person or company.email or company.phone) %}<span class="muted">{{ _("No contact details.") }}</span>{% endif %}
+    </div>
+    <div class="pre-line">{{ company.address }}</div>
+  </div>
+</article>
+
+<h2>{{ _("Procurements won") }}</h2>
+{% if won %}
+<div class="overflow-auto">
+<table class="striped">
+  <thead>
+    <tr>
+      <th>{{ _("Reference no.") }}</th>
+      <th>{{ _("Title") }}</th>
+      <th class="num">{{ _("Award date") }}</th>
+      <th class="num">{{ _("Net") }}</th>
+      <th class="num">{{ _("Gross") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in won %}
+    <tr>
+      <td><a href="{{ url_for('offers.index', id=r.procurement.id) }}">{{ r.procurement.reference_no }}</a></td>
+      <td>{{ r.procurement.title }}</td>
+      <td class="num">{{ r.procurement.awarded_at | date }}</td>
+      <td class="num">{{ r.net | money }}</td>
+      <td class="num">{{ r.gross | money }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <th colspan="3">{{ _("Total") }}</th>
+      <th class="num">{{ total_net | money }}</th>
+      <th></th>
+    </tr>
+  </tfoot>
+</table>
+</div>
+{% else %}
+<p class="muted">{{ _("No awards yet.") }}</p>
+{% endif %}
+
+{% if other %}
+<h2>{{ _("Other procurements") }}</h2>
+<div class="overflow-auto">
+<table class="striped">
+  <thead>
+    <tr>
+      <th>{{ _("Reference no.") }}</th>
+      <th>{{ _("Title") }}</th>
+      <th>{{ _("Offer") }}</th>
+      <th class="num">{{ _("Net") }}</th>
+      <th>{{ _("Award") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in other %}
+    <tr>
+      <td><a href="{{ url_for('offers.index', id=r.procurement.id) }}">{{ r.procurement.reference_no }}</a></td>
+      <td>{{ r.procurement.title }}</td>
+      <td>{{ offer_status(r.supplier.offer) }}</td>
+      <td class="num">{{ r.supplier.offer.price_cents | money if r.supplier.offer and r.supplier.offer.price_cents is not none else "" }}</td>
+      <td>{{ _("Awarded to another supplier") if r.procurement.awarded_supplier_id else _("Open") }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

@@ -36,7 +36,7 @@ def index():
     )
     rows = db.session.execute(
         select(Procurement, supplier_count, offer_count, best_price)
-        .options(joinedload(Procurement.created_by))  # one query, not one per row
+        .options(joinedload(Procurement.created_by), joinedload(Procurement.awarded_supplier))  # one query
         .order_by(Procurement.created_at.desc(), Procurement.id.desc())
     ).all()
     return render_template("procurements/index.html", rows=rows)

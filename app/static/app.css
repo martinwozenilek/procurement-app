@@ -162,3 +162,20 @@ main.container.wide { max-width: min(1600px, calc(100% - 2 * var(--pico-spacing)
 /* Error pages */
 .error-page { max-width: 36rem; margin: 3rem auto; text-align: center; }
 .error-page .error-code { font-size: 3rem; font-weight: 700; color: var(--pico-muted-color); margin: 0; }
+
+/* Supplier directory and award */
+.badge-awarded { background: var(--app-info-bg); color: var(--app-info); }
+.directory-pick { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; }
+.directory-pick > label { flex: 1 1 20rem; margin-bottom: 0; }
+.directory-pick select { margin-bottom: 0; }
+.directory-pick > button, .filter-bar > button { width: auto; flex: 0 0 auto; margin-bottom: 0; }
+#award { margin-top: 2rem; }
+#award input[type="date"] { max-width: 14rem; }
+.award-options { display: grid; gap: 0.25rem; margin-bottom: 1rem; }
+.award-options label { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.award-hint { color: var(--app-warning); }
+.filter-bar { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+.filter-bar > * { margin-bottom: 0; }
+.filter-bar input[type="search"] { flex: 1 1 16rem; }
+.filter-bar select { flex: 0 0 auto; width: auto; }
+.filter-bar { margin-bottom: 1rem; }

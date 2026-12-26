@@ -4,6 +4,7 @@ from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
 from sqlalchemy import func, select
 from wtforms import (
+    BooleanField,
     DateField,
     Field,
     FieldList,
@@ -11,6 +12,7 @@ from wtforms import (
     FormField,
     IntegerField,
     PasswordField,
+    RadioField,
     SelectField,
     StringField,
     TextAreaField,
@@ -29,7 +31,8 @@ from wtforms.widgets import HiddenInput, TextInput
 
 from .extensions import db
 from .i18n import format_decimal_input, parse_decimal_input
-from .models import Procurement, Supplier
+from .models import Company, Procurement, Supplier
+from .services.directory import normalise_name
 
 
 class LocaleDecimalField(Field):
@@ -121,7 +124,9 @@ def _strip(value):
 _EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
-class SupplierForm(FlaskForm):
+class _ContactFieldsForm(FlaskForm):
+    """Name and contact details, shared by a procurement's supplier and a directory company."""
+
     name = StringField(_l("Name"), filters=[_strip], validators=[DataRequired(), Length(max=255)])
     contact_person = StringField(_l("Contact person"), filters=[_strip], validators=[Optional(), Length(max=255)])
     email = StringField(
@@ -132,6 +137,11 @@ class SupplierForm(FlaskForm):
     )
     phone = StringField(_l("Phone"), filters=[_strip], validators=[Optional(), Length(max=64)], render_kw={"type": "tel"})
     address = TextAreaField(_l("Address"), filters=[_strip], render_kw={"rows": 3})
+
+
+class SupplierForm(_ContactFieldsForm):
+    # Only shown when editing: by default only this procurement's copy changes.
+    update_company = BooleanField(_l("Also update the entry in the supplier directory"))
 
     def __init__(self, *args, procurement: Procurement, supplier: Supplier | None = None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -148,6 +158,48 @@ class SupplierForm(FlaskForm):
             query = query.where(Supplier.id != self._supplier.id)
         if db.session.scalar(query) is not None:
             raise ValidationError(_l("This procurement already has a supplier with this name."))
+
+    def validate_update_company(self, field):
+        # Renaming the directory entry must not clash with another company.
+        if not field.data or self._supplier is None:
+            return
+        other = db.session.scalar(
+            select(Company.id).where(
+                Company.name_key == normalise_name(self.name.data or ""),
+                Company.id != self._supplier.company_id,
+            )
+        )
+        if other is not None:
+            raise ValidationError(_l("Another supplier in the directory already has this name."))
+
+
+class DirectoryPickForm(FlaskForm):
+    """Step 2: add a supplier from the directory. Choices are set by the route."""
+
+    company_id = SelectField(_l("From the supplier directory"), coerce=int, validators=[DataRequired()])
+
+
+class CompanyForm(_ContactFieldsForm):
+    def __init__(self, *args, company: Company, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._company = company
+
+    def validate_name(self, field):
+        other = db.session.scalar(
+            select(Company.id).where(
+                Company.name_key == normalise_name(field.data), Company.id != self._company.id
+            )
+        )
+        if other is not None:
+            raise ValidationError(_l("Another supplier in the directory already has this name."))
+
+
+class AwardForm(FlaskForm):
+    """Step 3: the award. Choices (suppliers with a received offer) are set by the route."""
+
+    # "" means no award (yet).
+    supplier_id = RadioField(_l("Award to"), validators=[Optional()], validate_choice=True)
+    awarded_at = DateField(_l("Award date"), validators=[Optional()])
 
 
 class OfferRowForm(Form):
