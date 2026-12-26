@@ -33,7 +33,10 @@
         {% if s.email %}<a href="mailto:{{ s.email }}">{{ s.email }}</a><br>{% endif %}
         {% if s.phone %}<a href="tel:{{ s.phone | replace(' ', '') }}">{{ s.phone }}</a>{% endif %}
       </td>
-      <td>{{ offer_status(s.offer) }}</td>
+      <td>
+        {{ offer_status(s.offer) }}
+        {% if s.id == procurement.awarded_supplier_id %}<span class="badge badge-awarded">{{ _("Awarded") }}</span>{% endif %}
+      </td>
       <td class="actions">
         <a href="{{ url_for('suppliers.edit', id=procurement.id, supplier_id=s.id) }}">{{ _("Edit") }}</a>
         {% if s.offer %}
@@ -58,8 +61,21 @@
 </article>
 {% endif %}
 
+{% if pick_form.company_id.choices %}
+<article id="add-from-directory">
+  <h2>{{ _("Add from the supplier directory") }}</h2>
+  <form method="post" action="{{ url_for('suppliers.add_from_directory', id=procurement.id) }}" class="directory-pick">
+    {{ pick_form.hidden_tag() }}
+    <label><span class="visually-hidden">{{ pick_form.company_id.label.text }}</span>{{ pick_form.company_id() }}</label>
+    <button type="submit">{{ _("Add") }}</button>
+  </form>
+  <small class="muted">{{ _("The supplier's details are copied into this procurement. Later changes in the directory do not change them.") }}</small>
+</article>
+{% endif %}
+
 <article id="add-supplier">
-  <h2>{{ _("Add supplier") }}</h2>
+  <h2>{{ _("Add new supplier") }}</h2>
+  <p class="muted"><small>{{ _("If a supplier with this name is already in the directory, it is linked to that entry.") }}</small></p>
   <form method="post" action="{{ url_for('suppliers.index', id=procurement.id) }}#add-supplier" novalidate>
     {{ form.hidden_tag() }}
     {% with autofocus = (not suppliers) or (form.errors | length > 0) %}{% include "suppliers/_fields.html" %}{% endwith %}

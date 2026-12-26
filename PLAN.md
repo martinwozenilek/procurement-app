@@ -128,6 +128,7 @@ procurement-app/
 7. **Run on the server** ✅ (2026-12-18): README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
 
 8. **GLPI supplier import** (draft, open questions below): pick suppliers from GLPI on step 2
+9. **Supplier directory and awards** ✅ (2026-12-26, branch `feature/supplier-directory`): reuse suppliers across procurements, record the award, overview of who won what
 
 ## Milestone 8 (draft): import suppliers from GLPI
 
@@ -192,6 +193,80 @@ There are no live calls in tests. Client tests use `httpx.MockTransport` with JS
 3. Import flow: search and pick per procurement (proposed), or also import the whole GLPI supplier list at once?
 4. Should "Update from GLPI" overwrite local edits, or should imported fields be read-only in the app?
 5. Contact person: first linked contact, or let the user choose when there are several?
+
+## Milestone 9: supplier directory and awards
+
+Goal: a supplier entered once is stored in the DB and can be picked again for later procurements. A new page lists all suppliers with the number of procurements each has won; a supplier's page lists those procurements.
+
+### Decisions (2026-12-26)
+
+| Topic | Decision |
+|---|---|
+| Directory vs. per-procurement supplier | New table `Company` (the directory). `Supplier` stays the per-procurement entry and gets `company_id`. Its name, address and contact remain a **snapshot** of what applied in that procurement, so later edits to the directory don't change old records (the Vergabevermerk needs the old data) |
+| What "won" means | **Decided (2026-12-26):** an **explicit award**: `Procurement.awarded_supplier_id`, set on step 3. Only that counts as won. The cheapest offer is only a suggestion, because the lowest price can be excluded (unusually low offer, § 60 VgV) and an open procurement has no winner yet |
+| Award rules | Only a supplier with a *received* offer can be awarded. Changing the offer to *no offer* / *pending* or deleting the supplier clears the award (FK `ON DELETE SET NULL` plus a check in the save logic). One winner per procurement (no lots) |
+| Award warnings | Only hints, no required reason field yet: "not the lowest offer" and "flagged as unusually low" are shown in the award section. A reason field comes with the PDF export (Vergabevermerk) |
+| Editing on step 2 | Changes only this procurement's copy by default. A switch "Also update the entry in the supplier directory" copies the details to the company too |
+| Procurement status | No status field. "Awarded" is derived from `awarded_supplier_id` |
+| Overview value | Total awarded value is shown **net**, like everything else |
+| Matching an existing company | Picked explicitly on step 2. When a name is typed by hand, a company with the same name (case-insensitive, trimmed) is reused; otherwise a new one is created. No fuzzy matching |
+| Deleting | A company that is linked to any supplier can't be deleted (FK `RESTRICT`); it can be archived (`is_active = false`) so it is no longer offered on step 2. Deleting a procurement leaves the company in place |
+| GLPI (milestone 8) | `external_source` / `external_id` move to `Company`; the GLPI import then fills the directory, and step 2 picks from it. Do milestone 9 first so milestone 8 builds on it |
+
+### Data model changes
+
+```
+Company      id, name (unique, case-insensitive via a normalised column name_key),
+             address, contact_person, email, phone,
+             is_active (default true), external_source, external_id,
+             created_at, updated_at
+
+Supplier     + company_id → Company (NOT NULL after backfill, ON DELETE RESTRICT, index)
+             unique(procurement_id, company_id)
+
+Procurement  + awarded_supplier_id → Supplier (NULL, ON DELETE SET NULL)
+             + awarded_at (date, NULL)
+```
+
+`Procurement.awarded_supplier_id` must point to a supplier of the same procurement; the DB can't check that cheaply, so the route checks it and a test covers it. `Supplier.external_*` are dropped after copying.
+
+**Migration (by hand, `b7f3c2a91d40`):** create `company`; for every existing supplier, find or create a company by `lower(trim(name))` (taking the fields of the most recently updated supplier); set `company_id`; then make it NOT NULL. Two suppliers of one procurement whose names differ only in case keep separate companies. Downgrade copies the GLPI fields back and drops the columns and the table.
+
+**SQLite and batch migrations:** `migrations/env.py` turns `PRAGMA foreign_keys` off while migrating and runs `PRAGMA foreign_key_check` afterwards. Otherwise recreating `supplier` in batch mode would cascade-delete its offers.
+
+### Pages
+
+| Route | Page |
+|---|---|
+| `/companies` | **Supplier overview**: name, town, number of procurements taken part in, **number won**, total awarded net value, last award date. Sort by won (default) or name; search box; filter active / archived. Link in the header ("Lieferanten") |
+| `/companies/<id>` | **Supplier detail**: master data, then the **list of won procurements** (reference no., title, award date, awarded net and gross price, link to step 3); below it, procurements taken part in without winning (offer status, net price, "open" / "awarded to another supplier") |
+| `/companies/new` | Add a supplier to the directory directly, without a procurement |
+| `/companies/<id>/edit` | Edit master data, archive / reactivate, delete (only without suppliers) |
+| Step 2 | A "From the supplier directory" select (active companies not yet in this procurement; POST `/procurements/<id>/suppliers/from-directory`) above the manual form. Picking a company copies its data into the new `Supplier` snapshot. Option "Also update the directory" when editing a supplier |
+| Step 3 | Award section under the comparison: radio buttons on received offers, pre-selected suggestion = best offer, warning if the chosen one is flagged as unusually low or isn't the cheapest, plus award date (default today). Saved with its own POST `/procurements/<id>/offers/award` |
+| `/` list | New column "Zuschlag" (winner's name) |
+
+### Code
+
+- `app/models.py`: `Company`, the new FKs, `Procurement.awarded_supplier` relationship.
+- `app/services/directory.py`: `normalise_name()`, `find_or_create_company()`, copy helpers, and a `before_flush` hook that links any new `Supplier` without a company by name (so seed data and tests need no extra code).
+- Overview counts are one SQL query (`COUNT` of procurements whose `awarded_supplier_id` belongs to the company, `SUM` of the awarded offer's price, `MAX(awarded_at)`), not Python loops.
+- `app/routes/companies.py` (blueprint `companies`); templates `companies/index.html`, `detail.html`, `edit.html`. Protected by the global login hook automatically.
+- `app/routes/offers.py`: award POST, and clearing the award when the winner's offer stops being *received*.
+- All new texts translated (de/en), money via the `money` filter, colours only via `--app-*` tokens.
+- `flask seed`: reuse companies across sample procurements and award some.
+
+### Tests
+
+Migration backfill (duplicates differing only in case merge into one company); find-or-create; step 2 pick from directory and duplicate check per procurement; award only for received offers of the same procurement; award cleared on status change / supplier delete; overview counts and sums (ties, no awards, archived); detail lists only won procurements; company with suppliers can't be deleted; i18n test stays green.
+
+### Open questions
+
+1. ~~Definition of "won"~~: decided, explicit award on step 3.
+2. Should step 3 require a reason when the awarded offer isn't the cheapest (for the Vergabevermerk), or is a warning enough?
+3. Edits on step 2: update the directory too by default, or only the snapshot?
+4. Procurement status: is "awarded" enough, or do you want a status field (open / awarded / cancelled) now?
+5. Overview columns: is the total awarded value wanted, and net or gross?
 
 ## Later
 

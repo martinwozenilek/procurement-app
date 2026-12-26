@@ -14,6 +14,13 @@
   <form method="post" novalidate>
     {{ form.hidden_tag() }}
     {% with autofocus = true %}{% include "suppliers/_fields.html" %}{% endwith %}
+    <label>
+      {{ form.update_company(role="switch") }}
+      {{ form.update_company.label.text }}
+    </label>
+    {% if form.update_company.errors %}<small class="error">{{ form.update_company.errors | join(" ") }}</small>{% endif %}
+    <p class="muted"><small>{{ _("Without this, only the details in this procurement change.") }}
+      <a href="{{ url_for('companies.detail', company_id=supplier.company_id) }}">{{ _("Open in the supplier directory") }}</a></small></p>
     <div class="form-actions">
       <button type="submit">{{ _("Save") }}</button>
       <a href="{{ url_for('suppliers.index', id=procurement.id) }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>

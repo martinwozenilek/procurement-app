@@ -59,7 +59,10 @@ def test_list_only_shows_own_suppliers(auth_client, db, procurement):
     other = Procurement(reference_no="V-2", title="Other", cost_estimate_cents=0)
     db.session.add(other)
     _supplier(db, other, "Fremdfirma")
-    assert "Fremdfirma" not in auth_client.get(_url(procurement)).get_data(as_text=True)
+    page = auth_client.get(_url(procurement)).get_data(as_text=True)
+    # It is offered in the directory picker, but not listed as a supplier of this procurement.
+    assert "<strong>Fremdfirma</strong>" not in page
+    assert ">Fremdfirma</option>" in page
 
 
 def test_missing_procurement(auth_client):
@@ -79,7 +82,8 @@ def test_add(auth_client, db, procurement):
     (s,) = _suppliers(db, procurement)
     assert (s.name, s.email, s.contact_person) == ("Müller GmbH", "info@mueller.de", "Frau Müller")
     assert s.address == "Hauptstr. 1\n70173 Stuttgart"
-    assert s.external_source is None and s.external_id is None
+    assert s.company.name == "Müller GmbH" and s.company.email == "info@mueller.de"
+    assert s.company.external_source is None and s.company.external_id is None
     assert "Lieferant Müller GmbH hinzugefügt." in auth_client.get(_url(procurement)).get_data(as_text=True)
 
 
@@ -154,11 +158,16 @@ def test_edit_to_existing_name(auth_client, db, procurement):
     assert b.name == "B"
 
 
-def test_edit_keeps_external_fields(auth_client, db, procurement):
-    s = _supplier(db, procurement, external_source="glpi", external_id="42")
+def test_edit_keeps_company_and_external_fields(auth_client, db, procurement):
+    s = _supplier(db, procurement)
+    s.company.external_source, s.company.external_id = "glpi", "42"
+    db.session.commit()
     auth_client.post(_url(procurement, f"/{s.id}/edit"), data={"name": "Neu"})
     db.session.refresh(s)
-    assert (s.external_source, s.external_id) == ("glpi", "42")
+    db.session.refresh(s.company)
+    assert s.name == "Neu"
+    # Without the switch, only this procurement's copy changes.
+    assert (s.company.name, s.company.external_source, s.company.external_id) == ("Müller GmbH", "glpi", "42")
 
 
 def test_supplier_of_other_procurement_is_404(auth_client, db, procurement):

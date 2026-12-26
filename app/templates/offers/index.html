@@ -104,6 +104,7 @@
         <td class="supplier">
           {{ e.supplier_id() }}
           <strong>{{ row.supplier_name }}</strong>
+          {% if row.supplier_id == procurement.awarded_supplier_id %}<span class="badge badge-awarded">{{ _("Awarded") }}</span>{% endif %}
           {{ e.notes(placeholder=_("Notes"), **{"aria-label": _("Notes for %(name)s", name=row.supplier_name), "data-field": "notes"}) }}
           {{ field_errors(e.notes) }}
         </td>
@@ -148,6 +149,45 @@
     <button type="submit">{{ _("Save") }}</button>
   </div>
 </form>
+
+{# ---- Award ---- #}
+<article id="award">
+  <h2>{{ _("Award") }}</h2>
+  {% if procurement.awarded_supplier %}
+    <p>{{ _("Awarded to %(name)s on %(date)s.", name=procurement.awarded_supplier.name, date=procurement.awarded_at | date) }}</p>
+  {% else %}
+    <p class="muted">{{ _("No award yet. The lowest offer is pre-selected as a suggestion.") }}</p>
+  {% endif %}
+  {% for hint in award_hints %}<p class="award-hint">⚠ {{ hint }}</p>{% endfor %}
+  {% if award_form.supplier_id.choices | length > 1 %}
+  <form method="post" action="{{ url_for('offers.award', id=procurement.id) }}" novalidate>
+    {{ award_form.hidden_tag() }}
+    <fieldset class="award-options">
+      <legend>{{ award_form.supplier_id.label.text }}</legend>
+      {% set rows_by_id = {} %}
+      {% for row in result.rows %}{% set _ = rows_by_id.update({row.supplier_id | string: row}) %}{% endfor %}
+      {% for option in award_form.supplier_id %}
+        {% set row = rows_by_id.get(option.data) %}
+        <label>
+          {{ option() }} {{ option.label.text }}
+          {% if row %}
+            <span class="muted">{{ row.net_cents | money }} {{ _("net") }}</span>
+            {% if row.is_best %}<span class="star" title="{{ _('Best offer') }}">★</span>{% endif %}
+            {% if row.unusually_low %}<span class="badge badge-warning">⚠ {{ _("Unusually low") }}</span>{% endif %}
+          {% endif %}
+        </label>
+      {% endfor %}
+    </fieldset>
+    <label for="{{ award_form.awarded_at.id }}">{{ award_form.awarded_at.label.text }}</label>
+    {{ award_form.awarded_at() }}
+    <div class="form-actions">
+      <button type="submit">{{ _("Save award") }}</button>
+    </div>
+  </form>
+  {% else %}
+    <p class="muted">{{ _("An award needs at least one received offer.") }}</p>
+  {% endif %}
+</article>
 
 <p class="legend muted"><small>
   ★ {{ _("Best offer: the lowest net price among the offers received. Tied prices are all marked.") }}<br>

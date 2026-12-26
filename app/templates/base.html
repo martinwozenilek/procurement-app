@@ -15,6 +15,9 @@
     <nav>
       <ul>
         <li><a href="{{ url_for('procurements.index') }}" class="brand"><strong>{{ _("Procurements") }}</strong></a></li>
+        {% if current_user.is_authenticated %}
+          <li><a href="{{ url_for('companies.index') }}"{% if request.blueprint == 'companies' %} aria-current="page"{% endif %}>{{ _("Supplier directory") }}</a></li>
+        {% endif %}
       </ul>
       <ul>
         {% block nav %}{% endblock %}
@@ -70,9 +73,5 @@
 
     {% block content %}{% endblock %}
   </main>
-
-  <footer class="container">
-    <small>{{ _("Procurement App") }}</small>
-  </footer>
 </body>
 </html>
