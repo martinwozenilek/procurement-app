@@ -201,3 +201,32 @@ def test_delete_requires_post(auth_client, db, procurement):
 
 def test_delete_missing(auth_client, procurement):
     assert auth_client.post(_url(procurement, "/999/delete")).status_code == 404
+
+
+# --- save and continue ------------------------------------------------------------------
+
+
+def test_save_and_continue_button(auth_client, procurement):
+    page = auth_client.get(_url(procurement)).get_data(as_text=True)
+    assert 'form="add-supplier-form" name="action" value="continue"' in page
+    assert "Speichern und weiter" in page
+
+
+def test_save_and_continue_with_empty_form_only_moves_on(auth_client, db, procurement):
+    resp = auth_client.post(_url(procurement), data={"name": " ", "action": "continue"})
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == f"/procurements/{procurement.id}/offers"
+    assert _suppliers(db, procurement) == []
+
+
+def test_save_and_continue_adds_typed_supplier(auth_client, db, procurement):
+    resp = auth_client.post(_url(procurement), data={"name": "Neu GmbH", "action": "continue"})
+    assert resp.headers["Location"] == f"/procurements/{procurement.id}/offers"
+    assert [s.name for s in _suppliers(db, procurement)] == ["Neu GmbH"]
+
+
+def test_save_and_continue_stays_on_invalid_input(auth_client, db, procurement):
+    resp = auth_client.post(_url(procurement), data={"name": "", "email": "x@y.de", "action": "continue"})
+    assert resp.status_code == 200
+    assert "Dieses Feld wird benötigt." in resp.get_data(as_text=True)
+    assert _suppliers(db, procurement) == []

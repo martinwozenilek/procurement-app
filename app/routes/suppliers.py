@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, flash, redirect, render_template, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_babel import gettext as _
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -28,6 +28,11 @@ def index(id: int):
     """List the suppliers, with the form to add one on the same page."""
     procurement = db.get_or_404(Procurement, id)
     form = SupplierForm(procurement=procurement)
+    # "Save and continue" also adds the supplier typed into the form, then opens step 3.
+    # With an empty form there is nothing to save, so it only moves on.
+    proceed = request.form.get("action") == "continue"
+    if proceed and form.is_submitted() and not _has_input(form):
+        return redirect(url_for("offers.index", id=id))
     if form.validate_on_submit():
         supplier = Supplier(procurement=procurement)
         _fill(supplier, form)
@@ -39,7 +44,7 @@ def index(id: int):
         db.session.add(supplier)
         if _commit(form):
             flash(_("Supplier %(name)s added.", name=supplier.name), "success")
-            return redirect(url_for("suppliers.index", id=id))
+            return redirect(url_for("offers.index" if proceed else "suppliers.index", id=id))
     suppliers = db.session.scalars(
         select(Supplier)
         .where(Supplier.procurement_id == id)
@@ -51,6 +56,10 @@ def index(id: int):
     return render_template(
         "suppliers/index.html", procurement=procurement, suppliers=suppliers, form=form, pick_form=pick_form
     )
+
+
+def _has_input(form: SupplierForm) -> bool:
+    return any((getattr(form, f).data or "").strip() for f in ("name", "contact_person", "email", "phone", "address"))
 
 
 def _directory_choices(procurement: Procurement) -> list[tuple[int, str]]:

@@ -111,6 +111,8 @@ button.link.danger-link { color: var(--app-danger); }
 .badge-received { background: var(--app-success-bg); color: var(--app-success); }
 .badge-no-offer { background: var(--app-danger-bg); color: var(--app-danger); }
 .step-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+.step-nav > button { width: auto; margin-bottom: 0; }
+.step-nav > a[role="button"] { white-space: nowrap; }
 
 /* Theme toggle */
 .theme-toggle { display: inline-flex; align-items: center; padding: 0.35rem 0.5rem; }

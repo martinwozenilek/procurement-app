@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 21:54+0100\n"
+"POT-Creation-Date: 2026-12-26 21:58+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -154,7 +154,7 @@ msgstr "Adresse"
 msgid "Also update the entry in the supplier directory"
 msgstr "Auch den Eintrag im Lieferantenverzeichnis ändern"
 
-#: app/forms.py:181 app/routes/suppliers.py:83 app/routes/suppliers.py:132
+#: app/forms.py:181 app/routes/suppliers.py:92 app/routes/suppliers.py:141
 msgid "This procurement already has a supplier with this name."
 msgstr "Diese Vergabe hat bereits einen Lieferanten mit diesem Namen."
 
@@ -222,7 +222,7 @@ msgstr "Höchstens %(places)d Nachkommastellen."
 msgid "Supplier %(name)s added to the directory."
 msgstr "Lieferant %(name)s in das Verzeichnis aufgenommen."
 
-#: app/routes/companies.py:123 app/routes/suppliers.py:99
+#: app/routes/companies.py:123 app/routes/suppliers.py:108
 #, python-format
 msgid "Supplier %(name)s saved."
 msgstr "Lieferant %(name)s gespeichert."
@@ -248,7 +248,7 @@ msgstr ""
 "%(name)s ist an Vergaben beteiligt und kann nicht gelöscht werden. "
 "Archivieren Sie den Lieferanten stattdessen."
 
-#: app/routes/companies.py:151 app/routes/suppliers.py:116
+#: app/routes/companies.py:151 app/routes/suppliers.py:125
 #, python-format
 msgid "Supplier %(name)s deleted."
 msgstr "Lieferant %(name)s gelöscht."
@@ -325,16 +325,16 @@ msgstr "Hell"
 msgid "Dark"
 msgstr "Dunkel"
 
-#: app/routes/suppliers.py:41 app/routes/suppliers.py:85
+#: app/routes/suppliers.py:46 app/routes/suppliers.py:94
 #, python-format
 msgid "Supplier %(name)s added."
 msgstr "Lieferant %(name)s hinzugefügt."
 
-#: app/routes/suppliers.py:73
+#: app/routes/suppliers.py:82
 msgid "Choose a supplier from the directory."
 msgstr "Wählen Sie einen Lieferanten aus dem Lieferantenverzeichnis."
 
-#: app/routes/suppliers.py:113
+#: app/routes/suppliers.py:122
 #, python-format
 msgid "The award to %(name)s was removed."
 msgstr "Der Zuschlag an %(name)s wurde entfernt."
@@ -749,6 +749,7 @@ msgid "Format: %(prefix)s.year.ID, e.g. %(prefix)s.2026.114S"
 msgstr "Format: %(prefix)s.Jahr.ID, z. B. %(prefix)s.2026.114S"
 
 #: app/templates/procurements/form.html:36
+#: app/templates/suppliers/index.html:91
 msgid "Save and continue"
 msgstr "Speichern und weiter"
 
@@ -851,7 +852,6 @@ msgstr ""
 msgid "Add supplier"
 msgstr "Lieferant hinzufügen"
 
-#: app/templates/suppliers/index.html:90
-msgid "Continue to offers"
-msgstr "Weiter zu den Angeboten"
+#~ msgid "Continue to offers"
+#~ msgstr "Weiter zu den Angeboten"
 
