@@ -155,10 +155,7 @@
 <article id="award">
   <h2>{{ _("Award") }}</h2>
   {% if procurement.awarded_supplier %}
-    <div class="award-head">
-      <p>{{ _("Awarded to %(name)s on %(date)s.", name=procurement.awarded_supplier.name, date=procurement.awarded_at | date) }}</p>
-      <a href="{{ url_for('offers.documentation', id=procurement.id) }}" role="button" class="secondary" target="_blank" rel="noopener">{{ _("Documentation (PDF)") }}</a>
-    </div>
+    <p>{{ _("Awarded to %(name)s on %(date)s.", name=procurement.awarded_supplier.name, date=procurement.awarded_at | date) }}</p>
   {% else %}
     <p class="muted">{{ _("No award yet. The lowest offer is pre-selected as a suggestion.") }}</p>
   {% endif %}
@@ -189,6 +186,7 @@
     <small class="muted">{{ _("Required if the award does not go to the lowest offer or goes to an unusually low one. It appears in the documentation.") }}</small>
     <div class="form-actions">
       <button type="submit">{{ _("Save award") }}</button>
+      {% if procurement.awarded_supplier %}<a href="{{ url_for('offers.documentation', id=procurement.id) }}" role="button" class="secondary" target="_blank" rel="noopener">{{ _("Documentation (PDF)") }}</a>{% endif %}
     </div>
   </form>
   {% else %}

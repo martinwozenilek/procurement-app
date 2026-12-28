@@ -86,7 +86,7 @@ small.error { color: var(--app-danger); display: block; margin-top: -0.5rem; mar
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 .page-head h1 { margin: 0; }
 .empty-state { text-align: center; color: var(--pico-muted-color); }
-.form-actions { display: flex; gap: 0.75rem; align-items: center; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .form-actions > button, .form-actions > [role="button"] { width: auto; margin: 0; }
 .num-input { text-align: right; font-variant-numeric: tabular-nums; }
 @media (min-width: 768px) { .grid > .span-2 { grid-column: span 2; } .grid:has(> .span-2) { grid-template-columns: 1fr 1fr 1fr; } }
@@ -188,8 +188,5 @@ main.container.wide { max-width: min(1600px, calc(100% - 2 * var(--pico-spacing)
 .filter-bar input, .filter-bar select { margin-bottom: 0; }
 /* Procurement pages: "Reference no. – Title" on one line; the number never breaks apart. */
 .procurement-heading .reference-no { white-space: nowrap; }
-.award-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.award-head p { margin: 0; }
-.award-head [role="button"] { margin: 0; }
 #award textarea { margin-bottom: 0.25rem; }
 #award textarea + small { display: block; margin-bottom: 1rem; }

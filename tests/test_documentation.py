@@ -125,3 +125,15 @@ def test_documentation_without_letterhead(app, auth_client, procurement):
         login_user(procurement.created_by)
         html = render_documentation_html(procurement)
     assert 'class="letterhead"' not in html
+
+
+def test_pdf_button_next_to_save_award(auth_client, procurement):
+    import re
+
+    page = auth_client.get(f"/procurements/{procurement.id}/offers").get_data(as_text=True)
+    assert "documentation.pdf" not in page  # no award yet: no button
+    _award(auth_client, procurement, "Mid", reason="Better service")
+    page = auth_client.get(f"/procurements/{procurement.id}/offers").get_data(as_text=True)
+    actions = re.search(r'<div class="form-actions">(.*?)</div>', page[page.index('id="award"'):], re.S).group(1)
+    assert actions.index("Zuschlag speichern") < actions.index("documentation.pdf")
+    assert page.count("documentation.pdf") == 1
