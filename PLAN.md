@@ -191,7 +191,11 @@ Only suppliers with `is_active = 1` and not deleted are offered. Not imported: `
 
 ### Code
 
-- `default_config.py`: `GLPI_URL` (e.g. `https://glpi.example/apirest.php`), `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GLPI_VERIFY_TLS` (true or a CA bundle path), `GLPI_TIMEOUT` (5 s). The tokens only go in `instance/config.py` or the environment. If `GLPI_URL` is not set, the feature is hidden.
+- Settings: `GLPI_URL` (e.g. `https://glpi.example/apirest.php`), `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GLPI_VERIFY_TLS` (true or a CA bundle path), `GLPI_TIMEOUT` (5 s).
+  - `default_config.py` (in git) has the defaults: `GLPI_URL` and both tokens empty, `GLPI_VERIFY_TLS = True`, `GLPI_TIMEOUT = 5`.
+  - `instance/config.py` (not in git) or the environment holds the real URL and tokens. The tokens never go in `default_config.py`.
+  - `instance/config.py.dist` gets commented example lines with placeholder values (`https://glpi.example/apirest.php`, `"<app-token>"`, `"<user-token>"`).
+  - If `GLPI_URL` is not set, the feature is hidden.
 - `app/services/glpi.py`: `GlpiClient` (httpx; a context manager that opens and closes the session), `search_suppliers(text) -> list[GlpiSupplier]`, `get_supplier(id) -> GlpiSupplier`, and a pure `to_supplier_fields(GlpiSupplier) -> dict` mapping. Errors become a `GlpiError` with a message the user can read (unreachable, timeout, 401 bad token, 403 missing right).
 - Step 2 (`suppliers/index.html`): a "Search in GLPI" box next to the manual form. A GET with `?glpi_q=` shows the matches (name, town, email, "already in list") with checkboxes; a POST "Take over" imports the selected ones. The browser never talks to GLPI; the tokens stay on the server.
 - Import rules: skip a supplier whose `external_id` is already in this procurement; skip one whose name exists (case-insensitive) and say so. Imported suppliers stay editable.
