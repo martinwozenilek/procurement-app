@@ -95,12 +95,12 @@ def _reference_re(prefix: str) -> re.Pattern:
 
 
 def normalise_reference_no(value: str) -> str:
-    """Trim and upper-case, so "itv.2026.114s" and "ITV.2026.114S" are the same number."""
+    """Trim and upper-case, so "vg.2026.114s" and "VG.2026.114S" are the same number."""
     return (value or "").strip().upper()
 
 
 def reference_no_template(prefix: str, year: int) -> str:
-    """What the new procurement form is pre-filled with, e.g. "ITV.2026."."""
+    """What the new procurement form is pre-filled with, e.g. "VG.2026."."""
     return f"{prefix}.{year}."
 
 

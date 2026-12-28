@@ -11,7 +11,7 @@ def test_seed_creates_samples(app, db):
     assert result.exit_code == 0, result.output
     assert db.session.query(Procurement).count() == len(SAMPLES)
     assert db.session.query(Supplier).count() == sum(len(s[5]) for s in SAMPLES)
-    p = db.session.scalar(select(Procurement).where(Procurement.reference_no == "ITV.2026.101"))
+    p = db.session.scalar(select(Procurement).where(Procurement.reference_no == "VG.2026.101"))
     assert p.cost_estimate_cents == 4_800_000
     assert {s.offer.status if s.offer else None for s in p.suppliers} == {"received", "no_offer", None}
     assert all(s.email.endswith(".example") for s in p.suppliers)
@@ -21,7 +21,7 @@ def test_seed_twice_skips_existing(app, db):
     runner = app.test_cli_runner()
     runner.invoke(args=["seed"])
     result = runner.invoke(args=["seed"])
-    assert "Skipped ITV.2026.101" in result.output
+    assert "Skipped VG.2026.101" in result.output
     assert "Created" not in result.output
     assert db.session.query(Procurement).count() == len(SAMPLES)
 
@@ -43,7 +43,7 @@ def test_seeded_pages_render(app, db, auth_client):
         for step in ("edit", "suppliers", "offers"):
             assert auth_client.get(f"/procurements/{p.id}/{step}").status_code == 200
     page = auth_client.get("/procurements/1/offers").get_data(as_text=True)
-    assert "Ungewöhnlich niedrig" in page  # ITV.2026.101 has a flagged offer
+    assert "Ungewöhnlich niedrig" in page  # VG.2026.101 has a flagged offer
     assert db.session.query(Offer).filter_by(status="received").count() == 11
 
 

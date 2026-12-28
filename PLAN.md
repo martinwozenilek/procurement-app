@@ -12,7 +12,7 @@ Runs on a single internal server for now.
 | Packaging | `uv` + `pyproject.toml` |
 | Languages | German + English. Switch in the header and remember the choice per user. Uses Flask-Babel. On the login page the choice is kept in the session; after login the user's saved language wins |
 | Dark mode | Follows the OS by default. A header button switches System / Light / Dark, remembered per user (`User.theme`) |
-| Reference no. | Always `ITV.<year>.<ID>`, e.g. `ITV.2026.114S` (decided 2026-12-26). The year has four digits; the ID is letters and digits, with hyphens allowed inside. Stored upper-case. The new form is pre-filled with `ITV.<current year>.`, so only the ID has to be typed, and the year can still be changed. The prefix is `REFERENCE_PREFIX` in `config.py` |
+| Reference no. | Always `VG.<year>.<ID>`, e.g. `VG.2026.114S` (decided 2026-12-26). The year has four digits; the ID is letters and digits, with hyphens allowed inside. Stored upper-case. The new form is pre-filled with `VG.<current year>.`, so only the ID has to be typed, and the year can still be changed. The prefix is `REFERENCE_PREFIX` in `config.py` |
 | Number format | Depends on language (`1.234,56 €` / `€1,234.56`) |
 | Money | Stored as integer cents. All prices are entered **net**; gross is calculated with the procurement's VAT rate (default 19 %) |
 | Suppliers | A shared supplier directory (`Company`); each procurement keeps a snapshot per supplier (`Supplier`). Picked from the directory or typed in; a GLPI import is planned (milestone 8) |
@@ -39,7 +39,7 @@ Runs on a single internal server for now.
 User         id, username (unique), password_hash, display_name, language ('de'|'en'),
              theme ('auto'|'light'|'dark', default 'auto')
 
-Procurement  id, reference_no (Vergabenummer ITV.<year>.<ID>, unique), title, description,
+Procurement  id, reference_no (Vergabenummer VG.<year>.<ID>, unique), title, description,
              cost_estimate_cents (net), vat_rate (default 19.00),
              created_by → User, created_at, updated_at,
              awarded_supplier_id → Supplier (NULL, ON DELETE SET NULL), awarded_at (date),
@@ -147,7 +147,7 @@ procurement-app/
 
 8. **GLPI supplier import** (draft, open questions below): import suppliers from GLPI into the supplier directory
 9. **Supplier directory and awards** ✅ (2026-12-26, PR #1): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
-10. **UI improvements** ✅ (2026-12-26, PR #2): reference no. `ITV.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
+10. **UI improvements** ✅ (2026-12-26, PR #2): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26, PR #3): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
 
 ## Milestone 8 (draft): import suppliers from GLPI

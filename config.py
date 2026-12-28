@@ -21,9 +21,9 @@ class Config:
 
     # Procurement defaults
     DEFAULT_VAT_RATE = "19.00"
-    # Reference numbers look like <prefix>.<year>.<id>, e.g. ITV.2026.114S. The new
+    # Reference numbers look like <prefix>.<year>.<id>, e.g. VG.2026.114S. The new
     # procurement form is pre-filled with "<prefix>.<current year>.".
-    REFERENCE_PREFIX = "ITV"
+    REFERENCE_PREFIX = "VG"
     # § 12 (2) UVgO: in principle at least three suppliers are asked for an offer.
     # Steps 2 and 3 show a hint below this number (only a hint, nothing is blocked).
     MIN_SUPPLIERS = 3

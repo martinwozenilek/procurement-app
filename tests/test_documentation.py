@@ -9,7 +9,7 @@ from app.models import Offer, Procurement, Supplier
 
 @pytest.fixture
 def procurement(db, user):
-    p = Procurement(reference_no="ITV.2026.7", title="Laptops", description="50 Stück",
+    p = Procurement(reference_no="VG.2026.7", title="Laptops", description="50 Stück",
                     cost_estimate_cents=100_000, created_by_id=user.id)
     p.suppliers = [
         Supplier(name="Cheap", email="c@c.de", offer=Offer(status="received", price_cents=50_000)),  # unusually low
@@ -81,8 +81,8 @@ def test_pdf_download(auth_client, procurement):
     assert resp.status_code == 200
     assert resp.headers["Content-Type"] == "application/pdf"
     assert resp.data.startswith(b"%PDF")
-    assert 'filename="ITV.2026.7.pdf"' in resp.headers["Content-Disposition"]
-    assert "Vergabedokumentation%20ITV.2026.7.pdf" in resp.headers["Content-Disposition"]
+    assert 'filename="VG.2026.7.pdf"' in resp.headers["Content-Disposition"]
+    assert "Vergabedokumentation%20VG.2026.7.pdf" in resp.headers["Content-Disposition"]
 
 
 def test_pdf_requires_login(client, procurement):
@@ -101,7 +101,7 @@ def test_documentation_content(app, auth_client, procurement):
         html = render_documentation_html(procurement)
     assert "Landkreis Muster – Schul-IT" in html
     assert "Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO)" in html
-    assert "Vergabedokumentation" in html and "ITV.2026.7 – Laptops" in html
+    assert "Vergabedokumentation" in html and "VG.2026.7 – Laptops" in html
     # every supplier that was asked, including the one that never answered
     for name in ("Cheap", "Mid", "Later", "Silent"):
         assert name in html

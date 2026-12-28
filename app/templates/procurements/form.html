@@ -3,7 +3,7 @@
 {% from "_form.html" import field %}
 {% from "_stepper.html" import stepper %}
 {% block title %}{{ procurement.reference_no if procurement else _("New procurement") }}<script>
-  // Put the cursor after the pre-filled "ITV.<year>." so only the ID has to be typed.
+  // Put the cursor after the pre-filled "VG.<year>." so only the ID has to be typed.
   for (const el of document.querySelectorAll("[data-cursor-end]")) {
     el.addEventListener("focus", () => { const n = el.value.length; el.setSelectionRange(n, n); }, { once: true });
     if (document.activeElement === el) { const n = el.value.length; el.setSelectionRange(n, n); }
@@ -48,7 +48,7 @@
 </details>
 {% endif %}
 <script>
-  // Put the cursor after the pre-filled "ITV.<year>." so only the ID has to be typed.
+  // Put the cursor after the pre-filled "VG.<year>." so only the ID has to be typed.
   for (const el of document.querySelectorAll("[data-cursor-end]")) {
     el.addEventListener("focus", () => { const n = el.value.length; el.setSelectionRange(n, n); }, { once: true });
     if (document.activeElement === el) { const n = el.value.length; el.setSelectionRange(n, n); }

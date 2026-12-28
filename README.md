@@ -3,7 +3,7 @@
 A small Flask web app for managing procurements (Vergaben) in the German public sector.
 Each procurement goes through three steps:
 
-1. **General**: reference no. (`ITV.<year>.<ID>`), title, description, net cost estimate, VAT rate
+1. **General**: reference no. (`VG.<year>.<ID>`), title, description, net cost estimate, VAT rate
 2. **Suppliers**: who is asked for an offer, picked from the supplier directory or typed in
    (with a hint when fewer than three are asked, § 12 Abs. 2 UVgO)
 3. **Offers**: enter the offers and compare them (ranking, gross prices, Δ to the estimate,
@@ -74,7 +74,7 @@ after `config.py`:
 | `SECRET_KEY` | dev value | **Must be set for production.** Signs sessions and CSRF tokens. gunicorn refuses to start with the default |
 | `SQLALCHEMY_DATABASE_URI` | `sqlite:///procurement.db` | Relative SQLite paths are inside `instance/`. Can also come from `DATABASE_URL` |
 | `DEFAULT_VAT_RATE` | `19.00` | VAT rate for new procurements |
-| `REFERENCE_PREFIX` | `ITV` | Reference numbers must look like `ITV.<year>.<ID>`; new procurements are pre-filled with `ITV.<current year>.` |
+| `REFERENCE_PREFIX` | `VG` | Reference numbers must look like `VG.<year>.<ID>`; new procurements are pre-filled with `VG.<current year>.` |
 | `MIN_SUPPLIERS` | `3` | Steps 2 and 3 show a hint when fewer suppliers were asked (§ 12 Abs. 2 UVgO). Only a hint |
 | `ORGANISATION_NAME` | empty | Letterhead of the documentation PDF, e.g. `"Landkreis Muster – Schul-IT"`. Empty: no letterhead line |
 | `UNUSUALLY_LOW_VS_NEXT_PCT` | `20` | Flag an offer that is at least this many % below the next higher offer |
