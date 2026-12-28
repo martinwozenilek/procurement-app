@@ -1,4 +1,4 @@
-import re
+from datetime import date
 from decimal import Decimal
 
 from flask import current_app
@@ -34,6 +34,7 @@ from wtforms.widgets import HiddenInput, TextInput
 
 from .extensions import db
 from .i18n import format_decimal_input, parse_decimal_input
+from .services import reference
 from .models import Company, Procurement, Supplier
 from .services.directory import normalise_name
 
@@ -89,9 +90,11 @@ class LoginForm(FlaskForm):
 MAX_MONEY_CENTS = 999_999_999_999  # 9.999.999.999,99 €
 
 
-def _reference_re(prefix: str) -> re.Pattern:
-    # <prefix>.<four-digit year>.<ID: letters and digits, hyphens inside>
-    return re.compile(rf"^{re.escape(prefix)}\.\d{{4}}\.[A-Z0-9]+(?:-[A-Z0-9]+)*$")
+def reference_format_hint() -> tuple[str, str]:
+    """(format, example) for the configured REFERENCE_PREFIX, e.g. ("VG.Jahr.ID", "VG.2026.114S")."""
+    template = current_app.config["REFERENCE_PREFIX"]
+    fmt = reference.describe_format(template, {"year": str(_l("year"))}, str(_l("ID")))
+    return fmt, reference.render_prefix(template, date.today().year) + "114S"
 
 
 def normalise_reference_no(value: str) -> str:
@@ -99,9 +102,9 @@ def normalise_reference_no(value: str) -> str:
     return (value or "").strip().upper()
 
 
-def reference_no_template(prefix: str, year: int) -> str:
+def reference_no_template(template: str, year: int) -> str:
     """What the new procurement form is pre-filled with, e.g. "VG.2026."."""
-    return f"{prefix}.{year}."
+    return reference.render_prefix(template, year)
 
 
 class ProcurementForm(FlaskForm):
@@ -127,9 +130,9 @@ class ProcurementForm(FlaskForm):
 
     def validate_reference_no(self, field):
         field.data = normalise_reference_no(field.data)
-        prefix = current_app.config["REFERENCE_PREFIX"].upper()
-        if not _reference_re(prefix).match(field.data):
-            raise ValidationError(_l("Use the format %(prefix)s.year.ID, e.g. %(prefix)s.2026.114S.", prefix=prefix))
+        if not reference.reference_re(current_app.config["REFERENCE_PREFIX"]).match(field.data):
+            fmt, example = reference_format_hint()
+            raise ValidationError(_l("Use the format %(format)s, e.g. %(example)s.", format=fmt, example=example))
         query = select(Procurement.id).where(Procurement.reference_no == field.data)
         if self._procurement is not None:
             query = query.where(Procurement.id != self._procurement.id)

@@ -390,3 +390,26 @@ def test_heading_is_reference_no_then_title(auth_client, db):
     for url in (f"/procurements/{p.id}/edit", f"/procurements/{p.id}/suppliers", f"/procurements/{p.id}/offers"):
         page = auth_client.get(url).get_data(as_text=True)
         assert '<span class="reference-no">VG.2026.5</span> – Beamer</h1>' in page
+
+
+def test_reference_prefix_template(app, auth_client, db):
+    from datetime import date
+
+    app.config["REFERENCE_PREFIX"] = "itv-{year}/"
+    page = auth_client.get("/procurements/new").get_data(as_text=True)
+    assert f'value="ITV-{date.today().year}/"' in page
+    assert "Format: ITV-Jahr/ID" in page
+    page = auth_client.post("/procurements/new", data=_form(reference_no="ITV.2026.1")).get_data(as_text=True)
+    assert "Format ITV-Jahr/ID" in page
+    assert auth_client.post("/procurements/new", data=_form(reference_no="ITV-2026/1")).status_code == 302
+
+
+def test_broken_reference_prefix_fails_at_startup():
+    from app import create_app
+    from config import TestConfig
+
+    class Broken(TestConfig):
+        REFERENCE_PREFIX = "VG.{month}."
+
+    with pytest.raises(ValueError, match="month"):
+        create_app(Broken)

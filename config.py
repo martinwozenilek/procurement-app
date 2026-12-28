@@ -21,9 +21,11 @@ class Config:
 
     # Procurement defaults
     DEFAULT_VAT_RATE = "19.00"
-    # Reference numbers look like <prefix>.<year>.<id>, e.g. VG.2026.114S. The new
-    # procurement form is pre-filled with "<prefix>.<current year>.".
-    REFERENCE_PREFIX = "VG"
+    # Reference numbers are <prefix><ID>, e.g. VG.2026.114S. The prefix is a template;
+    # {year} stands for a four-digit year (e.g. "VG.{year}.", "ITV-{year}/"). A plain
+    # value like "VG" means "VG.{year}.". The new procurement form is pre-filled with the
+    # prefix for the current year. See app/services/reference.py.
+    REFERENCE_PREFIX = "VG.{year}."
     # § 12 (2) UVgO: in principle at least three suppliers are asked for an offer.
     # Steps 2 and 3 show a hint below this number (only a hint, nothing is blocked).
     MIN_SUPPLIERS = 3

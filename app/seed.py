@@ -3,12 +3,12 @@
 from datetime import date
 from decimal import Decimal
 
-# Reference numbers and texts contain "{prefix}", replaced with REFERENCE_PREFIX when seeding.
+# Reference numbers and texts contain "{prefix}", replaced with the REFERENCE_PREFIX for 2026 when seeding.
 # (reference_no, title, description, estimate €, VAT %, [(supplier, status, price €, received_at, notes)])
 # status: "received", "no_offer" or None (pending)
 SAMPLES = [
     (
-        "{prefix}.2026.101",
+        "{prefix}101",
         "Büromöbel für das Bürgerbüro",
         "Schreibtische, Bürostühle und Rollcontainer für 12 Arbeitsplätze.",
         "48000", "19",
@@ -21,7 +21,7 @@ SAMPLES = [
         ],
     ),
     (
-        "{prefix}.2026.102",
+        "{prefix}102",
         "Wartung der Netzwerkkomponenten 2027",
         "Jahreswartungsvertrag für Switches, Router und WLAN-Access-Points.",
         "25000", "19",
@@ -33,7 +33,7 @@ SAMPLES = [
         ],
     ),
     (
-        "{prefix}.2026.103",
+        "{prefix}103",
         "Schulbücher Grundschule am Park",
         "Klassensätze für das Schuljahr 2027/28.",
         "12000", "7",
@@ -44,7 +44,7 @@ SAMPLES = [
         ],
     ),
     (
-        "{prefix}.2026.104",
+        "{prefix}104",
         "Unterhaltsreinigung Sporthalle",
         "Ohne Kostenschätzung: Δ-Prozentwerte werden nicht berechnet.",
         "0", "19",
@@ -54,9 +54,9 @@ SAMPLES = [
         ],
     ),
     (
-        "{prefix}.2026.105",
+        "{prefix}105",
         "Netzwerkschränke Verwaltungsgebäude",
-        "Drei 42-HE-Schränke inkl. Patchfelder. Lieferanten aus {prefix}.2026.102 wiederverwendet.",
+        "Drei 42-HE-Schränke inkl. Patchfelder. Lieferanten aus {prefix}102 wiederverwendet.",
         "9000", "19",
         [
             ("Netzwerk Service Mitte GmbH", "received", "8450", date(2026, 12, 10), ""),
@@ -68,17 +68,17 @@ SAMPLES = [
 
 # Needed where the award does not go to the lowest offer.
 AWARD_REASONS = {
-    "{prefix}.2026.101": "Das niedrigste Angebot (Möbelhaus Sommer & Söhne) wurde nach Aufklärung ausgeschlossen: "
+    "{prefix}101": "Das niedrigste Angebot (Möbelhaus Sommer & Söhne) wurde nach Aufklärung ausgeschlossen: "
                     "Der Preis war nicht auskömmlich kalkuliert (§ 60 VgV).",
 }
 
-# reference_no -> (awarded supplier, award date). {prefix}.2026.101 deliberately skips the
+# reference_no -> (awarded supplier, award date). {prefix}101 deliberately skips the
 # lowest (unusually low) offer, to show the warning on step 3.
 AWARDS = {
-    "{prefix}.2026.101": ("Holzwerk Brandt GmbH", date(2026, 12, 12)),
-    "{prefix}.2026.102": ("DataLine Systems GmbH", date(2026, 12, 8)),
-    "{prefix}.2026.104": ("Glanzwerk Gebäudeservice", date(2026, 12, 14)),
-    "{prefix}.2026.105": ("Netzwerk Service Mitte GmbH", date(2026, 12, 18)),
+    "{prefix}101": ("Holzwerk Brandt GmbH", date(2026, 12, 12)),
+    "{prefix}102": ("DataLine Systems GmbH", date(2026, 12, 8)),
+    "{prefix}104": ("Glanzwerk Gebäudeservice", date(2026, 12, 14)),
+    "{prefix}105": ("Netzwerk Service Mitte GmbH", date(2026, 12, 18)),
 }
 
 
@@ -93,7 +93,7 @@ def _cents(euros: str) -> int:
 def seed(session, prefix: str, created_by_id: int | None = None) -> tuple[list[str], list[str]]:
     """Add the sample procurements that don't exist yet. Returns (created, skipped) reference numbers.
 
-    `prefix` is the configured REFERENCE_PREFIX; it replaces "{prefix}" in the sample data.
+    `prefix` is the configured REFERENCE_PREFIX template; rendered for 2026, it replaces "{prefix}".
 
     Suppliers with the same name share one directory company (linked by the before_flush hook).
     """
@@ -102,7 +102,9 @@ def seed(session, prefix: str, created_by_id: int | None = None) -> tuple[list[s
     from .models import Offer, Procurement, Supplier
 
     created, skipped = [], []
-    prefix = prefix.upper()
+    from .services.reference import render_prefix
+
+    prefix = render_prefix(prefix, 2026)
     awards = {k.format(prefix=prefix): v for k, v in AWARDS.items()}
     reasons = {k.format(prefix=prefix): v for k, v in AWARD_REASONS.items()}
     for ref, title, description, estimate, vat, suppliers in SAMPLES:

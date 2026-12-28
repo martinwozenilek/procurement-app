@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
 from ..extensions import db
-from ..forms import ProcurementForm, reference_no_template
+from ..forms import ProcurementForm, reference_format_hint, reference_no_template
 from ..models import Offer, Procurement, Supplier
 
 bp = Blueprint("procurements", __name__)
@@ -79,6 +79,12 @@ def index():
     )
 
 
+def _render_form(form, procurement):
+    ref_format, ref_example = reference_format_hint()
+    return render_template("procurements/form.html", form=form, procurement=procurement,
+                           ref_format=ref_format, ref_example=ref_example)
+
+
 @bp.route("/procurements/new", methods=["GET", "POST"])
 def new():
     form = ProcurementForm()
@@ -94,7 +100,7 @@ def new():
         if _commit(form):
             flash(_("Procurement %(ref)s created.", ref=procurement.reference_no), "success")
             return redirect(url_for("suppliers.index", id=procurement.id))
-    return render_template("procurements/form.html", form=form, procurement=None)
+    return _render_form(form, None)
 
 
 @bp.route("/procurements/<int:id>/edit", methods=["GET", "POST"])
@@ -112,7 +118,7 @@ def edit(id: int):
         if _commit(form):
             flash(_("Changes saved."), "success")
             return redirect(url_for("procurements.edit", id=procurement.id))
-    return render_template("procurements/form.html", form=form, procurement=procurement)
+    return _render_form(form, procurement)
 
 
 @bp.post("/procurements/<int:id>/delete")

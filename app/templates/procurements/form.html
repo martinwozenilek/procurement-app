@@ -20,8 +20,8 @@
   <div class="grid">
     <div>
       {{ field(form.reference_no, autofocus=not procurement, autocomplete="off", spellcheck="false",
-               placeholder=config.REFERENCE_PREFIX ~ ".2026.114S", **{"data-cursor-end": ""}) }}
-      {% if not form.reference_no.errors %}<small class="muted">{{ _("Format: %(prefix)s.year.ID, e.g. %(prefix)s.2026.114S", prefix=config.REFERENCE_PREFIX) }}</small>{% endif %}
+               placeholder=ref_example, **{"data-cursor-end": ""}) }}
+      {% if not form.reference_no.errors %}<small class="muted">{{ _("Format: %(format)s, e.g. %(example)s", format=ref_format, example=ref_example) }}</small>{% endif %}
     </div>
     <div class="span-2">{{ field(form.title) }}</div>
   </div>

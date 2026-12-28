@@ -50,13 +50,14 @@ def test_seeded_pages_render(app, db, auth_client):
 def test_seed_shares_companies_and_awards(app, db):
     from app.models import Company
     from app.seed import AWARDS
+    from app.services.reference import render_prefix
 
     app.test_cli_runner().invoke(args=["seed"])
     names = {s[0] for sample in SAMPLES for s in sample[5]}
     assert db.session.query(Company).count() == len(names)  # reused across procurements
     awarded = {p.reference_no: p.awarded_supplier.name for p in db.session.scalars(select(Procurement))
                if p.awarded_supplier}
-    assert awarded == {ref.format(prefix=app.config["REFERENCE_PREFIX"]): name for ref, (name, _) in AWARDS.items()}
+    assert awarded == {ref.format(prefix=render_prefix(app.config["REFERENCE_PREFIX"], 2026)): name for ref, (name, _) in AWARDS.items()}
 
 
 def test_seed_uses_configured_prefix(app, db):

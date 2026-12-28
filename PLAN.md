@@ -12,7 +12,7 @@ Runs on a single internal server for now.
 | Packaging | `uv` + `pyproject.toml` |
 | Languages | German + English. Switch in the header and remember the choice per user. Uses Flask-Babel. On the login page the choice is kept in the session; after login the user's saved language wins |
 | Dark mode | Follows the OS by default. A header button switches System / Light / Dark, remembered per user (`User.theme`) |
-| Reference no. | Always `VG.<year>.<ID>`, e.g. `VG.2026.114S` (decided 2026-12-26). The year has four digits; the ID is letters and digits, with hyphens allowed inside. Stored upper-case. The new form is pre-filled with `VG.<current year>.`, so only the ID has to be typed, and the year can still be changed. The prefix is `REFERENCE_PREFIX` in `config.py` |
+| Reference no. | `<prefix><ID>`, e.g. `VG.2026.114S`. The prefix is the template `REFERENCE_PREFIX` (default `VG.{year}.`; `{year}` = four-digit year; a plain value like `ITV` means `ITV.{year}.`) (decided 2026-12-26, template 2026-12-28). The ID is letters and digits, with hyphens allowed inside. Stored upper-case. The new form is pre-filled with the prefix for the current year, so only the ID has to be typed, and the year can still be changed |
 | Number format | Depends on language (`1.234,56 €` / `€1,234.56`) |
 | Money | Stored as integer cents. All prices are entered **net**; gross is calculated with the procurement's VAT rate (default 19 %) |
 | Suppliers | A shared supplier directory (`Company`); each procurement keeps a snapshot per supplier (`Supplier`). Picked from the directory or typed in; a GLPI import is planned (milestone 8) |

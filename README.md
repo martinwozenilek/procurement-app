@@ -74,7 +74,7 @@ after `config.py`:
 | `SECRET_KEY` | dev value | **Must be set for production.** Signs sessions and CSRF tokens. gunicorn refuses to start with the default |
 | `SQLALCHEMY_DATABASE_URI` | `sqlite:///procurement.db` | Relative SQLite paths are inside `instance/`. Can also come from `DATABASE_URL` |
 | `DEFAULT_VAT_RATE` | `19.00` | VAT rate for new procurements |
-| `REFERENCE_PREFIX` | `VG` | Reference numbers must look like `VG.<year>.<ID>`; new procurements are pre-filled with `VG.<current year>.` |
+| `REFERENCE_PREFIX` | `VG.{year}.` | Part of the reference number before the ID. `{year}` stands for a four-digit year, e.g. `ITV-{year}/` gives `ITV-2026/114S`. A plain value like `VG` means `VG.{year}.`. New procurements are pre-filled with the prefix for the current year. The ID is letters and digits, with hyphens inside |
 | `MIN_SUPPLIERS` | `3` | Steps 2 and 3 show a hint when fewer suppliers were asked (§ 12 Abs. 2 UVgO). Only a hint |
 | `ORGANISATION_NAME` | empty | Letterhead of the documentation PDF, e.g. `"Landkreis Muster – Schul-IT"`. Empty: no letterhead line |
 | `UNUSUALLY_LOW_VS_NEXT_PCT` | `20` | Flag an offer that is at least this many % below the next higher offer |

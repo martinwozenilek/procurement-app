@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 22:48+0100\n"
+"POT-Creation-Date: 2026-12-28 11:13+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -76,146 +76,154 @@ msgstr ""
 "Bitte gehen Sie zurück, laden Sie die Seite neu und versuchen Sie es "
 "erneut. Ihre Eingaben wurden nicht gespeichert."
 
-#: app/forms.py:85
+#: app/forms.py:86
 msgid "Username"
 msgstr "Benutzername"
 
-#: app/forms.py:86
+#: app/forms.py:87
 msgid "Password"
 msgstr "Passwort"
 
-#: app/forms.py:108 app/templates/companies/detail.html:32
+#: app/forms.py:96
+msgid "year"
+msgstr "Jahr"
+
+#: app/forms.py:96
+msgid "ID"
+msgstr "ID"
+
+#: app/forms.py:111 app/templates/companies/detail.html:32
 #: app/templates/companies/detail.html:69
 #: app/templates/pdf/documentation.html:52
 #: app/templates/procurements/index.html:32
 msgid "Reference no."
 msgstr "Vergabenummer"
 
-#: app/forms.py:109 app/templates/companies/detail.html:33
+#: app/forms.py:112 app/templates/companies/detail.html:33
 #: app/templates/companies/detail.html:70
 #: app/templates/pdf/documentation.html:53
 #: app/templates/procurements/index.html:33
 msgid "Title"
 msgstr "Titel"
 
-#: app/forms.py:110 app/templates/pdf/documentation.html:56
+#: app/forms.py:113 app/templates/pdf/documentation.html:56
 msgid "Description"
 msgstr "Beschreibung"
 
-#: app/forms.py:112
+#: app/forms.py:115
 msgid "Cost estimate (net, €)"
 msgstr "Kostenschätzung (netto, €)"
 
-#: app/forms.py:115 app/forms.py:254
+#: app/forms.py:118 app/forms.py:257
 msgid "Must not be negative."
 msgstr "Darf nicht negativ sein."
 
-#: app/forms.py:119
+#: app/forms.py:122
 msgid "VAT rate (%)"
 msgstr "MwSt.-Satz (%)"
 
-#: app/forms.py:121
+#: app/forms.py:124
 msgid "Must be between 0 and 100."
 msgstr "Muss zwischen 0 und 100 liegen."
 
-#: app/forms.py:132
+#: app/forms.py:135
 #, python-format
-msgid "Use the format %(prefix)s.year.ID, e.g. %(prefix)s.2026.114S."
-msgstr "Verwenden Sie das Format %(prefix)s.Jahr.ID, z. B. %(prefix)s.2026.114S."
+msgid "Use the format %(format)s, e.g. %(example)s."
+msgstr "Verwenden Sie das Format %(format)s, z. B. %(example)s."
 
-#: app/forms.py:137 app/routes/procurements.py:143
+#: app/forms.py:140 app/routes/procurements.py:149
 msgid "This reference number is already in use."
 msgstr "Diese Vergabenummer ist bereits vergeben."
 
-#: app/forms.py:151 app/templates/companies/index.html:18
+#: app/forms.py:154 app/templates/companies/index.html:18
 #: app/templates/companies/index.html:28
 #: app/templates/pdf/documentation.html:64
 #: app/templates/suppliers/index.html:19
 msgid "Name"
 msgstr "Name"
 
-#: app/forms.py:152
+#: app/forms.py:155
 msgid "Contact person"
 msgstr "Ansprechpartner"
 
-#: app/forms.py:154
+#: app/forms.py:157
 msgid "Email"
 msgstr "E-Mail"
 
-#: app/forms.py:156
+#: app/forms.py:159
 msgid "Not a valid email address."
 msgstr "Keine gültige E-Mail-Adresse."
 
-#: app/forms.py:159
+#: app/forms.py:162
 msgid "Phone"
 msgstr "Telefon"
 
-#: app/forms.py:160 app/templates/pdf/documentation.html:64
+#: app/forms.py:163 app/templates/pdf/documentation.html:64
 msgid "Address"
 msgstr "Adresse"
 
-#: app/forms.py:165
+#: app/forms.py:168
 msgid "Also update the entry in the supplier directory"
 msgstr "Auch den Eintrag im Lieferantenverzeichnis ändern"
 
-#: app/forms.py:181 app/routes/suppliers.py:92 app/routes/suppliers.py:142
+#: app/forms.py:184 app/routes/suppliers.py:92 app/routes/suppliers.py:142
 msgid "This procurement already has a supplier with this name."
 msgstr "Diese Vergabe hat bereits einen Lieferanten mit diesem Namen."
 
-#: app/forms.py:194 app/forms.py:216 app/routes/companies.py:169
+#: app/forms.py:197 app/forms.py:219 app/routes/companies.py:169
 msgid "Another supplier in the directory already has this name."
 msgstr ""
 "Im Lieferantenverzeichnis gibt es bereits einen Lieferanten mit diesem "
 "Namen."
 
-#: app/forms.py:200
+#: app/forms.py:203
 msgid "From the supplier directory"
 msgstr "Aus dem Lieferantenverzeichnis"
 
-#: app/forms.py:223 app/templates/pdf/documentation.html:129
+#: app/forms.py:226 app/templates/pdf/documentation.html:129
 msgid "Award to"
 msgstr "Zuschlag an"
 
-#: app/forms.py:224 app/templates/companies/detail.html:34
+#: app/forms.py:227 app/templates/companies/detail.html:34
 #: app/templates/pdf/documentation.html:130
 msgid "Award date"
 msgstr "Zuschlagsdatum"
 
-#: app/forms.py:227 app/templates/pdf/documentation.html:142
+#: app/forms.py:230 app/templates/pdf/documentation.html:142
 msgid "Reason for the award"
 msgstr "Begründung des Zuschlags"
 
-#: app/forms.py:236 app/templates/offers/index.html:88
+#: app/forms.py:239 app/templates/offers/index.html:88
 #: app/templates/pdf/documentation.html:93
 msgid "Status"
 msgstr "Status"
 
-#: app/forms.py:238 app/templates/_offer_status.html:4
+#: app/forms.py:241 app/templates/_offer_status.html:4
 msgid "Pending"
 msgstr "Ausstehend"
 
-#: app/forms.py:239 app/templates/_offer_status.html:6
+#: app/forms.py:242 app/templates/_offer_status.html:6
 msgid "Received"
 msgstr "Eingegangen"
 
-#: app/forms.py:240 app/templates/_offer_status.html:8
+#: app/forms.py:243 app/templates/_offer_status.html:8
 msgid "No offer"
 msgstr "Kein Angebot"
 
-#: app/forms.py:244
+#: app/forms.py:247
 msgid "Net price"
 msgstr "Nettopreis"
 
-#: app/forms.py:245 app/templates/offers/index.html:114
+#: app/forms.py:248 app/templates/offers/index.html:114
 #: app/templates/pdf/documentation.html:94
 msgid "Received on"
 msgstr "Eingegangen am"
 
-#: app/forms.py:246 app/templates/offers/index.html:109
+#: app/forms.py:249 app/templates/offers/index.html:109
 msgid "Notes"
 msgstr "Notizen"
 
-#: app/forms.py:252
+#: app/forms.py:255
 msgid "Enter the net price."
 msgstr "Bitte den Nettopreis eingeben."
 
@@ -327,16 +335,16 @@ msgstr "Die Dokumentation kann erst nach dem Zuschlag exportiert werden."
 msgid "Procurement documentation"
 msgstr "Vergabedokumentation"
 
-#: app/routes/procurements.py:95
+#: app/routes/procurements.py:101
 #, python-format
 msgid "Procurement %(ref)s created."
 msgstr "Vergabe %(ref)s angelegt."
 
-#: app/routes/procurements.py:113
+#: app/routes/procurements.py:119
 msgid "Changes saved."
 msgstr "Änderungen gespeichert."
 
-#: app/routes/procurements.py:124
+#: app/routes/procurements.py:130
 #, python-format
 msgid "Procurement %(ref)s deleted."
 msgstr "Vergabe %(ref)s gelöscht."
@@ -878,8 +886,8 @@ msgstr "Neue Vergabe"
 
 #: app/templates/procurements/form.html:24
 #, python-format
-msgid "Format: %(prefix)s.year.ID, e.g. %(prefix)s.2026.114S"
-msgstr "Format: %(prefix)s.Jahr.ID, z. B. %(prefix)s.2026.114S"
+msgid "Format: %(format)s, e.g. %(example)s"
+msgstr "Format: %(format)s, z. B. %(example)s"
 
 #: app/templates/procurements/form.html:34
 #: app/templates/suppliers/index.html:92
@@ -1019,4 +1027,3 @@ msgstr "Lieferant hinzufügen"
 
 #~ msgid "Continue to offers"
 #~ msgstr "Weiter zu den Angeboten"
-

@@ -12,6 +12,6 @@ ORGANISATION_NAME = "Landkreis Muster – Schul-IT"
 # Optional overrides (defaults shown):
 # SQLALCHEMY_DATABASE_URI = "sqlite:///procurement.db"   # relative paths are inside instance/
 # DEFAULT_VAT_RATE = "19.00"
-# REFERENCE_PREFIX = "VG"     # reference numbers look like VG.<year>.<ID>
+# REFERENCE_PREFIX = "VG.{year}."   # part before the ID; {year} = four-digit year
 # MIN_SUPPLIERS = 3
 # SESSION_COOKIE_SECURE = True   # when served over HTTPS behind a reverse proxy

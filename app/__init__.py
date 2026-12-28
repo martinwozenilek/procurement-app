@@ -26,6 +26,10 @@ def create_app(config_class: type = Config) -> Flask:
     if not app.testing:
         app.config.from_pyfile("config.py", silent=True)  # instance/config.py
 
+    from .services.reference import normalise_template
+
+    normalise_template(app.config["REFERENCE_PREFIX"])  # fail at startup on a broken template
+
     from . import errors, i18n, models  # noqa: F401  (models must be imported for migrations)
     from .services import directory  # noqa: F401  (registers the before_flush hook)
 
