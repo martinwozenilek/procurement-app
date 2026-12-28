@@ -3,7 +3,7 @@ from werkzeug.security import generate_password_hash
 
 from app import create_app
 from app.extensions import db as _db
-from config import TestConfig
+from default_config import TestConfig
 
 
 @pytest.fixture

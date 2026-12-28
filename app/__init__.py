@@ -2,7 +2,7 @@ from flask import Flask
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from config import Config
+from default_config import Config
 
 from .extensions import babel, csrf, db, login_manager, migrate
 

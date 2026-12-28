@@ -406,7 +406,7 @@ def test_reference_prefix_template(app, auth_client, db):
 
 def test_broken_reference_prefix_fails_at_startup():
     from app import create_app
-    from config import TestConfig
+    from default_config import TestConfig
 
     class Broken(TestConfig):
         REFERENCE_PREFIX = "VG.{month}."

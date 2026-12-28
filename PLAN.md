@@ -27,7 +27,7 @@ Runs on a single internal server for now.
 | Hosting | gunicorn as a systemd user service on an internal server, port 8000, plain HTTP on the internal network. SQLite in WAL mode; `deploy/update.sh` backs up the DB before migrating |
 | Auth | Login with username and password (hashed). Users are created with the CLI (`flask user create`). No self-registration and no audit trail |
 | PDF documentation | After the award, step 3 offers a "Vergabedokumentation" PDF (WeasyPrint, from `pdf/documentation.html`): letterhead (`ORGANISATION_NAME`), general data, every supplier asked for an offer, offers and price comparison, award with reason, and fields for place/date and signature with the exporting user's name. Generated on every request, not stored (no audit-proof archive for now) (decided 2026-12-26) |
-| Fewer than three suppliers | Steps 2 and 3 show a hint when 1–2 suppliers were asked (§ 12 Abs. 2 UVgO: in principle at least three). Only a hint; `MIN_SUPPLIERS` in `config.py` |
+| Fewer than three suppliers | Steps 2 and 3 show a hint when 1–2 suppliers were asked (§ 12 Abs. 2 UVgO: in principle at least three). Only a hint; `MIN_SUPPLIERS` in `default_config.py` |
 | Award | An explicit choice on step 3 (`Procurement.awarded_supplier_id`, `awarded_at`); the best offer is only pre-selected. Only a received offer can be awarded |
 | Award reason | `Procurement.award_reason`, required when the award does not go to the lowest offer or goes to an unusually low one; shown in the PDF |
 | Procedure type | The app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO); a Direktauftrag needs no offer comparison. So there is no procedure field: the PDF states this procedure as fixed text (decided 2026-12-26) |
@@ -113,7 +113,7 @@ compare(estimate_cents, vat_rate, offers: list[OfferInput], cfg) -> ComparisonRe
 procurement-app/
   pyproject.toml
   babel.cfg
-  config.py              # defaults; instance/config.py (not in git) overrides them
+  default_config.py      # defaults; instance/config.py (not in git) overrides them
   wsgi.py, gunicorn.conf.py, deploy/  (systemd user unit, update.sh)
   app/
     __init__.py          # app factory, SQLite pragmas
@@ -191,7 +191,7 @@ Only suppliers with `is_active = 1` and not deleted are offered. Not imported: `
 
 ### Code
 
-- `config.py`: `GLPI_URL` (e.g. `https://glpi.example/apirest.php`), `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GLPI_VERIFY_TLS` (true or a CA bundle path), `GLPI_TIMEOUT` (5 s). The tokens only go in `instance/config.py` or the environment. If `GLPI_URL` is not set, the feature is hidden.
+- `default_config.py`: `GLPI_URL` (e.g. `https://glpi.example/apirest.php`), `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GLPI_VERIFY_TLS` (true or a CA bundle path), `GLPI_TIMEOUT` (5 s). The tokens only go in `instance/config.py` or the environment. If `GLPI_URL` is not set, the feature is hidden.
 - `app/services/glpi.py`: `GlpiClient` (httpx; a context manager that opens and closes the session), `search_suppliers(text) -> list[GlpiSupplier]`, `get_supplier(id) -> GlpiSupplier`, and a pure `to_supplier_fields(GlpiSupplier) -> dict` mapping. Errors become a `GlpiError` with a message the user can read (unreachable, timeout, 401 bad token, 403 missing right).
 - Step 2 (`suppliers/index.html`): a "Search in GLPI" box next to the manual form. A GET with `?glpi_q=` shows the matches (name, town, email, "already in list") with checkboxes; a POST "Take over" imports the selected ones. The browser never talks to GLPI; the tokens stay on the server.
 - Import rules: skip a supplier whose `external_id` is already in this procurement; skip one whose name exists (case-insensitive) and say so. Imported suppliers stay editable.

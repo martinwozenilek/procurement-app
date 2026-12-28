@@ -5,7 +5,7 @@ import sqlite3
 from flask_migrate import downgrade, upgrade
 
 from app import create_app
-from config import TestConfig
+from default_config import TestConfig
 
 
 def test_backfill_keeps_offers_and_merges_names(tmp_path):

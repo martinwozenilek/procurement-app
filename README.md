@@ -66,8 +66,8 @@ uv run pybabel compile -d app/translations
 
 ## Configuration
 
-Defaults are in `config.py`. Override them in `instance/config.py` (not in git; start from `instance/config.py.dist`), which is loaded
-after `config.py`:
+Defaults are in `default_config.py`. Override them in `instance/config.py` (not in git; start from `instance/config.py.dist`), which is loaded
+after `default_config.py`:
 
 | Setting | Default | Meaning |
 |---|---|---|

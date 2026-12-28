@@ -1,6 +1,6 @@
 # Example instance configuration. Copy to instance/config.py and adjust:
 #   cp instance/config.py.dist instance/config.py && chmod 600 instance/config.py
-# instance/config.py is not in git. Defaults and all settings are in config.py.
+# instance/config.py is not in git. Defaults and all settings are in default_config.py.
 
 # Required in production. Generate with:
 #   python3 -c 'import secrets; print(secrets.token_hex(32))'

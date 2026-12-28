@@ -47,7 +47,7 @@ class ComparisonConfig:
 
     @classmethod
     def from_mapping(cls, config: Mapping) -> "ComparisonConfig":
-        """Build from a Flask-style config mapping (see config.py)."""
+        """Build from a Flask-style config mapping (see default_config.py)."""
         return cls(
             low_vs_next_pct=Decimal(str(config["UNUSUALLY_LOW_VS_NEXT_PCT"])),
             low_vs_estimate_pct=Decimal(str(config["UNUSUALLY_LOW_VS_ESTIMATE_PCT"])),
