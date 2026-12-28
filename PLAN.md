@@ -146,9 +146,9 @@ procurement-app/
 7. **Run on a server** ✅ (2026-12-18): README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
 
 8. **GLPI supplier import** (draft, open questions below): import suppliers from GLPI into the supplier directory
-9. **Supplier directory and awards** ✅ (2026-12-26, PR #1): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
-10. **UI improvements** ✅ (2026-12-26, PR #2): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
-11. **Procurement documentation** ✅ (2026-12-26, PR #3): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
+9. **Supplier directory and awards** ✅ (2026-12-26): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
+10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
+11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
 
 ## Milestone 8 (draft): import suppliers from GLPI
 
