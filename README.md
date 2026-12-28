@@ -143,3 +143,7 @@ uv run python -c "import sqlite3; sqlite3.connect('instance/procurement.db').bac
 To restore: `systemctl --user stop procurement-app`, copy the backup to
 `instance/procurement.db`, delete any `procurement.db-wal` / `procurement.db-shm` next to it,
 then start the service again.
+
+## License
+
+Licensed under the [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).

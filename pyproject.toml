@@ -1,6 +1,8 @@
 [project]
 name = "procurement-app"
 version = "0.1.0"
+license = "EUPL-1.2"
+license-files = ["LICENSE"]
 description = "Managing procurements (Vergaben) in the German public sector"
 requires-python = ">=3.14"
 dependencies = [
