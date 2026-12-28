@@ -413,3 +413,12 @@ def test_broken_reference_prefix_fails_at_startup():
 
     with pytest.raises(ValueError, match="month"):
         create_app(Broken)
+
+
+@pytest.mark.parametrize("url", ["/", "/companies"])
+def test_list_filters_apply_on_change(auth_client, url):
+    page = auth_client.get(url).get_data(as_text=True)
+    assert 'class="filter-bar" data-auto-submit' in page
+    assert "filters.js" in page
+    assert ">Filtern</button>" in page  # still there for browsers without JavaScript
+    assert auth_client.get("/static/filters.js").status_code == 200

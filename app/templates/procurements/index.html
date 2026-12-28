@@ -5,7 +5,7 @@
   <a href="{{ url_for('procurements.new') }}" role="button">{{ _("New procurement") }}</a>
 </div>
 
-<form method="get" class="filter-bar" aria-label="{{ _('Filter procurements') }}">
+<form method="get" class="filter-bar" data-auto-submit aria-label="{{ _('Filter procurements') }}">
   <select name="award" aria-label="{{ _('Award') }}">
     <option value="open" {{ 'selected' if award == 'open' }}>{{ _("Open (no award yet)") }}</option>
     <option value="awarded" {{ 'selected' if award == 'awarded' }}>{{ _("Awarded") }}</option>
@@ -70,4 +70,5 @@
   <a href="{{ url_for('procurements.new') }}" role="button">{{ _("Create the first procurement") }}</a>
 </article>
 {% endif %}
+<script src="{{ url_for('static', filename='filters.js') }}" defer></script>
 {% endblock %}

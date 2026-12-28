@@ -6,7 +6,7 @@
   <a href="{{ url_for('companies.new') }}" role="button">{{ _("New supplier") }}</a>
 </div>
 
-<form method="get" class="filter-bar">
+<form method="get" class="filter-bar" data-auto-submit>
   <input type="search" name="q" value="{{ q }}" placeholder="{{ _('Search by name') }}" aria-label="{{ _('Search by name') }}">
   <select name="status" aria-label="{{ _('Show') }}">
     <option value="active" {{ 'selected' if status == 'active' }}>{{ _("Active") }}</option>
@@ -57,4 +57,5 @@
   {% endif %}
 </article>
 {% endif %}
+<script src="{{ url_for('static', filename='filters.js') }}" defer></script>
 {% endblock %}
