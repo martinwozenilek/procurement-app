@@ -56,4 +56,16 @@ def test_seed_shares_companies_and_awards(app, db):
     assert db.session.query(Company).count() == len(names)  # reused across procurements
     awarded = {p.reference_no: p.awarded_supplier.name for p in db.session.scalars(select(Procurement))
                if p.awarded_supplier}
-    assert awarded == {ref: name for ref, (name, _) in AWARDS.items()}
+    assert awarded == {ref.format(prefix=app.config["REFERENCE_PREFIX"]): name for ref, (name, _) in AWARDS.items()}
+
+
+def test_seed_uses_configured_prefix(app, db):
+    app.config["REFERENCE_PREFIX"] = "vg"
+    result = app.test_cli_runner().invoke(args=["seed"])
+    assert result.exit_code == 0, result.output
+    refs = set(db.session.scalars(select(Procurement.reference_no)))
+    assert refs and all(r.startswith("VG.2026.") for r in refs)
+    p = db.session.scalar(select(Procurement).where(Procurement.reference_no == "VG.2026.105"))
+    assert "VG.2026.102" in p.description
+    p = db.session.scalar(select(Procurement).where(Procurement.reference_no == "VG.2026.101"))
+    assert p.awarded_supplier.name == "Holzwerk Brandt GmbH" and p.award_reason

@@ -68,7 +68,7 @@ def seed_command(username: str | None) -> None:
     from .seed import seed
 
     user_id = _get_user(username).id if username else None
-    created, skipped = seed(db.session, user_id)
+    created, skipped = seed(db.session, current_app.config["REFERENCE_PREFIX"], user_id)
     for ref in created:
         click.echo(f"Created {ref}")
     for ref in skipped:
