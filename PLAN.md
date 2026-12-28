@@ -1,7 +1,7 @@
 # Procurement App – Plan
 
 Web app for managing procurements (Vergaben) in the German public sector.
-Runs on the internal single internal server for now.
+Runs on a single internal server for now.
 
 ## Decisions
 
@@ -24,7 +24,7 @@ Runs on the internal single internal server for now.
 | Offer date | `Offer.received_at` is a date (no time) |
 | Saving step 3 | All rows are validated first; if one row is invalid, nothing is saved. A *received* offer needs a price; the price is ignored for *no offer*; setting a row back to *pending* deletes its offer (including date and notes) |
 | Lots | Not supported |
-| Hosting | gunicorn as a systemd user service on the server, port 8000, plain HTTP on the internal network. SQLite in WAL mode; `deploy/update.sh` backs up the DB before migrating |
+| Hosting | gunicorn as a systemd user service on an internal server, port 8000, plain HTTP on the internal network. SQLite in WAL mode; `deploy/update.sh` backs up the DB before migrating |
 | Auth | Login with username and password (hashed). Users are created with the CLI (`flask user create`). No self-registration and no audit trail |
 | PDF documentation | After the award, step 3 offers a "Vergabedokumentation" PDF (WeasyPrint, from `pdf/documentation.html`): letterhead (`ORGANISATION_NAME`), general data, every supplier asked for an offer, offers and price comparison, award with reason, and fields for place/date and signature with the exporting user's name. Generated on every request, not stored (no audit-proof archive for now) (decided 2026-12-26) |
 | Fewer than three suppliers | Steps 2 and 3 show a hint when 1–2 suppliers were asked (§ 12 Abs. 2 UVgO: in principle at least three). Only a hint; `MIN_SUPPLIERS` in `config.py` |
@@ -143,7 +143,7 @@ procurement-app/
 4. **Step 2** ✅ (2026-12-18): add, edit and delete suppliers
 5. **Step 3** ✅ (2026-12-18): comparison service with tests, offer entry, comparison table, flags
 6. **i18n & polish** ✅ (2026-12-18): German translations, language switch, number formats, sample data command (`flask seed`)
-7. **Run on the server** ✅ (2026-12-18): README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
+7. **Run on a server** ✅ (2026-12-18): README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
 
 8. **GLPI supplier import** (draft, open questions below): import suppliers from GLPI into the supplier directory
 9. **Supplier directory and awards** ✅ (2026-12-26, PR #1): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory

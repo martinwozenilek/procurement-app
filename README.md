@@ -66,7 +66,7 @@ uv run pybabel compile -d app/translations
 
 ## Configuration
 
-Defaults are in `config.py`. Override them in `instance/config.py` (not in git), which is loaded
+Defaults are in `config.py`. Override them in `instance/config.py` (not in git; start from `instance/config.py.dist`), which is loaded
 after `config.py`:
 
 | Setting | Default | Meaning |
@@ -81,24 +81,18 @@ after `config.py`:
 | `UNUSUALLY_LOW_VS_ESTIMATE_PCT` | `20` | Flag an offer that is at least this many % below the cost estimate |
 | `DELTA_GREEN_MAX_PCT` / `DELTA_YELLOW_MAX_PCT` | `0` / `10` | Colours for "Δ to estimate": green up to, yellow up to, red above |
 
-## Run on the server
+## Run on a server
 
 The app runs with gunicorn (2 workers × 4 threads, settings in `gunicorn.conf.py`) as a systemd
 **user** service of the account that owns the checkout. Lingering is enabled for that account,
 so the service starts at boot without anyone logged in.
 
-1. **Secret key** (once):
+1. **Instance config** (once): copy the example file, then set `SECRET_KEY` and `ORGANISATION_NAME`:
 
    ```bash
-   mkdir -p instance
-   echo "SECRET_KEY = \"$(python3 -c 'import secrets; print(secrets.token_hex(32))')\"" > instance/config.py
+   cp instance/config.py.dist instance/config.py
    chmod 600 instance/config.py
-   ```
-
-   Add the letterhead for the documentation PDF to the same file:
-
-   ```bash
-   echo 'ORGANISATION_NAME = "Landkreis Muster – Schul-IT"' >> instance/config.py
+   python3 -c 'import secrets; print(secrets.token_hex(32))'   # paste as SECRET_KEY
    ```
 
 2. **Dependencies, database, translations**:

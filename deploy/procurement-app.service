@@ -1,6 +1,6 @@
-# systemd *user* unit for running the app with gunicorn on the server.
-# Install:  see README.md, "Run on the server".
-# Runs from the checkout in ~/Development/procurement-app; adjust the paths if it lives elsewhere.
+# systemd *user* unit for running the app with gunicorn.
+# Install:  see README.md, "Run on a server".
+# Assumes the checkout is in ~/Development/procurement-app; adjust WorkingDirectory and ExecStart if it lives elsewhere.
 
 [Unit]
 Description=Procurement App (gunicorn)

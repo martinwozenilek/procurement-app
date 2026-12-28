@@ -1,7 +1,10 @@
 __pycache__/
 *.pyc
 .venv/
-instance/
+instance/*
+!instance/config.py.dist
+*.local.py
+.env
 messages.pot
 *.mo
 .pytest_cache/

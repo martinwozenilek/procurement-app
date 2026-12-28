@@ -1,0 +1,17 @@
+# Example instance configuration. Copy to instance/config.py and adjust:
+#   cp instance/config.py.dist instance/config.py && chmod 600 instance/config.py
+# instance/config.py is not in git. Defaults and all settings are in config.py.
+
+# Required in production. Generate with:
+#   python3 -c 'import secrets; print(secrets.token_hex(32))'
+SECRET_KEY = "change-me"
+
+# Letterhead of the procurement documentation PDF (empty: no letterhead line).
+ORGANISATION_NAME = "Landkreis Muster – Schul-IT"
+
+# Optional overrides (defaults shown):
+# SQLALCHEMY_DATABASE_URI = "sqlite:///procurement.db"   # relative paths are inside instance/
+# DEFAULT_VAT_RATE = "19.00"
+# REFERENCE_PREFIX = "ITV"
+# MIN_SUPPLIERS = 3
+# SESSION_COOKIE_SECURE = True   # when served over HTTPS behind a reverse proxy

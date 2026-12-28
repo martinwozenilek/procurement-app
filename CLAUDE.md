@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1–7 and 9 (supplier directory and awards) are done, plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) is a draft. `README.md` covers setup, configuration and running on the server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+Milestones 1–7 and 9 (supplier directory and awards) are done, plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) is a draft. `README.md` covers setup, configuration and running on a server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 
@@ -15,7 +15,7 @@ A Flask web app for managing procurements (Vergaben) in the German public sector
 
 The procedure is always the Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO).
 
-It runs only on the internal single internal server for now, as a systemd user service with gunicorn (see README).
+It runs only on a single internal server for now, as a systemd user service with gunicorn (see README).
 
 ## Stack
 
@@ -43,7 +43,7 @@ systemctl --user status|restart procurement-app; journalctl --user -u procuremen
 ## Code layout (as built)
 
 - `wsgi.py` + `gunicorn.conf.py`: production entry point. `wsgi.py` refuses to start with the default `SECRET_KEY`. `deploy/procurement-app.service` is a systemd **user** unit (lingering is on for the account); `deploy/update.sh` is the update procedure.
-- `config.py`: `Config` (defaults, `REFERENCE_PREFIX`, `MIN_SUPPLIERS` (hint on steps 2–3 via `_min_suppliers.html`), `ORGANISATION_NAME` (PDF letterhead; set in `instance/config.py` on the server), comparison thresholds, Δ colour thresholds) and `TestConfig` (in-memory SQLite, no CSRF). Secrets and machine-specific overrides go in `instance/config.py` (not checked in); `SECRET_KEY` and `DATABASE_URL` can also come from the environment.
+- `config.py`: `Config` (defaults, `REFERENCE_PREFIX`, `MIN_SUPPLIERS` (hint on steps 2–3 via `_min_suppliers.html`), `ORGANISATION_NAME` (PDF letterhead; set in `instance/config.py`), comparison thresholds, Δ colour thresholds) and `TestConfig` (in-memory SQLite, no CSRF). Secrets and machine-specific overrides go in `instance/config.py` (not checked in; `instance/config.py.dist` is the example); `SECRET_KEY` and `DATABASE_URL` can also come from the environment.
 - `app/__init__.py`: `create_app()` factory. It also sets SQLite pragmas on every connection: `foreign_keys` (the cascade deletes depend on it), `journal_mode=WAL` and `busy_timeout` (for several gunicorn workers).
 - `app/extensions.py`: the extension objects and the SQLAlchemy constraint naming convention. Migrations use `render_as_batch=True` so Alembic can alter SQLite tables; keep both.
 - `app/models.py`: `User`, `Procurement`, `Company`, `Supplier`, `Offer`, plus the Flask-Login `user_loader`. `Procurement.awarded_supplier` uses `post_update=True` to break the procurement ↔ supplier FK cycle. DB check constraints enforce estimate ≥ 0 and the status/price rule on `Offer`. Alembic autogenerate does not detect check constraints: add them to migrations by hand, named with `op.f('ck_<table>_<name>')` so the naming convention doesn't prefix them twice.
