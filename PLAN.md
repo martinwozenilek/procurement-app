@@ -149,6 +149,7 @@ procurement-app/
 9. **Supplier directory and awards** ✅ (2026-12-26): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
 10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
+12. **JSON API** (draft, open questions below): read/write API under `/api/v1` with token auth, as the base for a later MCP server
 
 ## Milestone 8 (draft): import suppliers from GLPI
 
@@ -289,6 +290,83 @@ Migration backfill (duplicates differing only in case merge into one company); f
 ### Questions (closed)
 
 All answered on 2026-12-26 (see the decisions above): explicit award; a warning first, a required reason since milestone 11; edits change only the snapshot unless the switch is set; no status field; total awarded value, net.
+
+## Milestone 12 (draft): JSON API, later an MCP server
+
+Goal: a small JSON API over the same data and rules as the web pages, designed so that an MCP server can later be a thin layer on top of it (one MCP tool ≈ one API call).
+
+### Decisions (proposed)
+
+| Topic | Proposal |
+|---|---|
+| Style | REST + JSON under `/api/v1`, blueprint `api` in `app/api/`. Version in the path so MCP clients don't break later |
+| Auth | Per-user API tokens (`Authorization: Bearer <token>`), no session cookies, so no CSRF on the API. Tokens are created with the CLI (`flask token create USER --name ..`), shown once, stored as a SHA-256 hash with a prefix for lookup. Revocable, `last_used_at`. Calls act as that user (e.g. `created_by`, `mine=1`) |
+| Login hook | `require_login()` skips `api.*`; the API blueprint has its own `before_request` that requires a valid token (401 JSON otherwise). New API routes are protected automatically, like the web routes |
+| Shared rules | Move the write logic now in the views (create/edit procurement, add supplier from directory or by name, save offers, award + reason, clear award when the winner's offer changes) into `app/services/procurements.py` etc. Web views, API and MCP all call these; no rule is implemented twice. Validation errors are raised as a `ValidationError(field -> messages)` |
+| Validation | Plain functions/dataclasses in the services (no WTForms in the API). Web forms keep WTForms for rendering but call the same service checks |
+| Numbers | Machine format, not locale: money as integer cents (`estimate_net_cents`), VAT and percentages as decimal strings (`"19.00"`), dates ISO 8601. Gross and the comparison are returned computed, never accepted as input |
+| Comparison | `GET .../comparison` returns `compare()`'s result as JSON (ranks, best, unusually-low flags, Δ to estimate, award hints) so an AI client never re-implements the ranking |
+| Errors | JSON `{"error": {"code", "message", "fields"}}` with 400/401/403/404/409/422. Messages in the token user's language |
+| Lists | `?limit=&offset=` (default 50, max 200), same filters as the web list (`award`, `offers`, `mine`, `q`) |
+| Docs | OpenAPI 3.1 spec as a checked-in `app/api/openapi.yaml`, served at `/api/v1/openapi.json`; a test checks every route is in it. The MCP tool descriptions are later taken from it |
+| Deletes | Allowed with the same rules as the web (company only without suppliers). The MCP server will expose only read and non-destructive write tools at first |
+| Rate limits / audit | None for now (internal network, no audit trail, as for the web) |
+
+### Endpoints
+
+```
+GET    /api/v1/me
+GET    /api/v1/procurements                       ?award=&offers=&mine=&q=&limit=&offset=
+POST   /api/v1/procurements                       {reference_no, title, description, estimate_net_cents, vat_rate}
+GET    /api/v1/procurements/<id>                  incl. suppliers, offers, award
+PATCH  /api/v1/procurements/<id>
+DELETE /api/v1/procurements/<id>
+GET    /api/v1/procurements/<id>/suppliers
+POST   /api/v1/procurements/<id>/suppliers        {company_id} or {name, address, ...}
+PATCH  /api/v1/procurements/<id>/suppliers/<sid>  {..., update_company: false}
+DELETE /api/v1/procurements/<id>/suppliers/<sid>
+PUT    /api/v1/procurements/<id>/offers/<sid>     {status: pending|received|no_offer, price_net_cents, received_at, notes}
+GET    /api/v1/procurements/<id>/comparison
+PUT    /api/v1/procurements/<id>/award            {supplier_id, reason}   (422 if reason required and missing)
+DELETE /api/v1/procurements/<id>/award
+GET    /api/v1/procurements/<id>/documentation.pdf
+GET    /api/v1/companies                          ?q=&archived=&sort=
+POST   /api/v1/companies
+GET    /api/v1/companies/<cid>                    incl. won procurements
+PATCH  /api/v1/companies/<cid>                    (incl. archived)
+DELETE /api/v1/companies/<cid>                    (409 if it has suppliers)
+GET    /api/v1/config                             reference template, MIN_SUPPLIERS, thresholds (read-only)
+```
+
+Offers are saved per supplier (`PUT`), unlike the web page's all-rows form; the all-or-nothing rule stays for the web form. `pending` deletes the offer row, as on the web.
+
+### MCP server (later)
+
+- Separate process (`mcp/` package, Python MCP SDK, stdio for desktop clients, streamable HTTP on the server), calling the HTTP API with a user's token, so it needs no DB access and the API stays the only entry point.
+- Tools: `list_procurements`, `get_procurement`, `get_comparison`, `search_companies`, `create_procurement`, `add_supplier`, `record_offer`, `set_award`; resources for procurements and the OpenAPI spec. Delete tools only if asked.
+- `set_award` returns the award hints, so the client has to supply a reason, just like the web.
+
+### Data model
+
+```
+ApiToken     id, user_id (FK, CASCADE), name, token_prefix (unique), token_hash,
+             created_at, last_used_at, revoked_at
+```
+
+### Code
+
+`app/api/__init__.py` (blueprint, auth hook, error handlers), `app/api/schemas.py` (to/from JSON), `app/api/procurements.py`, `app/api/companies.py`, `app/services/procurements.py` / `suppliers.py` / `offers.py` (extracted from the views), `app/cli.py` (`flask token create|list|revoke`), migration for `api_token`.
+
+### Tests
+
+Token auth (missing, wrong, revoked → 401; session cookie alone does not work); every rule already tested on the web also through the API (unique reference no., award only for received offers, reason required, award cleared on status change, company delete 409); JSON number formats; pagination; OpenAPI covers all routes; web tests stay green after the service extraction.
+
+### Open questions
+
+1. Tokens via CLI only, or also a page under settings for users to create their own?
+2. Should the API be reachable only from the server/localhost at first (MCP on the same machine), or from the internal network?
+3. Read-only first (milestone 12a), writes later, or both at once?
+4. Is HTTP without TLS acceptable for bearer tokens on the internal network, or put a reverse proxy with TLS in front first?
 
 ## Later
 
