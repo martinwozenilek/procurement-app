@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1–7 and 9 (supplier directory and awards) are done, milestone 12a (read-only JSON API, branch `api-read-only`) and 12b (write access, branch `api-write`) are built, plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) is a draft. `README.md` covers setup, configuration and running on a server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+Milestones 1–7 and 9 (supplier directory and awards) are done, milestone 12a (read-only JSON API) and 12b (write access) are built on branch `api`, plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) is a draft. `README.md` covers setup, configuration and running on a server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 
