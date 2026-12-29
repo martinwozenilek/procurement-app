@@ -1,4 +1,4 @@
-"""Read-only JSON API under /api/v1 (milestone 12a), the base for a later MCP server.
+"""JSON API under /api/v1 (milestone 12: read 12a, write 12b), the base for a later MCP server.
 
 Auth: `Authorization: Bearer <token>` (tokens from `flask token create`). The session cookie
 is not accepted, so there is no CSRF on the API. Every route in this blueprint is protected by
@@ -6,6 +6,9 @@ is not accepted, so there is no CSRF on the API. Every route in this blueprint i
 """
 
 from flask import Blueprint, g, jsonify, request
+from flask_babel import force_locale
+
+from ..services.errors import ServiceError
 
 bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -36,6 +39,14 @@ def _api_error(e: ApiError):
     return json_error(e.status, e.code, e.message, e.fields)
 
 
+@bp.errorhandler(ServiceError)
+def _service_error(e: ServiceError):
+    """Rule violations from app/services: 422 with field messages, or 409. Rendered in English."""
+    with force_locale("en"):
+        fields = {k: [str(m) for m in v] for k, v in getattr(e, "fields", {}).items()} or None
+        return json_error(e.status, e.code, str(e.message), fields)
+
+
 @bp.before_request
 def _require_token():
     if request.endpoint in PUBLIC_ENDPOINTS:
@@ -57,4 +68,4 @@ def _no_store(response):
     return response
 
 
-from . import views  # noqa: E402,F401  (registers the routes)
+from . import views, writes  # noqa: E402,F401  (registers the routes)

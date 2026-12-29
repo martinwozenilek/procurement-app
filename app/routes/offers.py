@@ -6,9 +6,12 @@ from flask_babel import gettext as _
 
 from ..extensions import db
 from ..forms import AwardForm, OffersForm
-from ..models import Offer, Procurement, Supplier
+from ..models import Procurement, Supplier
 from ..services.comparison import Status
-from ..services.procurements import AwardHint, award_hint_codes, compare_procurement, suppliers_of
+from ..services.errors import ValidationFailed
+from ..services.procurements import (
+    AwardHint, OfferData, award_hint_codes, compare_procurement, remove_award, save_offers, set_award, suppliers_of,
+)
 
 bp = Blueprint("offers", __name__, url_prefix="/procurements/<int:id>/offers")
 
@@ -37,18 +40,16 @@ def index(id: int):
 
     form = OffersForm()
     if form.validate_on_submit():
-        for entry in form.rows:
-            supplier = by_id.get(entry.supplier_id.data)
-            if supplier is not None:  # ignore suppliers deleted since the page was loaded
-                _save(supplier, entry.form)
-        db.session.flush()
-        awarded = procurement.awarded_supplier
-        if awarded is not None and (awarded.offer is None or awarded.offer.status != Offer.STATUS_RECEIVED):
+        rows = [
+            (by_id[entry.supplier_id.data], _offer_data(entry.form))
+            for entry in form.rows
+            if entry.supplier_id.data in by_id  # ignore suppliers deleted since the page was loaded
+        ]
+        awarded = save_offers(procurement, rows)  # the form already checked every row
+        if awarded is not None:
             # Only a received offer can be awarded.
-            _clear_award(procurement)
             flash(_("The award to %(name)s was removed because its offer is no longer marked as received.",
                     name=awarded.name), "warning")
-        db.session.commit()
         flash(_("Offers saved."), "success")
         return redirect(url_for("offers.index", id=id))
 
@@ -98,20 +99,18 @@ def award(id: int):
         flash(_("The award could not be saved. Choose a supplier with a received offer."), "error")
         return redirect(url_for("offers.index", id=id) + "#award")
     if not form.supplier_id.data:
-        if procurement.awarded_supplier_id is not None:
-            _clear_award(procurement)
-            db.session.commit()
+        if remove_award(procurement):
             flash(_("Award removed."), "success")
         return redirect(url_for("offers.index", id=id) + "#award")
 
     supplier = db.session.get(Supplier, int(form.supplier_id.data))
-    if award_hints(result, supplier.id) and not form.reason.data:
-        flash(_("Enter a reason: the chosen offer is not the lowest or is flagged as unusually low."), "error")
+    try:
+        set_award(procurement, supplier.id, form.awarded_at.data, form.reason.data or "", current_app.config)
+    except ValidationFailed as e:
+        for messages in e.fields.values():
+            for msg in messages:
+                flash(msg, "error")
         return redirect(url_for("offers.index", id=id) + "#award")
-    procurement.awarded_supplier = supplier
-    procurement.awarded_at = form.awarded_at.data or date.today()
-    procurement.award_reason = form.reason.data or ""
-    db.session.commit()
     # Warnings (not the lowest offer, unusually low) are shown in the award section.
     flash(_("Award to %(name)s saved.", name=supplier.name), "success")
     return redirect(url_for("offers.index", id=id) + "#award")
@@ -140,24 +139,10 @@ def award_hints(result, supplier_id: int | None) -> list[str]:
     return [texts[code] for code in award_hint_codes(result, supplier_id)]
 
 
-def _clear_award(procurement: Procurement) -> None:
-    procurement.awarded_supplier = None
-    procurement.awarded_at = None
-    procurement.award_reason = ""
-
-
-def _save(supplier: Supplier, row) -> None:
-    status = row.status.data
-    if status == "pending":
-        if supplier.offer is not None:
-            db.session.delete(supplier.offer)
-        return
-    offer = supplier.offer or Offer(supplier=supplier)
-    offer.status = status
-    offer.price_cents = row.price.data if status == Offer.STATUS_RECEIVED else None
-    offer.received_at = row.received_at.data
-    offer.notes = row.notes.data or ""
-    db.session.add(offer)
+def _offer_data(row) -> OfferData:
+    return OfferData(
+        status=row.status.data, price_cents=row.price.data, received_at=row.received_at.data, notes=row.notes.data or ""
+    )
 
 
 @bp.get("/documentation.pdf")

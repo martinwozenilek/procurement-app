@@ -215,9 +215,9 @@ To restore: `systemctl --user stop procurement-app`, copy the backup to
 `instance/procurement.db`, delete any `procurement.db-wal` / `procurement.db-shm` next to it,
 then start the service again.
 
-### JSON API (read-only)
+### JSON API
 
-The app has a read-only JSON API under `/api/v1`, on the same port as the web pages, so it is reachable from the whole internal network. It is the base for a later MCP server. Calls need an API token; the web login does not work for the API.
+The app has a JSON API under `/api/v1`, on the same port as the web pages, so it is reachable from the whole internal network. It is the base for a later MCP server. Calls need an API token; the web login does not work for the API.
 
 ```bash
 uv run flask token create anna --name "MCP server"   # prints the token once; store it
@@ -226,7 +226,17 @@ uv run flask token revoke <prefix>
 curl -H "Authorization: Bearer pa_..." http://server:8000/api/v1/procurements?award=open
 ```
 
-A token acts as its user (`mine=1`, the PDF signature, the PDF language). The endpoints are described in `/api/v1/openapi.json` (no token needed): `/me`, `/config`, `/procurements` (filters `award`, `offers`, `mine`, `q`, paging with `limit`/`offset`), `/procurements/<id>`, `/procurements/<id>/comparison`, `/procurements/<id>/documentation.pdf`, `/companies`, `/companies/<id>`. Money is in integer cents (net unless the field says gross).
+Write calls send JSON and follow the same rules as the web pages (reference number format, unique names, award reason, the award is cleared when the winner's offer changes, companies with suppliers can't be deleted):
+
+```bash
+H="Authorization: Bearer pa_..."
+curl -s -H "$H" -H "Content-Type: application/json" -d '{"reference_no":"VG.2026.115","title":"Beamer"}' http://server:8000/api/v1/procurements
+curl -s -H "$H" -H "Content-Type: application/json" -d '{"company_id":3}' http://server:8000/api/v1/procurements/7/suppliers
+curl -s -H "$H" -H "Content-Type: application/json" -X PUT -d '{"status":"received","price_net_cents":123400}' http://server:8000/api/v1/procurements/7/offers/12
+curl -s -H "$H" -H "Content-Type: application/json" -X PUT -d '{"supplier_id":12,"reason":"..."}' http://server:8000/api/v1/procurements/7/award
+```
+
+Invalid input gives `422` with a message per field, a clash with the current state `409`. A token acts as its user (`mine=1`, the PDF signature, the PDF language). All endpoints and their fields are described in `/api/v1/openapi.json` (no token needed). Reading: `/me`, `/config`, `/procurements` (filters `award`, `offers`, `mine`, `q`, paging with `limit`/`offset`), `/procurements/<id>`, `/procurements/<id>/comparison`, `/procurements/<id>/documentation.pdf`, `/companies`, `/companies/<id>`. Writing: create, change and delete procurements, suppliers and companies, `PUT` one offer, `PUT`/`DELETE` the award. Money is in integer cents (net unless the field says gross).
 
 The API runs over plain HTTP for now, so tokens travel unencrypted on the internal network; a TLS reverse proxy is planned.
 

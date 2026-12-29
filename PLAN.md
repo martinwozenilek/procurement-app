@@ -149,7 +149,7 @@ procurement-app/
 9. **Supplier directory and awards** ✅ (2026-12-26): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
 10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
-12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29, branch `api-read-only`); 12b writes and 12c MCP server open
+12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29, branch `api-read-only`); **12b writes** ✅ (2026-12-29, branch `api-write`); 12c MCP server open
 
 ## Milestone 8 (draft): import suppliers from GLPI
 
@@ -371,9 +371,13 @@ ApiToken     id, user_id (FK, CASCADE), name, token_prefix (unique), token_hash,
 
 Token auth (missing, wrong, revoked → 401; session cookie alone does not work); every rule already tested on the web also through the API (unique reference no., award only for received offers, reason required, award cleared on status change, company delete 409); JSON number formats; pagination; OpenAPI covers all routes; web tests stay green after the service extraction.
 
+### 12b as built (2026-12-29)
+
+All write endpoints of the list below, plus `GET .../suppliers/<sid>`. The rules moved from the views and forms into `app/services` (`save_procurement`, `add_supplier`, `add_supplier_from_company`, `update_supplier`, `delete_supplier`, `save_offers`, `set_award`, `remove_award`, `save_company`, `set_active`, `delete_company`); the web pages call the same functions. Offers are saved per supplier in the API (`PUT`); the web keeps its all-rows form, which uses `save_offers()` with every row (all validated first). JSON input is strict: unknown fields and wrong types give 422. Adding an archived company to a procurement gives 422, adding one that is already there 409 `already_added`. All deletes the web allows are in the API (procurement, supplier, company without suppliers).
+
 ### Open questions
 
-None for 12a. For 12b: whether offers are saved per supplier (proposed) and which deletes the API offers.
+None for 12b. For 12c: which tools the MCP server exposes first (proposed: read tools plus create/supplier/offer/award, no deletes).
 
 ## Later
 

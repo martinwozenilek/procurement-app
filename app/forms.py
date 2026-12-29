@@ -1,11 +1,9 @@
-from datetime import date
 from decimal import Decimal
 
 from flask import current_app
 
 from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
-from sqlalchemy import func, select
 from wtforms import (
     BooleanField,
     DateField,
@@ -32,11 +30,14 @@ from wtforms.validators import (
 )
 from wtforms.widgets import HiddenInput, TextInput
 
-from .extensions import db
 from .i18n import format_decimal_input, parse_decimal_input
-from .services import reference
 from .models import Company, Procurement, Supplier
-from .services.directory import normalise_name
+from .services import procurements as procurement_service
+from .services import reference
+from .services.contacts import EMAIL_RE
+from .services.errors import ValidationFailed
+from .services.procurements import MAX_MONEY_CENTS, MAX_NOTES, MAX_REASON, normalise_reference_no
+from .services.suppliers import company_name_error, supplier_name_error
 
 
 class LocaleDecimalField(Field):
@@ -87,24 +88,26 @@ class LoginForm(FlaskForm):
     password = PasswordField(_l("Password"), validators=[DataRequired()])
 
 
-MAX_MONEY_CENTS = 999_999_999_999  # 9.999.999.999,99 €
-
-
 def reference_format_hint() -> tuple[str, str]:
     """(format, example) for the configured REFERENCE_PREFIX, e.g. ("VG.Jahr.ID", "VG.2026.114S")."""
-    template = current_app.config["REFERENCE_PREFIX"]
-    fmt = reference.describe_format(template, {"year": str(_l("year"))}, str(_l("ID")))
-    return fmt, reference.render_prefix(template, date.today().year) + "114S"
-
-
-def normalise_reference_no(value: str) -> str:
-    """Trim and upper-case, so "vg.2026.114s" and "VG.2026.114S" are the same number."""
-    return (value or "").strip().upper()
+    return procurement_service.reference_format_hint(current_app.config["REFERENCE_PREFIX"])
 
 
 def reference_no_template(template: str, year: int) -> str:
     """What the new procurement form is pre-filled with, e.g. "VG.2026."."""
     return reference.render_prefix(template, year)
+
+
+def apply_service_errors(form, error: ValidationFailed, field_map: dict[str, str] | None = None) -> list:
+    """Show a service's field errors on the form's fields; returns messages without a field."""
+    unplaced = []
+    for name, messages in error.fields.items():
+        field = getattr(form, (field_map or {}).get(name, name), None)
+        if field is not None and hasattr(field, "errors"):
+            field.errors = list(field.errors) + [m for m in messages if m not in field.errors]
+        else:
+            unplaced.extend(messages)
+    return unplaced
 
 
 class ProcurementForm(FlaskForm):
@@ -130,22 +133,18 @@ class ProcurementForm(FlaskForm):
 
     def validate_reference_no(self, field):
         field.data = normalise_reference_no(field.data)
-        if not reference.reference_re(current_app.config["REFERENCE_PREFIX"]).match(field.data):
-            fmt, example = reference_format_hint()
-            raise ValidationError(_l("Use the format %(format)s, e.g. %(example)s.", format=fmt, example=example))
-        query = select(Procurement.id).where(Procurement.reference_no == field.data)
-        if self._procurement is not None:
-            query = query.where(Procurement.id != self._procurement.id)
-        if db.session.scalar(query) is not None:
-            raise ValidationError(_l("This reference number is already in use."))
+        msg = procurement_service.reference_no_error(
+            field.data, current_app.config["REFERENCE_PREFIX"], self._procurement.id if self._procurement else None
+        )
+        if msg:
+            raise ValidationError(msg)
 
 
 def _strip(value):
     return value.strip() if isinstance(value, str) else value
 
 
-# Deliberately loose: one @, something on both sides, a dot in the domain.
-_EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+_EMAIL_RE = EMAIL_RE.pattern
 
 
 class _ContactFieldsForm(FlaskForm):
@@ -174,27 +173,14 @@ class SupplierForm(_ContactFieldsForm):
 
     def validate_name(self, field):
         # Case-insensitive, so "Müller GmbH" and "müller gmbh" are not both added by mistake.
-        query = select(Supplier.id).where(
-            Supplier.procurement_id == self._procurement.id,
-            func.lower(Supplier.name) == field.data.lower(),
-        )
-        if self._supplier is not None:
-            query = query.where(Supplier.id != self._supplier.id)
-        if db.session.scalar(query) is not None:
-            raise ValidationError(_l("This procurement already has a supplier with this name."))
+        if msg := supplier_name_error(self._procurement, field.data, self._supplier.id if self._supplier else None):
+            raise ValidationError(msg)
 
     def validate_update_company(self, field):
         # Renaming the directory entry must not clash with another company.
-        if not field.data or self._supplier is None:
-            return
-        other = db.session.scalar(
-            select(Company.id).where(
-                Company.name_key == normalise_name(self.name.data or ""),
-                Company.id != self._supplier.company_id,
-            )
-        )
-        if other is not None:
-            raise ValidationError(_l("Another supplier in the directory already has this name."))
+        if field.data and self._supplier is not None and self.name.data:
+            if msg := company_name_error(self.name.data, self._supplier.company_id):
+                raise ValidationError(msg)
 
 
 class DirectoryPickForm(FlaskForm):
@@ -209,14 +195,8 @@ class CompanyForm(_ContactFieldsForm):
         self._company = company
 
     def validate_name(self, field):
-        other = db.session.scalar(
-            select(Company.id).where(
-                Company.name_key == normalise_name(field.data),
-                Company.id != (self._company.id if self._company else -1),
-            )
-        )
-        if other is not None:
-            raise ValidationError(_l("Another supplier in the directory already has this name."))
+        if msg := company_name_error(field.data, self._company.id if self._company else None):
+            raise ValidationError(msg)
 
 
 class AwardForm(FlaskForm):
@@ -227,7 +207,7 @@ class AwardForm(FlaskForm):
     awarded_at = DateField(_l("Award date"), validators=[Optional()])
     # Required by the route when the chosen offer is not the lowest or is unusually low.
     reason = TextAreaField(
-        _l("Reason for the award"), filters=[_strip], validators=[Length(max=5000)], render_kw={"rows": 3}
+        _l("Reason for the award"), filters=[_strip], validators=[Length(max=MAX_REASON)], render_kw={"rows": 3}
     )
 
 
@@ -246,7 +226,7 @@ class OfferRowForm(Form):
     # No Optional(): it would stop the chain before validate_price can require a price.
     price = MoneyField(_l("Net price"))
     received_at = DateField(_l("Received on"), validators=[Optional()])
-    notes = StringField(_l("Notes"), filters=[_strip], validators=[Length(max=2000)])
+    notes = StringField(_l("Notes"), filters=[_strip], validators=[Length(max=MAX_NOTES)])
 
     def validate_price(self, field):
         if self.status.data != "received":

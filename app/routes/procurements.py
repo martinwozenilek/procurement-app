@@ -5,12 +5,12 @@ from flask import Blueprint, current_app, flash, redirect, render_template, requ
 from flask_babel import gettext as _
 from flask_login import current_user
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..forms import ProcurementForm, reference_format_hint, reference_no_template
+from ..forms import ProcurementForm, apply_service_errors, reference_format_hint, reference_no_template
 from ..models import Procurement
-from ..services.procurements import ListFilters, list_query
+from ..services.errors import ValidationFailed
+from ..services.procurements import ListFilters, ProcurementData, delete_procurement, list_query, save_procurement
 
 bp = Blueprint("procurements", __name__)
 
@@ -41,13 +41,9 @@ def new():
         form.reference_no.data = reference_no_template(current_app.config["REFERENCE_PREFIX"], date.today().year)
         form.cost_estimate.data = 0
         form.vat_rate.data = Decimal(current_app.config["DEFAULT_VAT_RATE"])
-    if form.validate_on_submit():
-        procurement = Procurement(created_by_id=current_user.id)
-        _fill(procurement, form)
-        db.session.add(procurement)
-        if _commit(form):
-            flash(_("Procurement %(ref)s created.", ref=procurement.reference_no), "success")
-            return redirect(url_for("suppliers.index", id=procurement.id))
+    if form.validate_on_submit() and (procurement := _save(None, form)):
+        flash(_("Procurement %(ref)s created.", ref=procurement.reference_no), "success")
+        return redirect(url_for("suppliers.index", id=procurement.id))
     return _render_form(form, None)
 
 
@@ -61,11 +57,9 @@ def edit(id: int):
         form.description.data = procurement.description
         form.cost_estimate.data = procurement.cost_estimate_cents
         form.vat_rate.data = procurement.vat_rate
-    if form.validate_on_submit():
-        _fill(procurement, form)
-        if _commit(form):
-            flash(_("Changes saved."), "success")
-            return redirect(url_for("procurements.edit", id=procurement.id))
+    if form.validate_on_submit() and _save(procurement, form):
+        flash(_("Changes saved."), "success")
+        return redirect(url_for("procurements.edit", id=procurement.id))
     return _render_form(form, procurement)
 
 
@@ -73,26 +67,20 @@ def edit(id: int):
 def delete(id: int):
     procurement = db.get_or_404(Procurement, id)
     ref = procurement.reference_no
-    db.session.delete(procurement)
-    db.session.commit()
+    delete_procurement(procurement)
     flash(_("Procurement %(ref)s deleted.", ref=ref), "success")
     return redirect(url_for("procurements.index"))
 
 
-def _fill(procurement: Procurement, form: ProcurementForm) -> None:
-    procurement.reference_no = form.reference_no.data
-    procurement.title = form.title.data.strip()
-    procurement.description = (form.description.data or "").strip()
-    procurement.cost_estimate_cents = form.cost_estimate.data
-    procurement.vat_rate = form.vat_rate.data
-
-
-def _commit(form: ProcurementForm) -> bool:
-    """Commit; on a unique-constraint race, show it as a form error instead of a 500."""
+def _save(procurement: Procurement | None, form: ProcurementForm) -> Procurement | None:
+    """Save through the shared service; its errors are shown on the form."""
+    data = ProcurementData(
+        reference_no=form.reference_no.data, title=form.title.data, description=form.description.data or "",
+        cost_estimate_cents=form.cost_estimate.data, vat_rate=form.vat_rate.data,
+    )
     try:
-        db.session.commit()
-        return True
-    except IntegrityError:
-        db.session.rollback()
-        form.reference_no.errors.append(_("This reference number is already in use."))
-        return False
+        return save_procurement(procurement, data, current_app.config["REFERENCE_PREFIX"], current_user.id)
+    except ValidationFailed as e:
+        for msg in apply_service_errors(form, e, {"cost_estimate_cents": "cost_estimate"}):
+            flash(msg, "error")
+        return None

@@ -2,13 +2,15 @@
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_babel import gettext as _
-from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..forms import CompanyForm
+from ..forms import CompanyForm, apply_service_errors
 from ..models import Company
-from ..services.companies import SORTS, STATUS_FILTERS, list_query, participations
-from ..services.directory import normalise_name
+from ..services.companies import (
+    SORTS, STATUS_FILTERS, delete_company, list_query, participations, save_company, set_active,
+)
+from ..services.contacts import CONTACT_FIELDS
+from ..services.errors import Conflict, ValidationFailed
 
 bp = Blueprint("companies", __name__, url_prefix="/companies")
 
@@ -27,13 +29,9 @@ def index():
 def new():
     """Add a supplier to the directory without adding it to a procurement."""
     form = CompanyForm()
-    if form.validate_on_submit():
-        company = Company()
-        _fill(company, form)
-        db.session.add(company)
-        if _commit(form):
-            flash(_("Supplier %(name)s added to the directory.", name=company.name), "success")
-            return redirect(url_for("companies.detail", company_id=company.id))
+    if form.validate_on_submit() and (company := _save(None, form)):
+        flash(_("Supplier %(name)s added to the directory.", name=company.name), "success")
+        return redirect(url_for("companies.detail", company_id=company.id))
     return render_template("companies/edit.html", company=None, form=form)
 
 
@@ -51,19 +49,16 @@ def detail(company_id: int):
 def edit(company_id: int):
     company = db.get_or_404(Company, company_id)
     form = CompanyForm(company=company, obj=company)
-    if form.validate_on_submit():
-        _fill(company, form)
-        if _commit(form):
-            flash(_("Supplier %(name)s saved.", name=company.name), "success")
-            return redirect(url_for("companies.detail", company_id=company.id))
+    if form.validate_on_submit() and _save(company, form):
+        flash(_("Supplier %(name)s saved.", name=company.name), "success")
+        return redirect(url_for("companies.detail", company_id=company.id))
     return render_template("companies/edit.html", company=company, form=form)
 
 
 @bp.post("/<int:company_id>/archive")
 def archive(company_id: int):
     company = db.get_or_404(Company, company_id)
-    company.is_active = request.form.get("active") == "1"
-    db.session.commit()
+    set_active(company, request.form.get("active") == "1")
     if company.is_active:
         flash(_("Supplier %(name)s reactivated.", name=company.name), "success")
     else:
@@ -75,30 +70,20 @@ def archive(company_id: int):
 @bp.post("/<int:company_id>/delete")
 def delete(company_id: int):
     company = db.get_or_404(Company, company_id)
-    if company.suppliers:
-        flash(_("%(name)s takes part in procurements and cannot be deleted. Archive it instead.",
-                name=company.name), "error")
-        return redirect(url_for("companies.detail", company_id=company.id))
     name = company.name
-    db.session.delete(company)
-    db.session.commit()
+    try:
+        delete_company(company)
+    except Conflict as e:
+        flash(e.message, "error")
+        return redirect(url_for("companies.detail", company_id=company.id))
     flash(_("Supplier %(name)s deleted.", name=name), "success")
     return redirect(url_for("companies.index"))
 
 
-def _fill(company: Company, form: CompanyForm) -> None:
-    for field in Company.FIELDS:
-        setattr(company, field, getattr(form, field).data or "")
-    company.name = " ".join(company.name.split())
-    company.name_key = normalise_name(company.name)
-
-
-def _commit(form: CompanyForm) -> bool:
-    """Commit; on a unique-name race, show it as a form error instead of a 500."""
+def _save(company: Company | None, form: CompanyForm) -> Company | None:
     try:
-        db.session.commit()
-        return True
-    except IntegrityError:
-        db.session.rollback()
-        form.name.errors.append(_("Another supplier in the directory already has this name."))
-        return False
+        return save_company(company, {f: getattr(form, f).data for f in CONTACT_FIELDS})
+    except ValidationFailed as e:
+        for msg in apply_service_errors(form, e):
+            flash(msg, "error")
+        return None

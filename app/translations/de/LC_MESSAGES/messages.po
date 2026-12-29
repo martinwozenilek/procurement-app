@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 11:13+0100\n"
+"POT-Creation-Date: 2026-12-29 14:27+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -66,213 +66,178 @@ msgstr "Etwas ist schiefgelaufen"
 msgid "An unexpected error occurred. Please try again."
 msgstr "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
 
-#: app/errors.py:28
+#: app/errors.py:33
 msgid "The form has expired"
 msgstr "Das Formular ist abgelaufen"
 
-#: app/errors.py:29
+#: app/errors.py:34
 msgid "Please go back, reload the page and try again. Your input was not saved."
 msgstr ""
 "Bitte gehen Sie zurück, laden Sie die Seite neu und versuchen Sie es "
 "erneut. Ihre Eingaben wurden nicht gespeichert."
 
-#: app/forms.py:86
+#: app/forms.py:87
 msgid "Username"
 msgstr "Benutzername"
 
-#: app/forms.py:87
+#: app/forms.py:88
 msgid "Password"
 msgstr "Passwort"
 
-#: app/forms.py:96
-msgid "year"
-msgstr "Jahr"
-
-#: app/forms.py:96
-msgid "ID"
-msgstr "ID"
-
-#: app/forms.py:111 app/templates/companies/detail.html:32
+#: app/forms.py:114 app/templates/companies/detail.html:32
 #: app/templates/companies/detail.html:69
 #: app/templates/pdf/documentation.html:52
 #: app/templates/procurements/index.html:32
 msgid "Reference no."
 msgstr "Vergabenummer"
 
-#: app/forms.py:112 app/templates/companies/detail.html:33
+#: app/forms.py:115 app/templates/companies/detail.html:33
 #: app/templates/companies/detail.html:70
 #: app/templates/pdf/documentation.html:53
 #: app/templates/procurements/index.html:33
 msgid "Title"
 msgstr "Titel"
 
-#: app/forms.py:113 app/templates/pdf/documentation.html:56
+#: app/forms.py:116 app/templates/pdf/documentation.html:56
 msgid "Description"
 msgstr "Beschreibung"
 
-#: app/forms.py:115
+#: app/forms.py:118
 msgid "Cost estimate (net, €)"
 msgstr "Kostenschätzung (netto, €)"
 
-#: app/forms.py:118 app/forms.py:257
+#: app/forms.py:121 app/forms.py:237 app/services/procurements.py:212
+#: app/services/procurements.py:262
 msgid "Must not be negative."
 msgstr "Darf nicht negativ sein."
 
-#: app/forms.py:122
+#: app/forms.py:125
 msgid "VAT rate (%)"
 msgstr "MwSt.-Satz (%)"
 
-#: app/forms.py:124
+#: app/forms.py:127 app/services/procurements.py:214
 msgid "Must be between 0 and 100."
 msgstr "Muss zwischen 0 und 100 liegen."
 
-#: app/forms.py:135
-#, python-format
-msgid "Use the format %(format)s, e.g. %(example)s."
-msgstr "Verwenden Sie das Format %(format)s, z. B. %(example)s."
-
-#: app/forms.py:140 app/routes/procurements.py:149
-msgid "This reference number is already in use."
-msgstr "Diese Vergabenummer ist bereits vergeben."
-
-#: app/forms.py:154 app/templates/companies/index.html:18
+#: app/forms.py:153 app/templates/companies/index.html:18
 #: app/templates/companies/index.html:28
 #: app/templates/pdf/documentation.html:64
 #: app/templates/suppliers/index.html:19
 msgid "Name"
 msgstr "Name"
 
-#: app/forms.py:155
+#: app/forms.py:154
 msgid "Contact person"
 msgstr "Ansprechpartner"
 
-#: app/forms.py:157
+#: app/forms.py:156
 msgid "Email"
 msgstr "E-Mail"
 
-#: app/forms.py:159
+#: app/forms.py:158 app/services/contacts.py:29
 msgid "Not a valid email address."
 msgstr "Keine gültige E-Mail-Adresse."
 
-#: app/forms.py:162
+#: app/forms.py:161
 msgid "Phone"
 msgstr "Telefon"
 
-#: app/forms.py:163 app/templates/pdf/documentation.html:64
+#: app/forms.py:162 app/templates/pdf/documentation.html:64
 msgid "Address"
 msgstr "Adresse"
 
-#: app/forms.py:168
+#: app/forms.py:167
 msgid "Also update the entry in the supplier directory"
 msgstr "Auch den Eintrag im Lieferantenverzeichnis ändern"
 
-#: app/forms.py:184 app/routes/suppliers.py:92 app/routes/suppliers.py:142
-msgid "This procurement already has a supplier with this name."
-msgstr "Diese Vergabe hat bereits einen Lieferanten mit diesem Namen."
-
-#: app/forms.py:197 app/forms.py:219 app/routes/companies.py:169
-msgid "Another supplier in the directory already has this name."
-msgstr ""
-"Im Lieferantenverzeichnis gibt es bereits einen Lieferanten mit diesem "
-"Namen."
-
-#: app/forms.py:203
+#: app/forms.py:189
 msgid "From the supplier directory"
 msgstr "Aus dem Lieferantenverzeichnis"
 
-#: app/forms.py:226 app/templates/pdf/documentation.html:129
+#: app/forms.py:206 app/templates/pdf/documentation.html:129
 msgid "Award to"
 msgstr "Zuschlag an"
 
-#: app/forms.py:227 app/templates/companies/detail.html:34
+#: app/forms.py:207 app/templates/companies/detail.html:34
 #: app/templates/pdf/documentation.html:130
 msgid "Award date"
 msgstr "Zuschlagsdatum"
 
-#: app/forms.py:230 app/templates/pdf/documentation.html:142
+#: app/forms.py:210 app/templates/pdf/documentation.html:142
 msgid "Reason for the award"
 msgstr "Begründung des Zuschlags"
 
-#: app/forms.py:239 app/templates/offers/index.html:88
+#: app/forms.py:219 app/templates/offers/index.html:88
 #: app/templates/pdf/documentation.html:93
 msgid "Status"
 msgstr "Status"
 
-#: app/forms.py:241 app/templates/_offer_status.html:4
+#: app/forms.py:221 app/templates/_offer_status.html:4
 msgid "Pending"
 msgstr "Ausstehend"
 
-#: app/forms.py:242 app/templates/_offer_status.html:6
+#: app/forms.py:222 app/templates/_offer_status.html:6
 msgid "Received"
 msgstr "Eingegangen"
 
-#: app/forms.py:243 app/templates/_offer_status.html:8
+#: app/forms.py:223 app/templates/_offer_status.html:8
 msgid "No offer"
 msgstr "Kein Angebot"
 
-#: app/forms.py:247
+#: app/forms.py:227
 msgid "Net price"
 msgstr "Nettopreis"
 
-#: app/forms.py:248 app/templates/offers/index.html:114
+#: app/forms.py:228 app/templates/offers/index.html:114
 #: app/templates/pdf/documentation.html:94
 msgid "Received on"
 msgstr "Eingegangen am"
 
-#: app/forms.py:249 app/templates/offers/index.html:109
+#: app/forms.py:229 app/templates/offers/index.html:109
 msgid "Notes"
 msgstr "Notizen"
 
-#: app/forms.py:255
+#: app/forms.py:235 app/services/procurements.py:260
 msgid "Enter the net price."
 msgstr "Bitte den Nettopreis eingeben."
 
-#: app/i18n.py:72 app/i18n.py:76 app/i18n.py:78
+#: app/i18n.py:75 app/i18n.py:79 app/i18n.py:81
 msgid "Not a valid number."
 msgstr "Keine gültige Zahl."
 
-#: app/i18n.py:80
+#: app/i18n.py:83
 #, python-format
 msgid "At most %(places)d decimal places."
 msgstr "Höchstens %(places)d Nachkommastellen."
 
-#: app/routes/companies.py:83
+#: app/routes/companies.py:33
 #, python-format
 msgid "Supplier %(name)s added to the directory."
 msgstr "Lieferant %(name)s in das Verzeichnis aufgenommen."
 
-#: app/routes/companies.py:123 app/routes/suppliers.py:108
+#: app/routes/companies.py:53 app/routes/suppliers.py:90
 #, python-format
 msgid "Supplier %(name)s saved."
 msgstr "Lieferant %(name)s gespeichert."
 
-#: app/routes/companies.py:134
+#: app/routes/companies.py:63
 #, python-format
 msgid "Supplier %(name)s reactivated."
 msgstr "Lieferant %(name)s wieder aktiviert."
 
-#: app/routes/companies.py:136
+#: app/routes/companies.py:65
 #, python-format
 msgid "Supplier %(name)s archived. It is no longer offered for new procurements."
 msgstr ""
 "Lieferant %(name)s archiviert. Er wird für neue Vergaben nicht mehr "
 "angeboten."
 
-#: app/routes/companies.py:145
-#, python-format
-msgid ""
-"%(name)s takes part in procurements and cannot be deleted. Archive it "
-"instead."
-msgstr ""
-"%(name)s ist an Vergaben beteiligt und kann nicht gelöscht werden. "
-"Archivieren Sie den Lieferanten stattdessen."
-
-#: app/routes/companies.py:151 app/routes/suppliers.py:126
+#: app/routes/companies.py:79 app/routes/suppliers.py:102
 #, python-format
 msgid "Supplier %(name)s deleted."
 msgstr "Lieferant %(name)s gelöscht."
 
-#: app/routes/offers.py:63
+#: app/routes/offers.py:51
 #, python-format
 msgid ""
 "The award to %(name)s was removed because its offer is no longer marked "
@@ -281,44 +246,36 @@ msgstr ""
 "Der Zuschlag an %(name)s wurde entfernt, weil das Angebot nicht mehr als "
 "eingegangen markiert ist."
 
-#: app/routes/offers.py:66
+#: app/routes/offers.py:53
 msgid "Offers saved."
 msgstr "Angebote gespeichert."
 
-#: app/routes/offers.py:112
+#: app/routes/offers.py:99
 msgid "The award could not be saved. Choose a supplier with a received offer."
 msgstr ""
 "Der Zuschlag konnte nicht gespeichert werden. Wählen Sie einen "
 "Lieferanten mit eingegangenem Angebot."
 
-#: app/routes/offers.py:118
+#: app/routes/offers.py:103
 msgid "Award removed."
 msgstr "Zuschlag entfernt."
 
-#: app/routes/offers.py:123
-msgid ""
-"Enter a reason: the chosen offer is not the lowest or is flagged as "
-"unusually low."
-msgstr ""
-"Bitte eine Begründung angeben: Das gewählte Angebot ist nicht das "
-"niedrigste oder als ungewöhnlich niedrig markiert."
-
-#: app/routes/offers.py:130
+#: app/routes/offers.py:115
 #, python-format
 msgid "Award to %(name)s saved."
 msgstr "Zuschlag an %(name)s gespeichert."
 
-#: app/routes/offers.py:146
+#: app/routes/offers.py:126
 msgid "No award yet"
 msgstr "Noch kein Zuschlag"
 
-#: app/routes/offers.py:159
+#: app/routes/offers.py:135
 msgid "The award does not go to the lowest offer. Give the reason for the award."
 msgstr ""
 "Der Zuschlag geht nicht an das niedrigste Angebot. Geben Sie eine "
 "Begründung an."
 
-#: app/routes/offers.py:161
+#: app/routes/offers.py:137
 msgid ""
 "The awarded offer is flagged as unusually low. Check it before awarding "
 "(§ 60 VgV, § 44 UVgO)."
@@ -326,25 +283,25 @@ msgstr ""
 "Das bezuschlagte Angebot ist als ungewöhnlich niedrig markiert. Prüfen "
 "Sie es vor dem Zuschlag (§ 60 VgV, § 44 UVgO)."
 
-#: app/routes/offers.py:193
+#: app/routes/offers.py:156
 msgid "The documentation can be exported once the award has been made."
 msgstr "Die Dokumentation kann erst nach dem Zuschlag exportiert werden."
 
-#: app/routes/offers.py:201 app/templates/pdf/documentation.html:8
+#: app/routes/offers.py:169 app/templates/pdf/documentation.html:8
 #: app/templates/pdf/documentation.html:47
 msgid "Procurement documentation"
 msgstr "Vergabedokumentation"
 
-#: app/routes/procurements.py:101
+#: app/routes/procurements.py:45
 #, python-format
 msgid "Procurement %(ref)s created."
 msgstr "Vergabe %(ref)s angelegt."
 
-#: app/routes/procurements.py:119
+#: app/routes/procurements.py:61
 msgid "Changes saved."
 msgstr "Änderungen gespeichert."
 
-#: app/routes/procurements.py:130
+#: app/routes/procurements.py:71
 #, python-format
 msgid "Procurement %(ref)s deleted."
 msgstr "Vergabe %(ref)s gelöscht."
@@ -361,19 +318,91 @@ msgstr "Hell"
 msgid "Dark"
 msgstr "Dunkel"
 
-#: app/routes/suppliers.py:46 app/routes/suppliers.py:94
+#: app/routes/suppliers.py:38 app/routes/suppliers.py:78
 #, python-format
 msgid "Supplier %(name)s added."
 msgstr "Lieferant %(name)s hinzugefügt."
 
-#: app/routes/suppliers.py:82
+#: app/routes/suppliers.py:69
 msgid "Choose a supplier from the directory."
 msgstr "Wählen Sie einen Lieferanten aus dem Lieferantenverzeichnis."
 
-#: app/routes/suppliers.py:123
+#: app/routes/suppliers.py:101
 #, python-format
 msgid "The award to %(name)s was removed."
 msgstr "Der Zuschlag an %(name)s wurde entfernt."
+
+#: app/services/companies.py:132
+#, python-format
+msgid ""
+"%(name)s takes part in procurements and cannot be deleted. Archive it "
+"instead."
+msgstr ""
+"%(name)s ist an Vergaben beteiligt und kann nicht gelöscht werden. "
+"Archivieren Sie den Lieferanten stattdessen."
+
+#: app/services/contacts.py:24 app/services/procurements.py:174
+#: app/services/procurements.py:208
+msgid "This field is required."
+msgstr "Dieses Feld ist erforderlich."
+
+#: app/services/contacts.py:27 app/services/procurements.py:176
+#: app/services/procurements.py:210 app/services/procurements.py:264
+#: app/services/procurements.py:326
+#, python-format
+msgid "At most %(max)s characters."
+msgstr "Höchstens %(max)s Zeichen."
+
+#: app/services/procurements.py:167
+msgid "year"
+msgstr "Jahr"
+
+#: app/services/procurements.py:167
+msgid "ID"
+msgstr "ID"
+
+#: app/services/procurements.py:179
+#, python-format
+msgid "Use the format %(format)s, e.g. %(example)s."
+msgstr "Verwenden Sie das Format %(format)s, z. B. %(example)s."
+
+#: app/services/procurements.py:184 app/services/procurements.py:229
+msgid "This reference number is already in use."
+msgstr "Diese Vergabenummer ist bereits vergeben."
+
+#: app/services/procurements.py:257
+msgid "Not a valid choice."
+msgstr "Keine gültige Auswahl."
+
+#: app/services/procurements.py:319
+msgid "Choose a supplier with a received offer."
+msgstr "Wählen Sie einen Lieferanten mit eingegangenem Angebot."
+
+#: app/services/procurements.py:324
+msgid ""
+"Enter a reason: the chosen offer is not the lowest or is flagged as "
+"unusually low."
+msgstr ""
+"Bitte eine Begründung angeben: Das gewählte Angebot ist nicht das "
+"niedrigste oder als ungewöhnlich niedrig markiert."
+
+#: app/services/suppliers.py:14
+msgid "This procurement already has a supplier with this name."
+msgstr "Diese Vergabe hat bereits einen Lieferanten mit diesem Namen."
+
+#: app/services/suppliers.py:15
+msgid "Another supplier in the directory already has this name."
+msgstr ""
+"Im Lieferantenverzeichnis gibt es bereits einen Lieferanten mit diesem "
+"Namen."
+
+#: app/services/suppliers.py:57 app/services/suppliers.py:71
+msgid "This supplier is already part of the procurement."
+msgstr "Dieser Lieferant ist bereits Teil der Vergabe."
+
+#: app/services/suppliers.py:66
+msgid "This supplier is archived."
+msgstr "Dieser Lieferant ist archiviert."
 
 #: app/templates/_min_suppliers.html:4
 #, python-format
@@ -391,7 +420,7 @@ msgstr ""
 msgid "General"
 msgstr "Allgemein"
 
-#: app/templates/_stepper.html:7 app/templates/offers/index.html:207
+#: app/templates/_stepper.html:7 app/templates/offers/index.html:205
 #: app/templates/procurements/index.html:36
 #: app/templates/suppliers/index.html:6
 msgid "Suppliers"
@@ -653,7 +682,7 @@ msgid "Cost estimate"
 msgstr "Kostenschätzung"
 
 #: app/templates/offers/index.html:40 app/templates/offers/index.html:46
-#: app/templates/offers/index.html:178 app/templates/pdf/documentation.html:57
+#: app/templates/offers/index.html:175 app/templates/pdf/documentation.html:57
 #: app/templates/pdf/documentation.html:132
 msgid "net"
 msgstr "netto"
@@ -665,7 +694,7 @@ msgid "gross"
 msgstr "brutto"
 
 #: app/templates/offers/index.html:43 app/templates/offers/index.html:102
-#: app/templates/offers/index.html:179
+#: app/templates/offers/index.html:176
 msgid "Best offer"
 msgstr "Bestes Angebot"
 
@@ -749,27 +778,23 @@ msgstr "Eingegangen am (%(name)s)"
 msgid "Net price for %(name)s"
 msgstr "Nettopreis von %(name)s"
 
-#: app/templates/offers/index.html:139 app/templates/offers/index.html:180
+#: app/templates/offers/index.html:139 app/templates/offers/index.html:177
 #: app/templates/pdf/documentation.html:109
 msgid "Unusually low"
 msgstr "Ungewöhnlich niedrig"
 
-#: app/templates/offers/index.html:159
+#: app/templates/offers/index.html:158
 #, python-format
 msgid "Awarded to %(name)s on %(date)s."
 msgstr "Zuschlag an %(name)s am %(date)s."
 
 #: app/templates/offers/index.html:160
-msgid "Documentation (PDF)"
-msgstr "Vergabedokumentation (PDF)"
-
-#: app/templates/offers/index.html:163
 msgid "No award yet. The lowest offer is pre-selected as a suggestion."
 msgstr ""
 "Noch kein Zuschlag. Das niedrigste Angebot ist als Vorschlag "
 "vorausgewählt."
 
-#: app/templates/offers/index.html:189
+#: app/templates/offers/index.html:186
 msgid ""
 "Required if the award does not go to the lowest offer or goes to an "
 "unusually low one. It appears in the documentation."
@@ -778,15 +803,19 @@ msgstr ""
 "ungewöhnlich niedriges Angebot geht. Erscheint in der "
 "Vergabedokumentation."
 
-#: app/templates/offers/index.html:191
+#: app/templates/offers/index.html:188
 msgid "Save award"
 msgstr "Zuschlag speichern"
 
-#: app/templates/offers/index.html:195
+#: app/templates/offers/index.html:189
+msgid "Documentation (PDF)"
+msgstr "Vergabedokumentation (PDF)"
+
+#: app/templates/offers/index.html:193
 msgid "An award needs at least one received offer."
 msgstr "Für einen Zuschlag ist mindestens ein eingegangenes Angebot nötig."
 
-#: app/templates/offers/index.html:200 app/templates/pdf/documentation.html:123
+#: app/templates/offers/index.html:198 app/templates/pdf/documentation.html:123
 msgid ""
 "Best offer: the lowest net price among the offers received. Tied prices "
 "are all marked."
@@ -794,12 +823,12 @@ msgstr ""
 "Bestes Angebot: der niedrigste Nettopreis unter den eingegangenen "
 "Angeboten. Bei Gleichstand werden alle markiert."
 
-#: app/templates/offers/index.html:201
+#: app/templates/offers/index.html:199
 #, python-format
 msgid "Δ to estimate: green up to %(green)s, yellow up to %(yellow)s, red above."
 msgstr "Δ zur Schätzung: grün bis %(green)s, gelb bis %(yellow)s, rot darüber."
 
-#: app/templates/offers/index.html:202 app/templates/pdf/documentation.html:124
+#: app/templates/offers/index.html:200 app/templates/pdf/documentation.html:124
 #, python-format
 msgid ""
 "Unusually low: at least %(next)s below the next higher offer, or at least"
@@ -1027,3 +1056,4 @@ msgstr "Lieferant hinzufügen"
 
 #~ msgid "Continue to offers"
 #~ msgstr "Weiter zu den Angeboten"
+

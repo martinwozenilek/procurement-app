@@ -2,13 +2,16 @@
 
 from dataclasses import dataclass
 
+from flask_babel import lazy_gettext as _l
 from sqlalchemy import Select, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased, selectinload
 
 from ..extensions import db
 from ..models import Company, Offer, Procurement, Supplier
 from .comparison import gross
 from .directory import normalise_name
+from .errors import Conflict, ValidationFailed, add_error, raise_if
 
 SORTS = ("won", "name")
 STATUS_FILTERS = ("active", "archived", "all")
@@ -85,3 +88,49 @@ def participations(company: Company) -> tuple[list[Participation], list[Particip
                             r.procurement.reference_no), reverse=True)
     other.sort(key=lambda r: r.procurement.created_at, reverse=True)
     return won, other
+
+
+# --- writing ------------------------------------------------------------------
+
+def save_company(company: Company | None, fields: dict, is_active: bool | None = None) -> Company:
+    """Create (company=None) or update a directory entry. Existing suppliers keep their copy."""
+    from .contacts import clean_contact, validate_contact
+    from .suppliers import DIRECTORY_NAME_TAKEN, company_name_error
+
+    data = clean_contact(fields)
+    errors: dict = {}
+    validate_contact(data, errors)
+    if data["name"] and (msg := company_name_error(data["name"], company.id if company else None)):
+        add_error(errors, "name", msg)
+    raise_if(errors)
+    if company is None:
+        company = Company()
+        db.session.add(company)
+    for field, value in data.items():
+        setattr(company, field, value)
+    company.name_key = normalise_name(company.name)
+    if is_active is not None:
+        company.is_active = is_active
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        raise ValidationFailed({"name": [DIRECTORY_NAME_TAKEN]})
+    return company
+
+
+def set_active(company: Company, active: bool) -> None:
+    """Archived companies are no longer offered for new procurements."""
+    company.is_active = active
+    db.session.commit()
+
+
+def delete_company(company: Company) -> None:
+    """Only without suppliers (the FK is RESTRICT); otherwise archive it."""
+    if company.suppliers:
+        raise Conflict(
+            _l("%(name)s takes part in procurements and cannot be deleted. Archive it instead.", name=company.name),
+            "has_suppliers",
+        )
+    db.session.delete(company)
+    db.session.commit()

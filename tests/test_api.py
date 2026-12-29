@@ -89,8 +89,8 @@ def test_unknown_api_url_gives_json_404(api):
     assert resp.status_code == 404 and resp.json["error"]["code"] == "not_found"
 
 
-def test_post_not_allowed(client, token):
-    resp = client.post("/api/v1/procurements", headers={"Authorization": f"Bearer {token}"}, json={})
+def test_method_not_allowed(client, token):
+    resp = client.post("/api/v1/me", headers={"Authorization": f"Bearer {token}"}, json={})
     assert resp.status_code == 405 and resp.is_json
 
 
@@ -223,10 +223,12 @@ def test_openapi_covers_every_route(app, client):
     spec = client.get("/api/v1/openapi.json").json  # no token needed
     documented = set(spec["paths"])
     routes = {
-        re.sub(r"<(?:int:)?(\w+)>", r"{\1}", r.rule.removeprefix("/api/v1"))
+        (re.sub(r"<(?:int:)?(\w+)>", r"{\1}", r.rule.removeprefix("/api/v1")), m.lower())
         for r in app.url_map.iter_rules() if r.endpoint.startswith("api.")
+        for m in r.methods - {"HEAD", "OPTIONS"}
     }
-    assert routes == documented
+    assert routes == {(path, m) for path, ops in spec["paths"].items() for m in ops}
+    assert {p for p, _ in routes} == documented
 
 
 def test_cli_create_list_revoke(app, db, user):

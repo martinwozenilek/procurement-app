@@ -58,6 +58,10 @@ def _page(query):
     return rows, {"total": total, "limit": limit, "offset": offset}
 
 
+def get_or_404(model, id_: int, what: str):
+    return _get(model, id_, what)
+
+
 def _get(model, id_: int, what: str):
     obj = db.session.get(model, id_)
     if obj is None:
@@ -106,7 +110,10 @@ def procurements():
 
 @bp.get("/procurements/<int:id>")
 def procurement(id: int):
-    p = _get(Procurement, id, "Procurement")
+    return jsonify(procurement_body(_get(Procurement, id, "Procurement")))
+
+
+def procurement_body(p: Procurement) -> dict:
     suppliers = suppliers_of(p.id)
     received = [s for s in suppliers if s.offer and s.offer.status == "received"]
     body = schemas.procurement_summary(
@@ -115,7 +122,7 @@ def procurement(id: int):
     body["description"] = p.description
     body["suppliers"] = [schemas.supplier(s, p.vat_rate) for s in suppliers]
     body["below_min_suppliers"] = 0 < len(suppliers) < current_app.config["MIN_SUPPLIERS"]
-    return jsonify(body)
+    return body
 
 
 @bp.get("/procurements/<int:id>/comparison")
@@ -161,7 +168,10 @@ def companies():
 
 @bp.get("/companies/<int:company_id>")
 def company(company_id: int):
-    c = _get(Company, company_id, "Company")
+    return jsonify(company_body(_get(Company, company_id, "Company")))
+
+
+def company_body(c: Company) -> dict:
     won, other = company_service.participations(c)
 
     def item(r):
@@ -181,7 +191,7 @@ def company(company_id: int):
          "awarded_to_other": r.procurement.awarded_supplier_id is not None}
         for r in other
     ]
-    return jsonify(body)
+    return body
 
 
 @bp.get("/openapi.json")
