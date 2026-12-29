@@ -240,6 +240,10 @@ Invalid input gives `422` with a message per field, a clash with the current sta
 
 The API runs over plain HTTP for now, so tokens travel unencrypted on the internal network; a TLS reverse proxy is planned.
 
+### MCP server
+
+`mcp-server/` is an MCP server (package `procurement-mcp`) that gives AI assistants tools over the JSON API: read procurements, comparisons and the directory, and create procurements, add suppliers, record offers and make the award (no deletes). Each user runs it on their own machine with their own API token; see `mcp-server/README.md` for the client configuration.
+
 ## License
 
 Licensed under the [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).

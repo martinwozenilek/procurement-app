@@ -149,7 +149,7 @@ procurement-app/
 9. **Supplier directory and awards** ✅ (2026-12-26): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
 10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
-12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), both on branch `api`; 12c MCP server open
+12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), **12c MCP server** ✅ (2026-12-29); all on branch `api`
 
 ## Milestone 8 (draft): import suppliers from GLPI
 
@@ -377,7 +377,15 @@ All write endpoints of the list below, plus `GET .../suppliers/<sid>`. The rules
 
 ### Open questions
 
-None for 12b. For 12c: which tools the MCP server exposes first (proposed: read tools plus create/supplier/offer/award, no deletes).
+None.
+
+### 12c as built (2026-12-29)
+
+- `mcp-server/` is its own package (`procurement-mcp`) in a uv workspace, so client machines can install it without Flask: `uvx --from git+…#subdirectory=mcp-server procurement-mcp`. MCP Python SDK 2.x.
+- It only calls the HTTP API with the user's token (`PROCUREMENT_API_URL`, `PROCUREMENT_API_TOKEN`); each user runs it locally over stdio with their own token, so actions stay attributed to the right user. Streamable HTTP is available but binds localhost by default, because it has no auth of its own.
+- Tools: `whoami`, `get_config`, `list_procurements`, `get_procurement`, `get_comparison`, `list_companies`, `get_company`, `create_procurement`, `update_procurement`, `add_supplier`, `update_supplier`, `record_offer`, `set_award`, `remove_award`, `create_company`, `update_company`. **No delete tools** (use the web or the API). Resources: the OpenAPI spec and single procurements.
+- Money stays in integer cents (same as the API); the server instructions and tool descriptions say so with an example. The instructions tell the model to ask the user for an award reason instead of inventing one, and to confirm before changing data.
+- Not included: the PDF (binary; download it from the app or the API).
 
 ## Later
 
