@@ -2,38 +2,15 @@
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_babel import gettext as _
-from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import aliased, selectinload
 
 from ..extensions import db
 from ..forms import CompanyForm
-from ..models import Company, Offer, Procurement, Supplier
-from ..services.comparison import gross
+from ..models import Company
+from ..services.companies import SORTS, STATUS_FILTERS, list_query, participations
 from ..services.directory import normalise_name
 
 bp = Blueprint("companies", __name__, url_prefix="/companies")
-
-SORTS = ("won", "name")
-FILTERS = ("active", "archived", "all")
-
-
-def _won_stats():
-    """Per company: number of awards won, total awarded net value, last award date."""
-    awarded = aliased(Supplier)
-    return (
-        select(
-            awarded.company_id.label("company_id"),
-            func.count(Procurement.id).label("won"),
-            func.coalesce(func.sum(Offer.price_cents), 0).label("won_cents"),
-            func.max(Procurement.awarded_at).label("last_award"),
-        )
-        .join(awarded, Procurement.awarded_supplier_id == awarded.id)
-        .join(Offer, Offer.supplier_id == awarded.id)
-        .group_by(awarded.company_id)
-        .subquery()
-    )
-
 
 @bp.get("")
 def index():
@@ -41,33 +18,8 @@ def index():
     sort = request.args.get("sort", "won")
     sort = sort if sort in SORTS else "won"
     status = request.args.get("status", "active")
-    status = status if status in FILTERS else "active"
-
-    stats = _won_stats()
-    participations = (
-        select(func.count(Supplier.id)).where(Supplier.company_id == Company.id).scalar_subquery()
-    )
-    won = func.coalesce(stats.c.won, 0)
-    query = select(
-        Company,
-        participations.label("participations"),
-        won.label("won"),
-        func.coalesce(stats.c.won_cents, 0).label("won_cents"),
-        stats.c.last_award,
-    ).outerjoin(stats, stats.c.company_id == Company.id)
-    if q:
-        pattern = "%" + normalise_name(q).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        query = query.where(Company.name_key.like(pattern, escape="\\"))
-    if status == "active":
-        query = query.where(Company.is_active)
-    elif status == "archived":
-        query = query.where(~Company.is_active)
-    if sort == "won":
-        query = query.order_by(won.desc(), Company.name_key)
-    else:
-        query = query.order_by(Company.name_key)
-
-    rows = db.session.execute(query).all()
+    status = status if status in STATUS_FILTERS else "active"
+    rows = db.session.execute(list_query(q, status, sort)).all()
     return render_template("companies/index.html", rows=rows, q=q, sort=sort, status=status)
 
 
@@ -88,26 +40,8 @@ def new():
 @bp.get("/<int:company_id>")
 def detail(company_id: int):
     company = db.get_or_404(Company, company_id)
-    suppliers = db.session.scalars(
-        select(Supplier)
-        .where(Supplier.company_id == company.id)
-        .options(selectinload(Supplier.offer), selectinload(Supplier.procurement))
-    ).all()
-
-    won, other = [], []
-    for s in suppliers:
-        p = s.procurement
-        if p.awarded_supplier_id == s.id:
-            net = s.offer.price_cents if s.offer else None
-            won.append({"procurement": p, "supplier": s, "net": net,
-                        "gross": gross(net, p.vat_rate) if net is not None else None})
-        else:
-            other.append({"procurement": p, "supplier": s})
-    # Newest award first; equal dates by reference number.
-    won.sort(key=lambda r: (r["procurement"].awarded_at.toordinal() if r["procurement"].awarded_at else 0,
-                            r["procurement"].reference_no), reverse=True)
-    other.sort(key=lambda r: r["procurement"].created_at, reverse=True)
-    total_net = sum(r["net"] or 0 for r in won)
+    won, other = participations(company)
+    total_net = sum(r.net or 0 for r in won)
     return render_template(
         "companies/detail.html", company=company, won=won, other=other, total_net=total_net
     )

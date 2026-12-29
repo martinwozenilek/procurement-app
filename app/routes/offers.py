@@ -3,32 +3,18 @@ from datetime import date, datetime
 from flask import Blueprint, current_app, flash, make_response, redirect, render_template, url_for
 from flask_login import current_user
 from flask_babel import gettext as _
-from sqlalchemy import func, select
-from sqlalchemy.orm import selectinload
 
 from ..extensions import db
 from ..forms import AwardForm, OffersForm
 from ..models import Offer, Procurement, Supplier
-from ..services.comparison import ComparisonConfig, OfferInput, Status, compare
+from ..services.comparison import Status
+from ..services.procurements import AwardHint, award_hint_codes, compare_procurement, suppliers_of
 
 bp = Blueprint("offers", __name__, url_prefix="/procurements/<int:id>/offers")
 
 
 def _suppliers(procurement_id: int) -> list[Supplier]:
-    return list(
-        db.session.scalars(
-            select(Supplier)
-            .where(Supplier.procurement_id == procurement_id)
-            .options(selectinload(Supplier.offer))
-            .order_by(func.lower(Supplier.name))
-        )
-    )
-
-
-def _offer_input(supplier: Supplier) -> OfferInput:
-    offer = supplier.offer
-    status = Status(offer.status) if offer else Status.PENDING
-    return OfferInput(supplier.id, supplier.name, status, offer.price_cents if offer else None)
+    return suppliers_of(procurement_id)
 
 
 def _row_data(supplier: Supplier) -> dict:
@@ -132,12 +118,7 @@ def award(id: int):
 
 
 def _compare(procurement: Procurement, suppliers: list[Supplier]):
-    return compare(
-        procurement.cost_estimate_cents,
-        procurement.vat_rate,
-        [_offer_input(s) for s in suppliers],
-        ComparisonConfig.from_mapping(current_app.config),
-    )
+    return compare_procurement(procurement, suppliers, current_app.config)
 
 
 def _award_form(procurement: Procurement, result) -> AwardForm:
@@ -150,16 +131,13 @@ def _award_form(procurement: Procurement, result) -> AwardForm:
 
 
 def award_hints(result, supplier_id: int | None) -> list[str]:
-    """Warnings about awarding to this supplier. They make a reason required, nothing more."""
-    row = next((r for r in result.rows if r.supplier_id == supplier_id), None)
-    if row is None:
-        return []
-    hints = []
-    if not row.is_best:
-        hints.append(_("The award does not go to the lowest offer. Give the reason for the award."))
-    if row.unusually_low:
-        hints.append(_("The awarded offer is flagged as unusually low. Check it before awarding (§ 60 VgV, § 44 UVgO)."))
-    return hints
+    """Translated award warnings for the page and the PDF. The rule is in services/procurements.py."""
+    texts = {
+        AwardHint.NOT_LOWEST: _("The award does not go to the lowest offer. Give the reason for the award."),
+        AwardHint.UNUSUALLY_LOW: _(
+            "The awarded offer is flagged as unusually low. Check it before awarding (§ 60 VgV, § 44 UVgO)."),
+    }
+    return [texts[code] for code in award_hint_codes(result, supplier_id)]
 
 
 def _clear_award(procurement: Procurement) -> None:
@@ -192,7 +170,12 @@ def documentation(id: int):
     if procurement.awarded_supplier_id is None:
         flash(_("The documentation can be exported once the award has been made."), "error")
         return redirect(url_for("offers.index", id=id) + "#award")
-    html = render_documentation_html(procurement)
+    return documentation_response(procurement)
+
+
+def documentation_response(procurement: Procurement, exported_by=None):
+    """The PDF response; shared with the API."""
+    html = render_documentation_html(procurement, exported_by)
     from weasyprint import HTML  # imported here: loading it is slow and only this route needs it
 
     pdf = HTML(string=html, base_url=current_app.root_path).write_pdf()
@@ -208,8 +191,12 @@ def documentation(id: int):
     return response
 
 
-def render_documentation_html(procurement: Procurement) -> str:
-    """The HTML the PDF is made from (also used by the tests)."""
+def render_documentation_html(procurement: Procurement, exported_by=None) -> str:
+    """The HTML the PDF is made from (also used by the tests and the API).
+
+    `exported_by` is the user who signs; defaults to the logged-in user.
+    """
+    user = exported_by or current_user
     suppliers = _suppliers(procurement.id)
     result = _compare(procurement, suppliers)
     by_id = {s.id: s for s in suppliers}
@@ -221,7 +208,7 @@ def render_documentation_html(procurement: Procurement) -> str:
         result=result,
         by_id=by_id,
         awarded_row=awarded_row,
-        exported_by=current_user.display_name or current_user.username,
+        exported_by=user.display_name or user.username,
         exported_at=datetime.now(),
         organisation=current_app.config.get("ORGANISATION_NAME", ""),
         cfg=current_app.config,

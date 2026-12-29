@@ -58,6 +58,8 @@ def require_login():
     """before_request hook: every route except PUBLIC_ENDPOINTS needs a logged-in user."""
     if request.endpoint in PUBLIC_ENDPOINTS or request.endpoint is None:
         return None
+    if request.blueprint == "api":  # the API checks its own bearer token (app/api/__init__.py)
+        return None
     if not current_user.is_authenticated:
         return redirect(url_for("auth.login", next=request.full_path.rstrip("?")))
     return None

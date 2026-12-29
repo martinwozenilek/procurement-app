@@ -44,7 +44,8 @@ def create_app(config_class: type = Config) -> Flask:
 
     from .auth import bp as auth_bp
     from .auth import require_login
-    from .cli import seed_command, user_cli
+    from .api import bp as api_bp
+    from .cli import seed_command, token_cli, user_cli
     from .routes.companies import bp as companies_bp
     from .routes.offers import bp as offers_bp
     from .routes.procurements import bp as procurements_bp
@@ -57,8 +58,11 @@ def create_app(config_class: type = Config) -> Flask:
     app.register_blueprint(offers_bp)
     app.register_blueprint(companies_bp)
     app.register_blueprint(settings_bp)
+    app.register_blueprint(api_bp)
+    csrf.exempt(api_bp)  # token auth, no cookies
     app.before_request(require_login)
     app.cli.add_command(user_cli)
+    app.cli.add_command(token_cli)
     app.cli.add_command(seed_command)
 
     return app

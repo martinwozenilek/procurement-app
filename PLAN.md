@@ -149,7 +149,7 @@ procurement-app/
 9. **Supplier directory and awards** ✅ (2026-12-26): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
 10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
-12. **JSON API** (draft, open questions below): read/write API under `/api/v1` with token auth, as the base for a later MCP server
+12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29, branch `api-read-only`); 12b writes and 12c MCP server open
 
 ## Milestone 8 (draft): import suppliers from GLPI
 
@@ -295,6 +295,16 @@ All answered on 2026-12-26 (see the decisions above): explicit award; a warning 
 
 Goal: a small JSON API over the same data and rules as the web pages, designed so that an MCP server can later be a thin layer on top of it (one MCP tool ≈ one API call).
 
+### Decided (2026-12-29)
+
+- Read-only first (12a), writes later (12b).
+- Tokens only on the command line (`flask token create|list|revoke`), no settings page.
+- Reachable from the whole internal network (same gunicorn bind as the web, `0.0.0.0:8000`).
+- Plain HTTP for now; a TLS reverse proxy comes later.
+- Rules and queries the API needs are moved into `app/services` (done for the procurement list, suppliers, comparison, award hints, directory list and participations).
+
+As built in 12a, differing from the proposal below: error messages are English (stable `code` for clients; not translated), the spec is `app/api/openapi.json` (JSON, not YAML, no extra dependency), the API list defaults to `award=all` and rejects unknown filter values with 400, `/comparison` adds `hints_by_supplier` (whether awarding each received offer would need a reason). `q` uses SQLite `lower()`, so the search is case-insensitive only for ASCII letters.
+
 ### Decisions (proposed)
 
 | Topic | Proposal |
@@ -363,10 +373,7 @@ Token auth (missing, wrong, revoked → 401; session cookie alone does not work)
 
 ### Open questions
 
-1. Tokens via CLI only, or also a page under settings for users to create their own?
-2. Should the API be reachable only from the server/localhost at first (MCP on the same machine), or from the internal network?
-3. Read-only first (milestone 12a), writes later, or both at once?
-4. Is HTTP without TLS acceptable for bearer tokens on the internal network, or put a reverse proxy with TLS in front first?
+None for 12a. For 12b: whether offers are saved per supplier (proposed) and which deletes the API offers.
 
 ## Later
 

@@ -1,0 +1,87 @@
+"""Supplier directory queries shared by the web pages and the API."""
+
+from dataclasses import dataclass
+
+from sqlalchemy import Select, func, select
+from sqlalchemy.orm import aliased, selectinload
+
+from ..extensions import db
+from ..models import Company, Offer, Procurement, Supplier
+from .comparison import gross
+from .directory import normalise_name
+
+SORTS = ("won", "name")
+STATUS_FILTERS = ("active", "archived", "all")
+
+
+def won_stats():
+    """Per company: number of awards won, total awarded net value, last award date."""
+    awarded = aliased(Supplier)
+    return (
+        select(
+            awarded.company_id.label("company_id"),
+            func.count(Procurement.id).label("won"),
+            func.coalesce(func.sum(Offer.price_cents), 0).label("won_cents"),
+            func.max(Procurement.awarded_at).label("last_award"),
+        )
+        .join(awarded, Procurement.awarded_supplier_id == awarded.id)
+        .join(Offer, Offer.supplier_id == awarded.id)
+        .group_by(awarded.company_id)
+        .subquery()
+    )
+
+
+def list_query(q: str = "", status: str = "active", sort: str = "won") -> Select:
+    """Rows of (Company, participations, won, won_cents, last_award)."""
+    stats = won_stats()
+    participations = select(func.count(Supplier.id)).where(Supplier.company_id == Company.id).scalar_subquery()
+    won = func.coalesce(stats.c.won, 0)
+    query = select(
+        Company,
+        participations.label("participations"),
+        won.label("won"),
+        func.coalesce(stats.c.won_cents, 0).label("won_cents"),
+        stats.c.last_award,
+    ).outerjoin(stats, stats.c.company_id == Company.id)
+    if q:
+        pattern = "%" + normalise_name(q).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        query = query.where(Company.name_key.like(pattern, escape="\\"))
+    if status == "active":
+        query = query.where(Company.is_active)
+    elif status == "archived":
+        query = query.where(~Company.is_active)
+    if sort == "won":
+        query = query.order_by(won.desc(), Company.name_key)
+    else:
+        query = query.order_by(Company.name_key)
+    return query
+
+
+@dataclass
+class Participation:
+    procurement: Procurement
+    supplier: Supplier
+    net: int | None = None  # awarded net price, only for won procurements
+    gross: int | None = None
+
+
+def participations(company: Company) -> tuple[list[Participation], list[Participation]]:
+    """(won, other): won newest award first, other newest procurement first."""
+    suppliers = db.session.scalars(
+        select(Supplier)
+        .where(Supplier.company_id == company.id)
+        .options(selectinload(Supplier.offer), selectinload(Supplier.procurement))
+    ).all()
+    won, other = [], []
+    for s in suppliers:
+        p = s.procurement
+        if p.awarded_supplier_id == s.id:
+            net = s.offer.price_cents if s.offer else None
+            won.append(Participation(p, s, net, gross(net, p.vat_rate) if net is not None else None))
+        else:
+            other.append(Participation(p, s))
+    # Newest award first; equal dates by reference number.
+    won.sort(key=lambda r: (r.procurement.awarded_at.toordinal() if r.procurement.awarded_at else 0,
+                            r.procurement.reference_no), reverse=True)
+    other.sort(key=lambda r: r.procurement.created_at, reverse=True)
+    return won, other

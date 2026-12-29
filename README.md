@@ -215,6 +215,21 @@ To restore: `systemctl --user stop procurement-app`, copy the backup to
 `instance/procurement.db`, delete any `procurement.db-wal` / `procurement.db-shm` next to it,
 then start the service again.
 
+### JSON API (read-only)
+
+The app has a read-only JSON API under `/api/v1`, on the same port as the web pages, so it is reachable from the whole internal network. It is the base for a later MCP server. Calls need an API token; the web login does not work for the API.
+
+```bash
+uv run flask token create anna --name "MCP server"   # prints the token once; store it
+uv run flask token list [--user anna]
+uv run flask token revoke <prefix>
+curl -H "Authorization: Bearer pa_..." http://server:8000/api/v1/procurements?award=open
+```
+
+A token acts as its user (`mine=1`, the PDF signature, the PDF language). The endpoints are described in `/api/v1/openapi.json` (no token needed): `/me`, `/config`, `/procurements` (filters `award`, `offers`, `mine`, `q`, paging with `limit`/`offset`), `/procurements/<id>`, `/procurements/<id>/comparison`, `/procurements/<id>/documentation.pdf`, `/companies`, `/companies/<id>`. Money is in integer cents (net unless the field says gross).
+
+The API runs over plain HTTP for now, so tokens travel unencrypted on the internal network; a TLS reverse proxy is planned.
+
 ## License
 
 Licensed under the [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).
