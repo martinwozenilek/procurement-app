@@ -15,7 +15,7 @@ Runs on a single internal server for now.
 | Reference no. | `<prefix><ID>`, e.g. `VG.2026.114S`. The prefix is the template `REFERENCE_PREFIX` (default `VG.{year}.`; `{year}` = four-digit year; a plain value like `ITV` means `ITV.{year}.`) (decided 2026-12-26, template 2026-12-28). The ID is letters and digits, with hyphens allowed inside. Stored upper-case. The new form is pre-filled with the prefix for the current year, so only the ID has to be typed, and the year can still be changed |
 | Number format | Depends on language (`1.234,56 €` / `€1,234.56`) |
 | Money | Stored as integer cents. All prices are entered **net**; gross is calculated with the procurement's VAT rate (default 19 %) |
-| Suppliers | A shared supplier directory (`Company`); each procurement keeps a snapshot per supplier (`Supplier`). Picked from the directory or typed in; a GLPI import is planned (milestone 8) |
+| Suppliers | A shared supplier directory (`Company`); each procurement keeps a snapshot per supplier (`Supplier`). Picked from the directory or typed in. Other systems (e.g. GLPI) feed the directory through the JSON API via a separate middleware, not from inside this app (decided 2026-12-29) |
 | Best offer | Lowest net price among the offers received |
 | No offer | Each supplier's offer has a status: *pending* (no entry yet), *received* or *no offer submitted*. Only *received* counts in the ranking |
 | Unusually low offer | Flagged when the price is **≥ 20 % below the next lowest offer** or **≥ 20 % below the cost estimate**. Both thresholds can be changed in the config. The flag is only a warning; the user has to review the offer (Aufklärung, cf. § 60 VgV / § 44 UVgO) |
@@ -31,7 +31,7 @@ Runs on a single internal server for now.
 | Award | An explicit choice on step 3 (`Procurement.awarded_supplier_id`, `awarded_at`); the best offer is only pre-selected. Only a received offer can be awarded |
 | Award reason | `Procurement.award_reason`, required when the award does not go to the lowest offer or goes to an unusually low one; shown in the PDF |
 | Procedure type | The app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO); a Direktauftrag needs no offer comparison. So there is no procedure field: the PDF states this procedure as fixed text (decided 2026-12-26) |
-| Out of scope for now | GLPI API, weighted criteria, lots, other procedure types, stored/audit-proof PDFs |
+| Out of scope for now | Connecting to the GLPI API (a middleware will use our API instead), weighted criteria, lots, other procedure types, stored/audit-proof PDFs |
 
 ## Data model
 
@@ -47,7 +47,7 @@ Procurement  id, reference_no (Vergabenummer VG.<year>.<ID>, unique), title, des
 
 Company      id, name, name_key (normalised name, unique), address, contact_person,
              email, phone, is_active (default true),
-             external_source (NULL | 'glpi'), external_id   # for the GLPI import
+             external_source, external_id   # reference in an external system, for a future sync middleware
              created_at, updated_at
 
 Supplier     id, procurement_id → Procurement (cascade delete),
@@ -145,81 +145,11 @@ procurement-app/
 6. **i18n & polish** ✅ (2026-12-18): German translations, language switch, number formats, sample data command (`flask seed`)
 7. **Run on a server** ✅ (2026-12-18): README, run with `flask run --host 0.0.0.0` (dev) or gunicorn and a systemd unit
 
-8. **GLPI supplier import** (draft, open questions below): import suppliers from GLPI into the supplier directory
+8. ~~**GLPI supplier import**~~ dropped (2026-12-29): with our own API, a separate middleware will sync suppliers from GLPI into the directory; this app does not talk to GLPI
 9. **Supplier directory and awards** ✅ (2026-12-26): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
 10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
 12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), **12c MCP server** ✅ (2026-12-29); all on branch `api`
-
-## Milestone 8 (draft): import suppliers from GLPI
-
-> **Since milestone 9:** the import fills the supplier directory (`Company`, which now holds `external_source` / `external_id`), and step 2 picks from there. Read "`Supplier`" below as "`Company`" where it is about the imported fields and the duplicate check (match on `external_id`, then on the normalised name).
-
-Sources: `apirest.md`, `src/Supplier.php`, `src/Contact.php` and `src/Glpi/Api/HL/` in github.com/glpi-project/glpi (main).
-
-### Which API
-
-GLPI has two APIs:
-- **Legacy REST API** `apirest.php`: documented in `apirest.md`, available in GLPI 9.x–11.x. Auth: `GET /initSession` with `Authorization: user_token <token>` (or Basic) and an optional `App-Token`; it returns a `session_token` that is sent as the `Session-Token` header; `GET /killSession` ends it.
-- **High-level API** (GLPI 11+, `src/Glpi/Api/HL`, `/Management/Supplier`): newer, with RSQL filters and OAuth, but the auth flow and the Supplier schema aren't documented clearly in the repo.
-
-**Proposal: use the legacy API.** It is documented, stable and works with GLPI 10 and 11. Keep the client behind a small interface so it can be switched to the HL API later.
-
-### Calls used (read-only)
-
-| Purpose | Request |
-|---|---|
-| Log in | `GET /apirest.php/initSession` (headers `Authorization: user_token …`, `App-Token: …`) |
-| Search by name | `GET /apirest.php/Supplier/?searchText[name]=<text>&is_deleted=false&range=0-49&expand_dropdowns=true` |
-| One supplier | `GET /apirest.php/Supplier/<id>` |
-| Its contacts | `GET /apirest.php/Supplier/<id>/Contact_Supplier` → `GET /apirest.php/Contact/<id>` (verify on the live server; sub-item listing per `apirest.md`) |
-| Log out | `GET /apirest.php/killSession` (always, in `finally`) |
-
-GET requests must have an empty body. Pagination uses `range=0-49` and the `Content-Range: 0-49/200` response header (status 206 if partial). `searchText[name]` returns DB column names, so we don't need the numeric search-option ids that `/search/Supplier` uses.
-
-### Field mapping (`glpi_suppliers` → `Supplier`)
-
-| App | GLPI |
-|---|---|
-| `name` | `name` |
-| `address` | `address`, then `postcode town`, then `country` (multi-line) |
-| `phone` | `phonenumber` |
-| `email` | `email` |
-| `contact_person` | first linked contact: `firstname name` (empty if none) |
-| `external_source` / `external_id` | `'glpi'` / GLPI `id` (as a string) |
-
-Only suppliers with `is_active = 1` and not deleted are offered. Not imported: `fax`, `website`, `comment`, `registration_number`, `suppliertypes_id`.
-
-### Code
-
-- Settings: `GLPI_URL` (e.g. `https://glpi.example/apirest.php`), `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`, `GLPI_VERIFY_TLS` (true or a CA bundle path), `GLPI_TIMEOUT` (5 s).
-  - `default_config.py` (in git) has the defaults: `GLPI_URL` and both tokens empty, `GLPI_VERIFY_TLS = True`, `GLPI_TIMEOUT = 5`.
-  - `instance/config.py` (not in git) or the environment holds the real URL and tokens. The tokens never go in `default_config.py`.
-  - `instance/config.py.dist` gets commented example lines with placeholder values (`https://glpi.example/apirest.php`, `"<app-token>"`, `"<user-token>"`).
-  - If `GLPI_URL` is not set, the feature is hidden.
-- `app/services/glpi.py`: `GlpiClient` (httpx; a context manager that opens and closes the session), `search_suppliers(text) -> list[GlpiSupplier]`, `get_supplier(id) -> GlpiSupplier`, and a pure `to_supplier_fields(GlpiSupplier) -> dict` mapping. Errors become a `GlpiError` with a message the user can read (unreachable, timeout, 401 bad token, 403 missing right).
-- Step 2 (`suppliers/index.html`): a "Search in GLPI" box next to the manual form. A GET with `?glpi_q=` shows the matches (name, town, email, "already in list") with checkboxes; a POST "Take over" imports the selected ones. The browser never talks to GLPI; the tokens stay on the server.
-- Import rules: skip a supplier whose `external_id` is already in this procurement; skip one whose name exists (case-insensitive) and say so. Imported suppliers stay editable.
-- "Update from GLPI" button on an imported supplier: fetches it again by `external_id` and overwrites name, address, contact, email and phone.
-- `flask glpi check`: logs in, reads one supplier page and prints the count, to test the URL, tokens and rights on the app server.
-- New dependency: `httpx`.
-
-### GLPI side (admin)
-
-- Enable the API (Setup → General → API), add an API client with an App-Token, and restrict it to the app server's IP.
-- A dedicated read-only user whose profile has the right **`contact_enterprise`** (Management → Suppliers/Contacts) set to *Read*, in the entity (recursive) that holds the suppliers. Its "Remote access key" is the `user_token`.
-
-### Tests
-
-There are no live calls in tests. Client tests use `httpx.MockTransport` with JSON shaped like GLPI responses (login, search, 206 with `Content-Range`, 401, timeout, session always killed). There are mapping tests, and route tests with a fake client (import, duplicates, GLPI down → flash message and manual entry still works, feature hidden without `GLPI_URL`).
-
-### Open questions
-
-1. Which GLPI version runs, at which URL, and does the app server reach it (HTTPS, internal CA)?
-2. Can an API client, App-Token and read-only API user be set up (who does it)?
-3. Import flow: search and pick per procurement (proposed), or also import the whole GLPI supplier list at once?
-4. Should "Update from GLPI" overwrite local edits, or should imported fields be read-only in the app?
-5. Contact person: first linked contact, or let the user choose when there are several?
 
 ## Milestone 9: supplier directory and awards
 
@@ -238,7 +168,6 @@ Goal: a supplier entered once is stored in the DB and can be picked again for la
 | Overview value | Total awarded value is shown **net**, like everything else |
 | Matching an existing company | Picked explicitly on step 2. When a name is typed by hand, a company with the same name (case-insensitive, trimmed) is reused; otherwise a new one is created. No fuzzy matching |
 | Deleting | A company that is linked to any supplier can't be deleted (FK `RESTRICT`); it can be archived (`is_active = false`) so it is no longer offered on step 2. Deleting a procurement leaves the company in place |
-| GLPI (milestone 8) | `external_source` / `external_id` move to `Company`; the GLPI import then fills the directory, and step 2 picks from it. Do milestone 9 first so milestone 8 builds on it |
 
 ### Data model changes
 
@@ -257,7 +186,7 @@ Procurement  + awarded_supplier_id → Supplier (NULL, ON DELETE SET NULL)
 
 `Procurement.awarded_supplier_id` must point to a supplier of the same procurement; the DB can't check that cheaply, so the route checks it and a test covers it. `Supplier.external_*` are dropped after copying.
 
-**Migration (by hand, `b7f3c2a91d40`):** create `company`; for every existing supplier, find or create a company by `lower(trim(name))` (taking the fields of the most recently updated supplier); set `company_id`; then make it NOT NULL. Two suppliers of one procurement whose names differ only in case keep separate companies. Downgrade copies the GLPI fields back and drops the columns and the table.
+**Migration (by hand, `b7f3c2a91d40`):** create `company`; for every existing supplier, find or create a company by `lower(trim(name))` (taking the fields of the most recently updated supplier); set `company_id`; then make it NOT NULL. Two suppliers of one procurement whose names differ only in case keep separate companies. Downgrade copies the external fields back and drops the columns and the table.
 
 **SQLite and batch migrations:** `migrations/env.py` turns `PRAGMA foreign_keys` off while migrating and runs `PRAGMA foreign_key_check` afterwards. Otherwise recreating `supplier` in batch mode would cascade-delete its offers.
 

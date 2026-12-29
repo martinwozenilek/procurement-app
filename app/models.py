@@ -97,7 +97,7 @@ class Company(db.Model):
     phone: Mapped[str] = mapped_column(String(64), default="")
     # Archived companies are no longer offered on step 2.
     is_active: Mapped[bool] = mapped_column(default=True, server_default="1")
-    # Reserved for the later GLPI import; match on external_id when re-importing.
+    # Reference in an external system, for a future sync middleware (via the API). Unused for now.
     external_source: Mapped[str | None] = mapped_column(String(32))
     external_id: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(default=_now)

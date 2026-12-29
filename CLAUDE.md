@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1–7 and 9 (supplier directory and awards) are done, milestone 12 (JSON API 12a read, 12b write, 12c MCP server) is built on branch `api`, plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) is a draft. `README.md` covers setup, configuration and running on a server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+Milestones 1–7 and 9 (supplier directory and awards) are done, milestone 12 (JSON API 12a read, 12b write, 12c MCP server) is built on branch `api`, plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) was dropped: a separate middleware will sync from GLPI through our API. `README.md` covers setup, configuration and running on a server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 
@@ -77,7 +77,7 @@ systemctl --user status|restart procurement-app; journalctl --user -u procuremen
 - **The comparison logic lives in `app/services/comparison.py`** and is a pure function with no Flask or DB imports. Routes and templates only show its result; ranking and flag logic must not go into templates or views. Its unit tests are the main test coverage.
 - **Offer status:** a supplier with no `Offer` row is *pending*. `Offer.status` is `received` or `no_offer`, and `price_cents` is NULL when the status is `no_offer`. Only `received` offers are ranked. Tied lowest prices are all marked best.
 - **"Unusually low" flag:** the price is ≥ X % below the next lowest offer (only when there are ≥ 2 offers) or ≥ Y % below the estimate. The thresholds and the colour thresholds for "Δ to estimate" are set in `default_config.py`, not in the code. The flag is only a warning.
-- **Suppliers belong to one procurement; companies are shared.** A `Supplier` is a snapshot of a `Company` for one procurement. Editing a company never changes existing suppliers, and editing a supplier changes the company only with the explicit switch. `Company.external_source` / `external_id` are kept for the GLPI import (match on `external_id` when importing again). Don't use them for anything else.
+- **Suppliers belong to one procurement; companies are shared.** A `Supplier` is a snapshot of a `Company` for one procurement. Editing a company never changes existing suppliers, and editing a supplier changes the company only with the explicit switch. `Company.external_source` / `external_id` are a reference to an external system, kept for a future sync middleware (which would match on them); they are not in the API yet. Nothing in the app uses them.
 - **Award:** `Procurement.awarded_supplier_id` is an explicit choice on step 3 and is what "won" means; the best offer is only pre-selected. Only a supplier of the same procurement with a received offer can be awarded. When the award does not go to the lowest offer or goes to an unusually low one, `Procurement.award_reason` is required; otherwise these warnings are hints only. Clearing the award also clears the reason.
 - **Migrations on SQLite:** `migrations/env.py` turns foreign keys off while migrating (batch mode recreates tables and would otherwise cascade-delete child rows) and runs `foreign_key_check` afterwards.
 - **i18n:** every text the user sees must be marked for translation (`_()` / `gettext`). In templates, `_()` always %-formats, so a literal `%` in a msgid breaks rendering: write `%%` or avoid it. German and English. The locale comes from `User.language`, and money and percent formatting follow the locale through Jinja filters in `app/i18n.py`.
@@ -85,4 +85,4 @@ systemctl --user status|restart procurement-app; journalctl --user -u procuremen
 
 ## Out of scope for now
 
-Lots (Lose), weighted award criteria, other procedure types (the app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb, stated as fixed text in the PDF), stored PDFs and the GLPI API. Don't build them unless asked.
+Lots (Lose), weighted award criteria, other procedure types (the app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb, stated as fixed text in the PDF), stored PDFs and any connection to GLPI (a middleware will use our API instead). Don't build them unless asked.
