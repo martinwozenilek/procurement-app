@@ -15,7 +15,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
 
 from ..extensions import db
-from ..models import Offer, Procurement, Supplier
+from ..models import Offer, Procurement, Supplier, procurement_product_line
+from . import product_lines as product_line_service
 from . import reference
 from .comparison import ComparisonConfig, ComparisonResult, OfferInput, Status, compare
 from .errors import ValidationFailed, add_error, raise_if
@@ -31,14 +32,17 @@ class ListFilters:
     offers: str = "any"
     mine: bool = False
     q: str = ""  # substring of reference no. or title, case-insensitive (API only for now)
+    product_line: int | str | None = None  # None = all, "none" = without product line, or an ID
 
     @classmethod
-    def parse(cls, award: str | None, offers: str | None, mine: bool) -> "ListFilters":
+    def parse(cls, award: str | None, offers: str | None, mine: bool,
+              product_line: str | None = None) -> "ListFilters":
         """Unknown values fall back to the defaults (as on the web list)."""
         return cls(
             award=award if award in AWARD_FILTERS else "open",
             offers=offers if offers in OFFER_FILTERS else "any",
             mine=mine,
+            product_line=product_line_service.parse_filter(product_line),
         )
 
     @property
@@ -97,6 +101,9 @@ def list_query(filters: ListFilters, user_id: int | None) -> Select:
         )
     if filters.mine:
         query = query.where(Procurement.created_by_id == user_id)
+    condition = product_line_service.filter_condition(filters.product_line, procurement_product_line, Procurement.id)
+    if condition is not None:
+        query = query.where(condition)
     return query
 
 
@@ -195,9 +202,13 @@ class ProcurementData:
 
 
 def save_procurement(
-    procurement: Procurement | None, data: ProcurementData, template: str, user_id: int | None = None
+    procurement: Procurement | None, data: ProcurementData, template: str, user_id: int | None = None,
+    product_line_ids: list[int] | None = None,
 ) -> Procurement:
-    """Create (procurement=None, created by user_id) or update a procurement."""
+    """Create (procurement=None, created by user_id) or update a procurement.
+
+    `product_line_ids` replaces the linked product lines; None leaves them unchanged.
+    """
     data.reference_no = normalise_reference_no(data.reference_no)
     data.title = (data.title or "").strip()
     data.description = (data.description or "").strip()
@@ -212,6 +223,9 @@ def save_procurement(
         add_error(errors, "cost_estimate_cents", _l("Must not be negative."))
     if not Decimal(0) <= data.vat_rate <= Decimal(100):
         add_error(errors, "vat_rate", _l("Must be between 0 and 100."))
+    lines = None
+    if product_line_ids is not None:
+        lines = product_line_service.resolve_ids(product_line_ids, procurement.product_lines if procurement else [], errors)
     raise_if(errors)
 
     if procurement is None:
@@ -222,6 +236,8 @@ def save_procurement(
     procurement.description = data.description
     procurement.cost_estimate_cents = data.cost_estimate_cents
     procurement.vat_rate = data.vat_rate
+    if lines is not None:
+        procurement.product_lines = lines
     try:
         db.session.commit()
     except IntegrityError:  # a concurrent request took the number

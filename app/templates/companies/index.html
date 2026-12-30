@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_product_lines.html" import product_line_filter %}
 {% block title %}{{ _("Supplier directory") }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -13,6 +14,7 @@
     <option value="archived" {{ 'selected' if status == 'archived' }}>{{ _("Archived") }}</option>
     <option value="all" {{ 'selected' if status == 'all' }}>{{ _("All") }}</option>
   </select>
+  {{ product_line_filter(product_line, product_lines) }}
   <select name="sort" aria-label="{{ _('Sort by') }}">
     <option value="won" {{ 'selected' if sort == 'won' }}>{{ _("Most awards first") }}</option>
     <option value="name" {{ 'selected' if sort == 'name' }}>{{ _("Name") }}</option>
@@ -50,7 +52,7 @@
 </div>
 {% else %}
 <article class="empty-state">
-  {% if q or status != "active" %}
+  {% if q or status != "active" or product_line is not none %}
     <p>{{ _("No suppliers match this filter.") }}</p>
   {% else %}
     <p>{{ _("The directory is still empty. Suppliers are added to it automatically when you add them to a procurement.") }}</p>

@@ -113,6 +113,15 @@
             }
           },
           {
+            "name": "product_line",
+            "in": "query",
+            "required": false,
+            "description": "A product line ID, or \"none\" for items without product line. Unknown IDs → 400.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -192,6 +201,13 @@
                       "number"
                     ],
                     "description": "0–100, at most two decimals (default from /config)"
+                  },
+                  "product_line_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Product line IDs. Replaces the whole set; [] removes all. Archived product lines can only be kept, not newly added. Product lines of a procurement and of its suppliers' companies are independent."
                   }
                 }
               }
@@ -298,6 +314,13 @@
                       "number"
                     ],
                     "description": "0–100, at most two decimals (default from /config)"
+                  },
+                  "product_line_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Product line IDs. Replaces the whole set; [] removes all. Archived product lines can only be kept, not newly added. Product lines of a procurement and of its suppliers' companies are independent."
                   }
                 }
               }
@@ -471,6 +494,15 @@
             }
           },
           {
+            "name": "product_line",
+            "in": "query",
+            "required": false,
+            "description": "A product line ID, or \"none\" for items without product line. Unknown IDs → 400.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -550,6 +582,13 @@
                   "is_active": {
                     "type": "boolean",
                     "default": true
+                  },
+                  "product_line_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Product line IDs. Replaces the whole set; [] removes all. Archived product lines can only be kept, not newly added. Product lines of a procurement and of its suppliers' companies are independent."
                   }
                 }
               }
@@ -656,6 +695,13 @@
                   },
                   "is_active": {
                     "type": "boolean"
+                  },
+                  "product_line_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Product line IDs. Replaces the whole set; [] removes all. Archived product lines can only be kept, not newly added. Product lines of a procurement and of its suppliers' companies are independent."
                   }
                 }
               }
@@ -1218,6 +1264,247 @@
           }
         }
       }
+    },
+    "/product-lines": {
+      "get": {
+        "operationId": "listProductLines",
+        "summary": "Product lines with the number of linked companies and procurements",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Substring of the title",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "archived",
+                "all"
+              ],
+              "default": "active"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (1–200, default 50).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Items to skip.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of product lines",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createProductLine",
+        "summary": "Create a product line",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Unique, ignoring case and spaces"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "is_active": {
+                    "type": "boolean",
+                    "description": "false archives it: no longer assignable, existing links stay"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new product line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductLine"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/product-lines/{product_line_id}": {
+      "get": {
+        "operationId": "getProductLine",
+        "summary": "A product line with its linked companies and procurements",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductLine"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateProductLine",
+        "summary": "Change a product line; is_active false archives it",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Unique, ignoring case and spaces"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "is_active": {
+                    "type": "boolean",
+                    "description": "false archives it: no longer assignable, existing links stay"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductLine"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteProductLine",
+        "summary": "Delete a product line; its links to companies and procurements are removed",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1395,6 +1682,70 @@
                   "$ref": "#/components/schemas/Offer"
                 }
               }
+            }
+          },
+          "product_lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductLineRef"
+            }
+          }
+        }
+      },
+      "ProductLineRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "ProductLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "company_count": {
+            "type": "integer"
+          },
+          "procurement_count": {
+            "type": "integer"
+          },
+          "open_procurement_count": {
+            "type": "integer",
+            "description": "Linked procurements without an award"
+          },
+          "companies": {
+            "type": "array",
+            "description": "Detail only",
+            "items": {
+              "type": "object"
+            }
+          },
+          "procurements": {
+            "type": "array",
+            "description": "Detail only",
+            "items": {
+              "type": "object"
             }
           }
         }

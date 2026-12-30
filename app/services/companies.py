@@ -8,7 +8,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased, selectinload
 
 from ..extensions import db
-from ..models import Company, Offer, Procurement, Supplier
+from ..models import Company, Offer, Procurement, Supplier, company_product_line
+from . import product_lines as product_line_service
 from .comparison import gross
 from .directory import normalise_name
 from .errors import Conflict, ValidationFailed, add_error, raise_if
@@ -34,7 +35,7 @@ def won_stats():
     )
 
 
-def list_query(q: str = "", status: str = "active", sort: str = "won") -> Select:
+def list_query(q: str = "", status: str = "active", sort: str = "won", product_line: int | str | None = None) -> Select:
     """Rows of (Company, participations, won, won_cents, last_award)."""
     stats = won_stats()
     participations = select(func.count(Supplier.id)).where(Supplier.company_id == Company.id).scalar_subquery()
@@ -53,6 +54,9 @@ def list_query(q: str = "", status: str = "active", sort: str = "won") -> Select
         query = query.where(Company.is_active)
     elif status == "archived":
         query = query.where(~Company.is_active)
+    condition = product_line_service.filter_condition(product_line, company_product_line, Company.id)
+    if condition is not None:
+        query = query.where(condition)
     if sort == "won":
         query = query.order_by(won.desc(), Company.name_key)
     else:
@@ -92,8 +96,12 @@ def participations(company: Company) -> tuple[list[Participation], list[Particip
 
 # --- writing ------------------------------------------------------------------
 
-def save_company(company: Company | None, fields: dict, is_active: bool | None = None) -> Company:
-    """Create (company=None) or update a directory entry. Existing suppliers keep their copy."""
+def save_company(company: Company | None, fields: dict, is_active: bool | None = None,
+                 product_line_ids: list[int] | None = None) -> Company:
+    """Create (company=None) or update a directory entry. Existing suppliers keep their copy.
+
+    `product_line_ids` replaces the linked product lines; None leaves them unchanged.
+    """
     from .contacts import clean_contact, validate_contact
     from .suppliers import DIRECTORY_NAME_TAKEN, company_name_error
 
@@ -102,6 +110,9 @@ def save_company(company: Company | None, fields: dict, is_active: bool | None =
     validate_contact(data, errors)
     if data["name"] and (msg := company_name_error(data["name"], company.id if company else None)):
         add_error(errors, "name", msg)
+    lines = None
+    if product_line_ids is not None:
+        lines = product_line_service.resolve_ids(product_line_ids, company.product_lines if company else [], errors)
     raise_if(errors)
     if company is None:
         company = Company()
@@ -111,6 +122,8 @@ def save_company(company: Company | None, fields: dict, is_active: bool | None =
     company.name_key = normalise_name(company.name)
     if is_active is not None:
         company.is_active = is_active
+    if lines is not None:
+        company.product_lines = lines
     try:
         db.session.commit()
     except IntegrityError:

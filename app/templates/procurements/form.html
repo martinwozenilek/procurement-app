@@ -1,15 +1,9 @@
 {% extends "base.html" %}
 {% from "_procurement_heading.html" import procurement_heading %}
 {% from "_form.html" import field %}
+{% from "_product_lines.html" import product_line_checkboxes %}
 {% from "_stepper.html" import stepper %}
-{% block title %}{{ procurement.reference_no if procurement else _("New procurement") }}<script>
-  // Put the cursor after the pre-filled "VG.<year>." so only the ID has to be typed.
-  for (const el of document.querySelectorAll("[data-cursor-end]")) {
-    el.addEventListener("focus", () => { const n = el.value.length; el.setSelectionRange(n, n); }, { once: true });
-    if (document.activeElement === el) { const n = el.value.length; el.setSelectionRange(n, n); }
-  }
-</script>
-{% endblock %}
+{% block title %}{{ procurement.reference_no if procurement else _("New procurement") }}{% endblock %}
 {% block content %}
 {% if procurement %}{{ procurement_heading(procurement) }}{% else %}<h1>{{ _("New procurement") }}</h1>{% endif %}
 
@@ -30,6 +24,7 @@
     <div>{{ field(form.cost_estimate, class="num-input") }}</div>
     <div>{{ field(form.vat_rate, class="num-input") }}</div>
   </div>
+  {{ product_line_checkboxes(form.product_line_ids) }}
   <div class="form-actions">
     <button type="submit">{{ _("Save") if procurement else _("Save and continue") }}</button>
     <a href="{{ url_for('procurements.index') }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>

@@ -19,7 +19,8 @@ from . import bp, schemas
 from .inputs import Reader, body
 from .views import company_body, get_or_404, procurement_body
 
-PROCUREMENT_FIELDS = {"reference_no", "title", "description", "estimate_net_cents", "vat_rate"}
+PROCUREMENT_FIELDS = {"reference_no", "title", "description", "estimate_net_cents", "vat_rate", "product_line_ids"}
+COMPANY_FIELDS = set(CONTACT_FIELDS) | {"is_active", "product_line_ids"}
 
 
 @contextmanager
@@ -64,7 +65,8 @@ def _supplier_body(supplier: Supplier) -> dict:
 
 # --- procurements -------------------------------------------------------------
 
-def _procurement_data(r: Reader, current: Procurement | None) -> ProcurementData:
+def _procurement_data(r: Reader, current: Procurement | None) -> tuple[ProcurementData, list[int] | None]:
+    """The data and product_line_ids (None = keep the current links; a new procurement gets [])."""
     cfg = current_app.config
     data = ProcurementData(
         reference_no=r.str("reference_no", current.reference_no if current else None),
@@ -73,28 +75,30 @@ def _procurement_data(r: Reader, current: Procurement | None) -> ProcurementData
         cost_estimate_cents=r.int("estimate_net_cents", current.cost_estimate_cents if current else 0),
         vat_rate=r.decimal("vat_rate", current.vat_rate if current else None),
     )
+    product_line_ids = r.int_list("product_line_ids", None if current else [])
     if data.vat_rate is None and not r.errors:
         data.vat_rate = Decimal(cfg["DEFAULT_VAT_RATE"])
     r.check()
-    return data
+    return data, product_line_ids
 
 
 @bp.post("/procurements")
 def create_procurement():
     r = Reader(body(), PROCUREMENT_FIELDS)
     r.required("reference_no", "title")
-    data = _procurement_data(r, None)
+    data, product_line_ids = _procurement_data(r, None)
     with _api_fields(PROCUREMENT_ERROR_FIELDS):
-        p = save_procurement(None, data, current_app.config["REFERENCE_PREFIX"], g.api_user.id)
+        p = save_procurement(None, data, current_app.config["REFERENCE_PREFIX"], g.api_user.id,
+                             product_line_ids=product_line_ids)
     return _created(procurement_body(p), url_for("api.procurement", id=p.id))
 
 
 @bp.patch("/procurements/<int:id>")
 def update_procurement(id: int):
     p = get_or_404(Procurement, id, "Procurement")
-    data = _procurement_data(Reader(body(), PROCUREMENT_FIELDS), p)
+    data, product_line_ids = _procurement_data(Reader(body(), PROCUREMENT_FIELDS), p)
     with _api_fields(PROCUREMENT_ERROR_FIELDS):
-        save_procurement(p, data, current_app.config["REFERENCE_PREFIX"])
+        save_procurement(p, data, current_app.config["REFERENCE_PREFIX"], product_line_ids=product_line_ids)
     return jsonify(procurement_body(p))
 
 
@@ -201,24 +205,27 @@ def delete_award(id: int):
 
 @bp.post("/companies")
 def create_company():
-    r = Reader(body(), set(CONTACT_FIELDS) | {"is_active"})
+    r = Reader(body(), COMPANY_FIELDS)
     r.required("name")
     fields = {f: r.str(f, "") for f in CONTACT_FIELDS}
     is_active = r.bool("is_active", True)
+    product_line_ids = r.int_list("product_line_ids", [])
     r.check()
-    c = company_service.save_company(None, fields, is_active)
+    c = company_service.save_company(None, fields, is_active, product_line_ids)
     return _created(company_body(c), url_for("api.company", company_id=c.id))
 
 
 @bp.patch("/companies/<int:company_id>")
 def update_company(company_id: int):
-    """Existing suppliers keep their copy. "is_active": false archives the company."""
+    """Existing suppliers keep their copy. "is_active": false archives the company.
+    "product_line_ids" replaces the whole set; leave it out to keep the current links."""
     c = get_or_404(Company, company_id, "Company")
-    r = Reader(body(), set(CONTACT_FIELDS) | {"is_active"})
+    r = Reader(body(), COMPANY_FIELDS)
     fields = {f: r.str(f, getattr(c, f)) for f in CONTACT_FIELDS}
     is_active = r.bool("is_active")
+    product_line_ids = r.int_list("product_line_ids")
     r.check()
-    company_service.save_company(c, fields, is_active)
+    company_service.save_company(c, fields, is_active, product_line_ids)
     return jsonify(company_body(c))
 
 

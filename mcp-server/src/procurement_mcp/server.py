@@ -35,6 +35,11 @@ Before set_award, read hints_by_supplier from get_comparison: if it lists not_lo
 unusually_low for the chosen supplier, a reason is required. Ask the user for the reason;
 never invent one. An "unusually low" flag means the offer must be checked (§ 44 UVgO).
 Confirm with the user before changing data.
+
+Product lines (Produktbereiche, e.g. "Netzwerk") group directory companies and procurements.
+A procurement's product lines and those of its suppliers' companies are independent.
+product_line_ids always replaces the whole set; leave it out to keep the current links.
+Filter lists with product_line=<id> or "none" (without product line).
 """
 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -46,6 +51,14 @@ Cents = Annotated[int, Field(ge=0, description="Integer cents, net. 1.234,56 €
 Id = Annotated[int, Field(ge=1)]
 Limit = Annotated[int, Field(ge=1, le=200, description="Page size")]
 Offset = Annotated[int, Field(ge=0, description="Items to skip")]
+ProductLineFilter = Annotated[
+    int | Literal["none"] | None,
+    Field(description='A product line ID from list_product_lines, or "none" for items without product line'),
+]
+ProductLineIds = Annotated[
+    list[int] | None,
+    Field(description="Product line IDs; replaces the whole set ([] removes all). Omit to keep the current links"),
+]
 
 
 def _drop_none(**fields) -> dict:
@@ -81,13 +94,14 @@ def build_server(api: ProcurementApi) -> MCPServer:
         offers: Literal["any", "none", "partial"] = "any",
         mine: bool = False,
         q: Annotated[str | None, Field(description="Substring of reference no. or title")] = None,
+        product_line: ProductLineFilter = None,
         limit: Limit = 50,
         offset: Offset = 0,
     ) -> dict:
         """List procurements, newest first. award=open: no award yet. offers=none: no offer
         received; partial: some received, others pending. mine: created by the token user."""
         return call(api.get, "/procurements", award=award, offers=offers, mine=int(mine), q=q,
-                    limit=limit, offset=offset)
+                    product_line=product_line, limit=limit, offset=offset)
 
     @mcp.tool(annotations=READ)
     def get_procurement(procurement_id: Id) -> dict:
@@ -107,16 +121,33 @@ def build_server(api: ProcurementApi) -> MCPServer:
         q: Annotated[str | None, Field(description="Substring of the name")] = None,
         status: Literal["active", "archived", "all"] = "active",
         sort: Literal["name", "won"] = "name",
+        product_line: ProductLineFilter = None,
         limit: Limit = 50,
         offset: Offset = 0,
     ) -> dict:
         """The shared supplier directory, with awards won and awarded net value per company."""
-        return call(api.get, "/companies", q=q, status=status, sort=sort, limit=limit, offset=offset)
+        return call(api.get, "/companies", q=q, status=status, sort=sort, product_line=product_line,
+                    limit=limit, offset=offset)
 
     @mcp.tool(annotations=READ)
     def get_company(company_id: Id) -> dict:
         """A directory company with the procurements it won and the others it took part in."""
         return call(api.get, f"/companies/{company_id}")
+
+    @mcp.tool(annotations=READ)
+    def list_product_lines(
+        q: Annotated[str | None, Field(description="Substring of the title")] = None,
+        status: Literal["active", "archived", "all"] = "active",
+        limit: Limit = 50,
+        offset: Offset = 0,
+    ) -> dict:
+        """Product lines (Produktbereiche) with the number of linked companies and procurements."""
+        return call(api.get, "/product-lines", q=q, status=status, limit=limit, offset=offset)
+
+    @mcp.tool(annotations=READ)
+    def get_product_line(product_line_id: Id) -> dict:
+        """A product line with its linked directory companies and procurements."""
+        return call(api.get, f"/product-lines/{product_line_id}")
 
     # --- writing (no deletes) ----------------------------------------------------
 
@@ -127,11 +158,12 @@ def build_server(api: ProcurementApi) -> MCPServer:
         description: str = "",
         estimate_net_cents: Cents = 0,
         vat_rate: Annotated[str | None, Field(description='e.g. "19.00"; default from get_config')] = None,
+        product_line_ids: ProductLineIds = None,
     ) -> dict:
         """Create a procurement (step 1). The reference number must be unique."""
         return call(api.post, "/procurements", _drop_none(
             reference_no=reference_no, title=title, description=description,
-            estimate_net_cents=estimate_net_cents, vat_rate=vat_rate))
+            estimate_net_cents=estimate_net_cents, vat_rate=vat_rate, product_line_ids=product_line_ids))
 
     @mcp.tool(annotations=IDEMPOTENT_WRITE)
     def update_procurement(
@@ -141,10 +173,12 @@ def build_server(api: ProcurementApi) -> MCPServer:
         description: str | None = None,
         estimate_net_cents: Cents | None = None,
         vat_rate: str | None = None,
+        product_line_ids: ProductLineIds = None,
     ) -> dict:
-        """Change a procurement's general data. Only the fields given are changed."""
+        """Change a procurement's general data or its product lines. Only the fields given are changed."""
         changes = _drop_none(reference_no=reference_no, title=title, description=description,
-                             estimate_net_cents=estimate_net_cents, vat_rate=vat_rate)
+                             estimate_net_cents=estimate_net_cents, vat_rate=vat_rate,
+                             product_line_ids=product_line_ids)
         if not changes:
             raise ToolError("Nothing to change: give at least one field.")
         return call(api.patch, f"/procurements/{procurement_id}", changes)
@@ -228,10 +262,11 @@ def build_server(api: ProcurementApi) -> MCPServer:
         contact_person: str = "",
         email: str = "",
         phone: str = "",
+        product_line_ids: ProductLineIds = None,
     ) -> dict:
         """Add a company to the supplier directory (names are unique, ignoring case and spaces)."""
-        return call(api.post, "/companies", dict(name=name, address=address, contact_person=contact_person,
-                                                 email=email, phone=phone))
+        return call(api.post, "/companies", _drop_none(name=name, address=address, contact_person=contact_person,
+                                                       email=email, phone=phone, product_line_ids=product_line_ids))
 
     @mcp.tool(annotations=IDEMPOTENT_WRITE)
     def update_company(
@@ -242,13 +277,36 @@ def build_server(api: ProcurementApi) -> MCPServer:
         email: str | None = None,
         phone: str | None = None,
         is_active: Annotated[bool | None, Field(description="false archives the company")] = None,
+        product_line_ids: ProductLineIds = None,
     ) -> dict:
-        """Change a directory entry. Suppliers in existing procurements keep their own copy."""
+        """Change a directory entry or its product lines. Suppliers in existing procurements keep
+        their own copy."""
         changes = _drop_none(name=name, address=address, contact_person=contact_person, email=email, phone=phone,
-                             is_active=is_active)
+                             is_active=is_active, product_line_ids=product_line_ids)
         if not changes:
             raise ToolError("Nothing to change: give at least one field.")
         return call(api.patch, f"/companies/{company_id}", changes)
+
+    @mcp.tool(annotations=WRITE)
+    def create_product_line(
+        title: Annotated[str, Field(description="Unique, ignoring case and spaces")],
+        description: str = "",
+    ) -> dict:
+        """Create a product line. Assign it with product_line_ids on the procurement and company tools."""
+        return call(api.post, "/product-lines", {"title": title, "description": description})
+
+    @mcp.tool(annotations=IDEMPOTENT_WRITE)
+    def update_product_line(
+        product_line_id: Id,
+        title: str | None = None,
+        description: str | None = None,
+        is_active: Annotated[bool | None, Field(description="false archives it; existing links stay")] = None,
+    ) -> dict:
+        """Change a product line's title or description, or archive / reactivate it."""
+        changes = _drop_none(title=title, description=description, is_active=is_active)
+        if not changes:
+            raise ToolError("Nothing to change: give at least one field.")
+        return call(api.patch, f"/product-lines/{product_line_id}", changes)
 
     # --- resources -------------------------------------------------------------
 

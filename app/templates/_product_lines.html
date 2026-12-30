@@ -1,0 +1,32 @@
+{# Product line helpers shared by the procurement and company pages. #}
+
+{# Checkboxes for a ProductLinesField, with a hint when there are no product lines yet. #}
+{% macro product_line_checkboxes(f) %}
+<fieldset class="product-line-choices">
+  <legend>{{ f.label.text }}</legend>
+  {% if f.choices %}
+    {{ f(**({"aria-invalid": "true", "aria-describedby": f.id ~ "-error"} if f.errors else {})) }}
+  {% else %}
+    <small class="muted">{{ _("No product lines yet.") }} <a href="{{ url_for('product_lines.new') }}">{{ _("Create a product line") }}</a></small>
+  {% endif %}
+  {% if f.errors %}<small id="{{ f.id }}-error" class="error">{{ f.errors | join(" ") }}</small>{% endif %}
+</fieldset>
+{% endmacro %}
+
+{# Linked product lines as small badges that link to the product line page. #}
+{% macro product_line_tags(lines) %}
+{% for pl in lines %}<a href="{{ url_for('product_lines.detail', product_line_id=pl.id) }}" class="badge badge-product-line">{{ pl.title }}</a> {% endfor %}
+{% endmacro %}
+
+{# The list filter select: all, without product line, or one product line. #}
+{% macro product_line_filter(value, lines) %}
+{% if lines %}
+<select name="product_line" aria-label="{{ _('Product line') }}">
+  <option value="" {{ 'selected' if value is none }}>{{ _("All product lines") }}</option>
+  <option value="none" {{ 'selected' if value == 'none' }}>{{ _("Without product line") }}</option>
+  {% for pl in lines %}
+  <option value="{{ pl.id }}" {{ 'selected' if value == pl.id }}>{{ pl.title }}{% if not pl.is_active %} ({{ _("archived") }}){% endif %}</option>
+  {% endfor %}
+</select>
+{% endif %}
+{% endmacro %}

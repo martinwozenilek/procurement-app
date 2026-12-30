@@ -81,6 +81,14 @@ class Reader:
         except ValueError:
             return self._fail(key, "Must be a date (YYYY-MM-DD).")
 
+    def int_list(self, key: str, default: list[int] | None = None) -> list[int] | None:
+        if key not in self.data:
+            return default
+        value = self.data[key]
+        if not isinstance(value, list) or any(isinstance(v, bool) or not isinstance(v, int) for v in value):
+            return self._fail(key, "Must be a list of integers.")
+        return value
+
     def bool(self, key: str, default: bool | None = None) -> bool | None:
         if key not in self.data:
             return default

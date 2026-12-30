@@ -17,6 +17,7 @@
         <li><a href="{{ url_for('procurements.index') }}" class="brand"><strong>{{ _("Procurements") }}</strong></a></li>
         {% if current_user.is_authenticated %}
           <li><a href="{{ url_for('companies.index') }}"{% if request.blueprint == 'companies' %} aria-current="page"{% endif %}>{{ _("Supplier directory") }}</a></li>
+          <li><a href="{{ url_for('product_lines.index') }}"{% if request.blueprint == 'product_lines' %} aria-current="page"{% endif %}>{{ _("Product lines") }}</a></li>
         {% endif %}
       </ul>
       <ul>
