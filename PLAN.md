@@ -149,7 +149,8 @@ procurement-app/
 9. **Supplier directory and awards** ✅ (2026-12-26): reuse suppliers across procurements, record the award, overview of who won what; add suppliers directly in the directory
 10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
-12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), **12c MCP server** ✅ (2026-12-29); all on branch `api`
+12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), **12c MCP server** ✅ (2026-12-29); all on branch `api`, merged into `main` (2026-12-30)
+13. **Product lines (Produktbereiche)**: group companies and procurements by product line, with their own pages and a list filter. **13a web**, **13b API and MCP**; on branch `product-lines`
 
 ## Milestone 9: supplier directory and awards
 
@@ -315,6 +316,70 @@ None.
 - Tools: `whoami`, `get_config`, `list_procurements`, `get_procurement`, `get_comparison`, `list_companies`, `get_company`, `create_procurement`, `update_procurement`, `add_supplier`, `update_supplier`, `record_offer`, `set_award`, `remove_award`, `create_company`, `update_company`. **No delete tools** (use the web or the API). Resources: the OpenAPI spec and single procurements.
 - Money stays in integer cents (same as the API); the server instructions and tool descriptions say so with an example. The instructions tell the model to ask the user for an award reason instead of inventing one, and to confirm before changing data.
 - Not included: the PDF (binary; download it from the app or the API).
+
+## Milestone 13: product lines (Produktbereiche)
+
+Goal: product lines (e.g. "Notebooks", "Netzwerk") that companies from the directory and procurements can be assigned to, so you can see which suppliers and procurements belong to one area. A company or procurement can belong to several product lines.
+
+### Decisions (2026-12-30)
+
+| Topic | Decision |
+|---|---|
+| What is linked | **`Company`** (the directory), not the per-procurement `Supplier` snapshot. A company keeps its product lines in every procurement |
+| Company vs. procurement links | **Independent.** Assigning a product line to a procurement does not touch its suppliers' companies, and the other way round |
+| Link tables | Two separate tables, `company_product_line` and `procurement_product_line` (many-to-many) |
+| Title / description | Title required and **unique, case-insensitive** (normalised `title_key`, like `Company.name_key`); description optional |
+| Archive / delete | Archive (`is_active = false`): no longer offered in the select fields, existing links stay and are still shown. Delete is allowed even with links; the links are removed (`ON DELETE CASCADE` on the link tables), after a confirmation that shows how many companies and procurements are linked |
+| Where links are set | Multi-select on the procurement form (step 1) and on the company edit page (also `/companies/new`). **Not** on the product line page, which only shows them |
+| Filter | One product line at a time, plus "none" (no product line) and "all" (default), on the procurement list and the supplier directory |
+| PDF | Product lines are **not** shown in the documentation PDF |
+
+### Data model
+
+```
+ProductLine               id, title, title_key (unique), description (NULL),
+                          is_active (default true), created_at, updated_at
+
+company_product_line      company_id → Company (ON DELETE CASCADE),
+                          product_line_id → ProductLine (ON DELETE CASCADE),
+                          primary key (company_id, product_line_id), index on product_line_id
+
+procurement_product_line  procurement_id → Procurement (ON DELETE CASCADE),
+                          product_line_id → ProductLine (ON DELETE CASCADE),
+                          primary key (procurement_id, product_line_id), index on product_line_id
+```
+
+`Company.product_lines` and `Procurement.product_lines` are `relationship(secondary=...)`, ordered by title. Deleting a procurement or company removes only its links.
+
+### Pages
+
+| Route | Page |
+|---|---|
+| `/product-lines` | **Overview**: title, number of companies, number of procurements (open / total); search box (title); filter active / archived. Link in the header ("Produktbereiche", next to "Lieferantenverzeichnis") |
+| `/product-lines/new` | Create (title, description) |
+| `/product-lines/<id>` | **Detail**: title, description, linked companies (link to the company page) and linked procurements (reference no., title, award state, link to step 3) |
+| `/product-lines/<id>/edit` | Edit title and description, archive / reactivate, delete (POST, with confirmation and link counts) |
+| Step 1 | Multi-select "Produktbereiche" (active product lines plus any already linked archived ones) |
+| `/companies/<id>/edit`, `/companies/new` | Same multi-select |
+| `/` list, `/companies` | Filter `product_line=<id>|none` (default all); unknown values fall back to the default. Product lines shown on the company and procurement detail / step headings where it fits |
+
+### Code (13a)
+
+- `app/models.py`: `ProductLine`, the two association tables. Migration by hand where needed (check constraints none; FKs with the naming convention, `render_as_batch`).
+- `app/services/product_lines.py`: `normalise_title()`, `title_error()`, `save_product_line()`, `set_active()`, `delete_product_line()`, `link_counts()`, `list_query()`, `resolve_ids()` (validates that the IDs exist and are active, or are already linked). Validation errors as `ValidationFailed`, so the API can reuse them.
+- `save_procurement()` / `save_company()` take an optional `product_line_ids`; `procurements.ListFilters` and `companies.list_query()` get `product_line` (`None` = all, `"none"`, or an ID).
+- `app/routes/product_lines.py` (blueprint `product_lines`, prefix `/product-lines`); templates `product_lines/index.html`, `detail.html`, `edit.html`. Protected by the global login hook.
+- `flask seed`: a few sample product lines, linked to some companies and procurements.
+- All new texts translated (de/en), colours only via `--app-*` tokens.
+
+### 13b: API and MCP
+
+- Endpoints: `GET/POST /api/v1/product-lines`, `GET/PATCH/DELETE /api/v1/product-lines/<id>` (delete 204, removes the links); `product_lines` (id and title) in the procurement and company JSON; `product_line_ids` writable on procurement and company create/update (replaces the whole set); list filter `product_line=<id>|none` (unknown → 400, like the other API filters). `openapi.json` updated.
+- MCP tools: `list_product_lines`, `get_product_line`, `create_product_line`, `update_product_line` (no delete tool), plus `product_line_ids` on the procurement and company tools and the filter on the list tools.
+
+### Tests
+
+Unique title (case-insensitive); archive hides from the selects but keeps links; delete removes the links but not companies or procurements; deleting a company / procurement removes only its links; multi-select saves and replaces links, rejects unknown and newly picked archived IDs; filters (an ID, "none", all) on both lists; overview counts; detail lists; i18n test stays green. 13b: API CRUD, validation errors, filter 400, spec covers the routes, MCP tools against the app.
 
 ## Later
 
