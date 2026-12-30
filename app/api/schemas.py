@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from flask import url_for
 
-from ..models import Company, Procurement, Supplier, User
+from ..models import Company, Procurement, ProductLine, Supplier, User
 from ..services.comparison import ComparisonResult, ComparisonRow, gross
 from ..services.procurements import offer_status
 
@@ -50,6 +50,26 @@ def award(procurement: Procurement) -> dict | None:
     }
 
 
+def product_line_ref(pl: ProductLine) -> dict:
+    return {"id": pl.id, "title": pl.title, "is_active": pl.is_active,
+            "url": url_for("api.product_line", product_line_id=pl.id)}
+
+
+def product_line_summary(pl: ProductLine, company_count: int, procurement_count: int, open_count: int) -> dict:
+    return {
+        "id": pl.id,
+        "title": pl.title,
+        "description": pl.description,
+        "is_active": pl.is_active,
+        "company_count": company_count,
+        "procurement_count": procurement_count,
+        "open_procurement_count": open_count,
+        "created_at": iso_datetime(pl.created_at),
+        "updated_at": iso_datetime(pl.updated_at),
+        "url": url_for("api.product_line", product_line_id=pl.id),
+    }
+
+
 def procurement_summary(p: Procurement, supplier_count: int, offer_count: int, best_cents: int | None) -> dict:
     return {
         "id": p.id,
@@ -63,6 +83,7 @@ def procurement_summary(p: Procurement, supplier_count: int, offer_count: int, b
         "best_price_net_cents": best_cents,
         "awarded": p.awarded_supplier_id is not None,
         "award": award(p),
+        "product_lines": [product_line_ref(pl) for pl in p.product_lines],
         "created_by": user_ref(p.created_by),
         "created_at": iso_datetime(p.created_at),
         "updated_at": iso_datetime(p.updated_at),
@@ -134,6 +155,7 @@ def company_summary(c: Company, participations: int, won: int, won_cents: int, l
         "id": c.id,
         **{f: getattr(c, f) for f in Company.FIELDS},
         "is_active": c.is_active,
+        "product_lines": [product_line_ref(pl) for pl in c.product_lines],
         "participations": participations,
         "awards_won": won,
         "awarded_net_cents": won_cents,

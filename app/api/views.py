@@ -5,9 +5,10 @@ from pathlib import Path
 
 from flask import current_app, g, jsonify, request
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from ..extensions import db
-from ..models import Company, Procurement
+from ..models import Company, Procurement, ProductLine
 from ..services import companies as company_service
 from ..services.procurements import (
     AWARD_FILTERS, OFFER_FILTERS, ListFilters, award_hint_codes, compare_procurement, list_query, suppliers_of,
@@ -47,6 +48,19 @@ def _bool(name: str) -> bool:
     if raw not in ("0", "1", "true", "false"):
         raise ApiError(400, "invalid_parameter", f"'{name}' must be 0/1 or true/false.", {name: ["boolean"]})
     return raw in ("1", "true")
+
+
+def product_line_filter() -> int | str | None:
+    """`product_line`: absent = all, "none" = without product line, or the ID of an existing one."""
+    raw = request.args.get("product_line")
+    if raw is None or raw == "":
+        return None
+    if raw == "none":
+        return "none"
+    if raw.isdigit() and db.session.get(ProductLine, int(raw)) is not None:
+        return int(raw)
+    raise ApiError(400, "invalid_parameter", "'product_line' must be \"none\" or the ID of a product line.",
+                   {"product_line": ["none or a product line ID"]})
 
 
 def _page(query):
@@ -103,8 +117,9 @@ def procurements():
         offers=_choice("offers", OFFER_FILTERS, "any"),
         mine=_bool("mine"),
         q=request.args.get("q", "").strip(),
+        product_line=product_line_filter(),
     )
-    rows, meta = _page(list_query(filters, g.api_user.id))
+    rows, meta = _page(list_query(filters, g.api_user.id).options(selectinload(Procurement.product_lines)))
     return jsonify(items=[schemas.procurement_summary(*row) for row in rows], **meta)
 
 
@@ -161,8 +176,9 @@ def companies():
         q=request.args.get("q", "").strip(),
         status=_choice("status", company_service.STATUS_FILTERS, "active"),
         sort=_choice("sort", company_service.SORTS, "name"),
+        product_line=product_line_filter(),
     )
-    rows, meta = _page(query)
+    rows, meta = _page(query.options(selectinload(Company.product_lines)))
     return jsonify(items=[schemas.company_summary(*row) for row in rows], **meta)
 
 

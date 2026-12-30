@@ -150,7 +150,7 @@ procurement-app/
 10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
 12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), **12c MCP server** ✅ (2026-12-29); all on branch `api`, merged into `main` (2026-12-30)
-13. **Product lines (Produktbereiche)**: group companies and procurements by product line, with their own pages and a list filter. **13a web** ✅ (2026-12-30), **13b API and MCP**; on branch `product-lines`
+13. **Product lines (Produktbereiche)**: group companies and procurements by product line, with their own pages and a list filter. **13a web** ✅ (2026-12-30), **13b API and MCP** ✅ (2026-12-30); on branch `product-lines`
 
 ## Milestone 9: supplier directory and awards
 
@@ -313,7 +313,7 @@ None.
 
 - `mcp-server/` is its own package (`procurement-mcp`) in a uv workspace, so client machines can install it without Flask: `uvx --from git+…#subdirectory=mcp-server procurement-mcp`. MCP Python SDK 2.x.
 - It only calls the HTTP API with the user's token (`PROCUREMENT_API_URL`, `PROCUREMENT_API_TOKEN`); each user runs it locally over stdio with their own token, so actions stay attributed to the right user. Streamable HTTP is available but binds localhost by default, because it has no auth of its own.
-- Tools: `whoami`, `get_config`, `list_procurements`, `get_procurement`, `get_comparison`, `list_companies`, `get_company`, `create_procurement`, `update_procurement`, `add_supplier`, `update_supplier`, `record_offer`, `set_award`, `remove_award`, `create_company`, `update_company`. **No delete tools** (use the web or the API). Resources: the OpenAPI spec and single procurements.
+- Tools: `whoami`, `get_config`, `list_procurements`, `get_procurement`, `get_comparison`, `list_companies`, `get_company`, `create_procurement`, `update_procurement`, `add_supplier`, `update_supplier`, `record_offer`, `set_award`, `remove_award`, `create_company`, `update_company`; since 13b also `list_product_lines`, `get_product_line`, `create_product_line`, `update_product_line`. **No delete tools** (use the web or the API). Resources: the OpenAPI spec and single procurements.
 - Money stays in integer cents (same as the API); the server instructions and tool descriptions say so with an example. The instructions tell the model to ask the user for an award reason instead of inventing one, and to confirm before changing data.
 - Not included: the PDF (binary; download it from the app or the API).
 
@@ -380,6 +380,10 @@ Migration `04351aa9097f`. The multi-select is a list of checkboxes (`ProductLine
 
 - Endpoints: `GET/POST /api/v1/product-lines`, `GET/PATCH/DELETE /api/v1/product-lines/<id>` (delete 204, removes the links); `product_lines` (id and title) in the procurement and company JSON; `product_line_ids` writable on procurement and company create/update (replaces the whole set); list filter `product_line=<id>|none` (unknown → 400, like the other API filters). `openapi.json` updated.
 - MCP tools: `list_product_lines`, `get_product_line`, `create_product_line`, `update_product_line` (no delete tool), plus `product_line_ids` on the procurement and company tools and the filter on the list tools.
+
+### 13b as built (2026-12-30)
+
+`app/api/product_lines.py` holds the product line routes. `product_lines` (id, title, is_active, url) is in every procurement and company JSON; the product line detail adds `companies` and `procurements`, the list `company_count`, `procurement_count`, `open_procurement_count`. `product_line_ids` on PATCH is optional (left out = unchanged); on POST it defaults to []. Unknown or newly picked archived IDs → 422 with `fields.product_line_ids`. Tests in `tests/test_api_product_lines.py` (API and MCP).
 
 ### Tests
 
