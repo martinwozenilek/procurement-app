@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_form.html" import field %}
+{% block title %}{{ product_line.title if product_line else _("New product line") }} · {{ _("Product lines") }}{% endblock %}
+{% block content %}
+{% set back = url_for('product_lines.detail', product_line_id=product_line.id) if product_line else url_for('product_lines.index') %}
+<p><a href="{{ back }}">← {{ product_line.title if product_line else _("Product lines") }}</a></p>
+<article>
+  <h2>{{ _("Edit product line") if product_line else _("New product line") }}</h2>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.title, autofocus=true) }}
+    {{ field(form.description) }}
+    <div class="form-actions">
+      <button type="submit">{{ _("Save") }}</button>
+      <a href="{{ back }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>
+    </div>
+  </form>
+</article>
+
+{% if product_line %}
+<article>
+  <h2>{{ _("Archive or delete") }}</h2>
+  <form method="post" action="{{ url_for('product_lines.archive', product_line_id=product_line.id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if product_line.is_active %}
+      <input type="hidden" name="active" value="0">
+      <button type="submit" class="secondary">{{ _("Archive") }}</button>
+      <small class="muted">{{ _("Archived product lines can no longer be assigned. Existing assignments stay.") }}</small>
+    {% else %}
+      <input type="hidden" name="active" value="1">
+      <button type="submit" class="secondary">{{ _("Reactivate") }}</button>
+    {% endif %}
+  </form>
+  {% if company_count or procurement_count %}
+    {% set question = _("Really delete product line %(title)s? It is assigned to %(companies)s suppliers and %(procurements)s procurements; these assignments are removed.", title=product_line.title, companies=company_count, procurements=procurement_count) %}
+    <p class="muted"><small>{{ _("Assigned to %(companies)s suppliers and %(procurements)s procurements. Deleting removes these assignments, not the suppliers or procurements.", companies=company_count, procurements=procurement_count) }}</small></p>
+  {% else %}
+    {% set question = _("Really delete product line %(title)s?", title=product_line.title) %}
+  {% endif %}
+  <form method="post" action="{{ url_for('product_lines.delete', product_line_id=product_line.id) }}" class="inline-form"
+        onsubmit="return confirm({{ question | tojson | forceescape }});">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="link danger-link">{{ _("Delete") }}</button>
+  </form>
+</article>
+{% endif %}
+{% endblock %}

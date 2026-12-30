@@ -49,6 +49,7 @@ def create_app(config_class: type = Config) -> Flask:
     from .routes.companies import bp as companies_bp
     from .routes.offers import bp as offers_bp
     from .routes.procurements import bp as procurements_bp
+    from .routes.product_lines import bp as product_lines_bp
     from .routes.settings import bp as settings_bp
     from .routes.suppliers import bp as suppliers_bp
 
@@ -57,6 +58,7 @@ def create_app(config_class: type = Config) -> Flask:
     app.register_blueprint(suppliers_bp)
     app.register_blueprint(offers_bp)
     app.register_blueprint(companies_bp)
+    app.register_blueprint(product_lines_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(api_bp)
     csrf.exempt(api_bp)  # token auth, no cookies

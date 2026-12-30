@@ -150,7 +150,7 @@ procurement-app/
 10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
 12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), **12c MCP server** ✅ (2026-12-29); all on branch `api`, merged into `main` (2026-12-30)
-13. **Product lines (Produktbereiche)**: group companies and procurements by product line, with their own pages and a list filter. **13a web**, **13b API and MCP**; on branch `product-lines`
+13. **Product lines (Produktbereiche)**: group companies and procurements by product line, with their own pages and a list filter. **13a web** ✅ (2026-12-30), **13b API and MCP**; on branch `product-lines`
 
 ## Milestone 9: supplier directory and awards
 
@@ -371,6 +371,10 @@ procurement_product_line  procurement_id → Procurement (ON DELETE CASCADE),
 - `app/routes/product_lines.py` (blueprint `product_lines`, prefix `/product-lines`); templates `product_lines/index.html`, `detail.html`, `edit.html`. Protected by the global login hook.
 - `flask seed`: a few sample product lines, linked to some companies and procurements.
 - All new texts translated (de/en), colours only via `--app-*` tokens.
+
+### 13a as built (2026-12-30)
+
+Migration `04351aa9097f`. The multi-select is a list of checkboxes (`ProductLinesField`); with no product lines yet it shows a link to create one. The list filter select is only shown once a product line exists. `save_procurement()` / `save_company()` take `product_line_ids` (None = unchanged, so the current API keeps working). The product line overview links its counts to the filtered lists. `flask seed` adds four sample product lines.
 
 ### 13b: API and MCP
 

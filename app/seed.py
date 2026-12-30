@@ -81,6 +81,41 @@ AWARDS = {
     "{prefix}105": ("Netzwerk Service Mitte GmbH", date(2026, 12, 18)),
 }
 
+# Product lines: (title, description, [procurement reference numbers], [company names]).
+PRODUCT_LINES = [
+    ("Netzwerk", "Aktive Netzwerkkomponenten, Verkabelung und Wartung.",
+     ["{prefix}102", "{prefix}105"],
+     ["Netzwerk Service Mitte GmbH", "DataLine Systems GmbH", "Kabel & Co. IT-Dienste", "FiberTech Solutions"]),
+    ("Möbel und Ausstattung", "Büro- und Schulmöbel.",
+     ["{prefix}101"], ["Holzwerk Brandt GmbH", "Office Concept Nord KG", "Tischlerei Petersen"]),
+    ("Lernmittel", "", ["{prefix}103"], ["Lernmittel Versand GmbH", "Buchhandlung am Markt"]),
+    ("Gebäudedienste", "Reinigung und Hausmeisterdienste.", ["{prefix}104"], ["Glanzwerk Gebäudeservice"]),
+]
+
+
+def _seed_product_lines(session, prefix: str) -> None:
+    """Create the sample product lines that don't exist yet and add their links (never removes any)."""
+    from sqlalchemy import select
+
+    from .models import Company, Procurement, ProductLine
+    from .services.directory import normalise_name
+
+    session.flush()  # so the hook has created the companies
+    for title, description, refs, names in PRODUCT_LINES:
+        key = normalise_name(title)
+        pl = session.scalar(select(ProductLine).where(ProductLine.title_key == key))
+        if pl is None:
+            pl = ProductLine(title=title, title_key=key, description=description)
+            session.add(pl)
+        for ref in refs:
+            p = session.scalar(select(Procurement).where(Procurement.reference_no == ref.format(prefix=prefix)))
+            if p is not None and pl not in p.product_lines:
+                p.product_lines.append(pl)
+        for name in names:
+            c = session.scalar(select(Company).where(Company.name_key == normalise_name(name)))
+            if c is not None and pl not in c.product_lines:
+                c.product_lines.append(pl)
+
 
 def _slug(name: str) -> str:
     return "".join(c for c in name.lower() if c.isascii() and c.isalnum())[:20]
@@ -136,5 +171,6 @@ def seed(session, prefix: str, created_by_id: int | None = None) -> tuple[list[s
                 p.award_reason = reasons.get(ref, "")
         session.add(p)
         created.append(ref)
+    _seed_product_lines(session, prefix)
     session.commit()
     return created, skipped

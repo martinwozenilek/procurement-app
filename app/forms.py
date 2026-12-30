@@ -15,6 +15,7 @@ from wtforms import (
     PasswordField,
     RadioField,
     SelectField,
+    SelectMultipleField,
     StringField,
     TextAreaField,
 )
@@ -28,7 +29,7 @@ from wtforms.validators import (
     Regexp,
     ValidationError,
 )
-from wtforms.widgets import HiddenInput, TextInput
+from wtforms.widgets import CheckboxInput, HiddenInput, ListWidget, TextInput
 
 from .i18n import format_decimal_input, parse_decimal_input
 from .models import Company, Procurement, Supplier
@@ -36,6 +37,8 @@ from .services import procurements as procurement_service
 from .services import reference
 from .services.contacts import EMAIL_RE
 from .services.errors import ValidationFailed
+from .services.product_lines import MAX_TITLE as MAX_PRODUCT_LINE_TITLE
+from .services.product_lines import title_error as product_line_title_error
 from .services.procurements import MAX_MONEY_CENTS, MAX_NOTES, MAX_REASON, normalise_reference_no
 from .services.suppliers import company_name_error, supplier_name_error
 
@@ -83,6 +86,37 @@ class MoneyField(LocaleDecimalField):
             self.data = int(self.data * 100)
 
 
+class ProductLinesField(SelectMultipleField):
+    """Checkboxes for the product lines of a company or procurement. Choices are set by the route
+    (`set_product_line_choices`): active product lines plus the ones already linked."""
+
+    widget = ListWidget(prefix_label=False)
+    option_widget = CheckboxInput()
+
+    def __init__(self, label=None, validators=None, **kwargs):
+        super().__init__(label, validators, coerce=int, **kwargs)
+
+
+def set_product_line_choices(field: ProductLinesField, product_lines) -> None:
+    field.choices = [
+        (pl.id, pl.title if pl.is_active else f"{pl.title} ({_l('archived')})") for pl in product_lines
+    ]
+
+
+class ProductLineForm(FlaskForm):
+    title = StringField(_l("Title"), filters=[lambda v: " ".join(v.split()) if isinstance(v, str) else v],
+                        validators=[DataRequired(), Length(max=MAX_PRODUCT_LINE_TITLE)])
+    description = TextAreaField(_l("Description"), render_kw={"rows": 4})
+
+    def __init__(self, *args, product_line=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._product_line = product_line
+
+    def validate_title(self, field):
+        if msg := product_line_title_error(field.data, self._product_line.id if self._product_line else None):
+            raise ValidationError(msg)
+
+
 class LoginForm(FlaskForm):
     username = StringField(_l("Username"), validators=[DataRequired()])
     password = PasswordField(_l("Password"), validators=[DataRequired()])
@@ -126,6 +160,7 @@ class ProcurementForm(FlaskForm):
         places=2,
         validators=[InputRequired(), NumberRange(min=0, max=100, message=_l("Must be between 0 and 100."))],
     )
+    product_line_ids = ProductLinesField(_l("Product lines"))
 
     def __init__(self, *args, procurement: Procurement | None = None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -190,6 +225,8 @@ class DirectoryPickForm(FlaskForm):
 
 
 class CompanyForm(_ContactFieldsForm):
+    product_line_ids = ProductLinesField(_l("Product lines"))
+
     def __init__(self, *args, company: Company | None = None, **kwargs):
         super().__init__(*args, **kwargs)
         self._company = company

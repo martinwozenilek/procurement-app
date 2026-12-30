@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_offer_status.html" import offer_status %}
+{% from "_product_lines.html" import product_line_tags %}
 {% block title %}{{ company.name }} · {{ _("Supplier directory") }}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('companies.index') }}">← {{ _("Supplier directory") }}</a></p>
@@ -21,6 +22,7 @@
     </div>
     <div class="pre-line">{{ company.address }}</div>
   </div>
+  {% if company.product_lines %}<p class="product-line-tags">{{ _("Product lines") }}: {{ product_line_tags(company.product_lines) }}</p>{% endif %}
 </article>
 
 <h2>{{ _("Procurements won") }}</h2>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_product_lines.html" import product_line_filter %}
 {% block content %}
 <div class="page-head">
   <h1>{{ _("Procurements") }}</h1>
@@ -16,6 +17,7 @@
     <option value="none" {{ 'selected' if offers == 'none' }}>{{ _("No offers received yet") }}</option>
     <option value="partial" {{ 'selected' if offers == 'partial' }}>{{ _("Some offers, others pending") }}</option>
   </select>
+  {{ product_line_filter(product_line, product_lines) }}
   <label class="filter-check">
     <input type="checkbox" name="mine" value="1" {{ 'checked' if mine }}>
     {{ _("Only mine") }}

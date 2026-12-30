@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Product lines") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ _("Product lines") }}</h1>
+  <a href="{{ url_for('product_lines.new') }}" role="button">{{ _("New product line") }}</a>
+</div>
+
+<form method="get" class="filter-bar" data-auto-submit>
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ _('Search by title') }}" aria-label="{{ _('Search by title') }}">
+  <select name="status" aria-label="{{ _('Show') }}">
+    <option value="active" {{ 'selected' if status == 'active' }}>{{ _("Active") }}</option>
+    <option value="archived" {{ 'selected' if status == 'archived' }}>{{ _("Archived") }}</option>
+    <option value="all" {{ 'selected' if status == 'all' }}>{{ _("All") }}</option>
+  </select>
+  <button type="submit" class="secondary">{{ _("Filter") }}</button>
+</form>
+
+{% if rows %}
+<div class="overflow-auto">
+<table class="striped">
+  <thead>
+    <tr>
+      <th>{{ _("Title") }}</th>
+      <th class="num">{{ _("Suppliers") }}</th>
+      <th class="num">{{ _("Open procurements") }}</th>
+      <th class="num">{{ _("Procurements") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for pl, company_count, procurement_count, open_count in rows %}
+    <tr>
+      <td>
+        <a href="{{ url_for('product_lines.detail', product_line_id=pl.id) }}"><strong>{{ pl.title }}</strong></a>
+        {% if not pl.is_active %}<span class="badge badge-pending">{{ _("Archived") }}</span>{% endif %}
+        {% if pl.description %}<br><small class="muted">{{ pl.description | truncate(120) }}</small>{% endif %}
+      </td>
+      <td class="num"><a href="{{ url_for('companies.index', product_line=pl.id, status='all') }}">{{ company_count | number }}</a></td>
+      <td class="num"><a href="{{ url_for('procurements.index', product_line=pl.id) }}">{{ open_count | number }}</a></td>
+      <td class="num"><a href="{{ url_for('procurements.index', product_line=pl.id, award='all') }}">{{ procurement_count | number }}</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<article class="empty-state">
+  {% if q or status != "active" %}
+    <p>{{ _("No product lines match this filter.") }}</p>
+  {% else %}
+    <p>{{ _("No product lines yet. Create one, then assign it to suppliers and procurements on their edit pages.") }}</p>
+    <a href="{{ url_for('product_lines.new') }}" role="button">{{ _("Create the first product line") }}</a>
+  {% endif %}
+</article>
+{% endif %}
+<script src="{{ url_for('static', filename='filters.js') }}" defer></script>
+{% endblock %}

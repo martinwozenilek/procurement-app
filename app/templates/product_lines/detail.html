@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ product_line.title }} · {{ _("Product lines") }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('product_lines.index') }}">← {{ _("Product lines") }}</a></p>
+<div class="page-head">
+  <hgroup>
+    <h1>{{ product_line.title }} {% if not product_line.is_active %}<span class="badge badge-pending">{{ _("Archived") }}</span>{% endif %}</h1>
+    <p>{{ _("%(companies)s suppliers, %(procurements)s procurements", companies=product_line.companies | length, procurements=product_line.procurements | length) }}</p>
+  </hgroup>
+  <a href="{{ url_for('product_lines.edit', product_line_id=product_line.id) }}" role="button" class="secondary outline">{{ _("Edit") }}</a>
+</div>
+
+{% if product_line.description %}
+<article class="pre-line">{{ product_line.description }}</article>
+{% endif %}
+
+<h2>{{ _("Suppliers") }}</h2>
+{% if product_line.companies %}
+<div class="overflow-auto">
+<table class="striped">
+  <thead>
+    <tr><th>{{ _("Name") }}</th><th>{{ _("Contact person") }}</th><th>{{ _("Email") }}</th></tr>
+  </thead>
+  <tbody>
+    {% for c in product_line.companies %}
+    <tr>
+      <td>
+        <a href="{{ url_for('companies.detail', company_id=c.id) }}">{{ c.name }}</a>
+        {% if not c.is_active %}<span class="badge badge-pending">{{ _("Archived") }}</span>{% endif %}
+      </td>
+      <td>{{ c.contact_person }}</td>
+      <td>{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">{{ _("No suppliers are assigned to this product line. Assign them on the supplier's edit page.") }}</p>
+{% endif %}
+
+<h2>{{ _("Procurements") }}</h2>
+{% if product_line.procurements %}
+<div class="overflow-auto">
+<table class="striped">
+  <thead>
+    <tr><th>{{ _("Reference no.") }}</th><th>{{ _("Title") }}</th><th>{{ _("Award") }}</th></tr>
+  </thead>
+  <tbody>
+    {% for p in product_line.procurements %}
+    <tr>
+      <td><a href="{{ url_for('offers.index', id=p.id) }}">{{ p.reference_no }}</a></td>
+      <td>{{ p.title }}</td>
+      <td>{% if p.awarded_supplier %}{{ p.awarded_supplier.name }}{% else %}<span class="muted">{{ _("Open") }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">{{ _("No procurements are assigned to this product line. Assign them on step 1 of the procurement.") }}</p>
+{% endif %}
+{% endblock %}

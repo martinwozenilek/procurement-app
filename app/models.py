@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from flask_login import UserMixin
-from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Column, CheckConstraint, ForeignKey, Numeric, String, Table, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -39,6 +39,51 @@ class User(UserMixin, db.Model):
         return f"<User {self.username}>"
 
 
+# Many-to-many links to product lines. Deleting either side removes only the link.
+company_product_line = Table(
+    "company_product_line",
+    db.metadata,
+    Column("company_id", ForeignKey("company.id", ondelete="CASCADE"), primary_key=True),
+    Column("product_line_id", ForeignKey("product_line.id", ondelete="CASCADE"), primary_key=True, index=True),
+)
+
+procurement_product_line = Table(
+    "procurement_product_line",
+    db.metadata,
+    Column("procurement_id", ForeignKey("procurement.id", ondelete="CASCADE"), primary_key=True),
+    Column("product_line_id", ForeignKey("product_line.id", ondelete="CASCADE"), primary_key=True, index=True),
+)
+
+
+class ProductLine(db.Model):
+    """A product line (Produktbereich) that companies and procurements can be assigned to.
+
+    The two kinds of link are independent: assigning a procurement does not assign its suppliers.
+    """
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(255))
+    # Trimmed, whitespace collapsed, case-folded; makes the title unique regardless of case.
+    title_key: Mapped[str] = mapped_column(String(255), unique=True)
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # Archived product lines are no longer offered for assignment; existing links stay.
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(default=_now)
+    updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now)
+
+    companies: Mapped[list["Company"]] = relationship(
+        secondary=company_product_line, back_populates="product_lines", passive_deletes=True,
+        order_by="Company.name_key",
+    )
+    procurements: Mapped[list["Procurement"]] = relationship(
+        secondary=procurement_product_line, back_populates="product_lines", passive_deletes=True,
+        order_by="Procurement.reference_no",
+    )
+
+    def __repr__(self) -> str:
+        return f"<ProductLine {self.title}>"
+
+
 class Procurement(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     reference_no: Mapped[str] = mapped_column(String(64), unique=True)
@@ -69,6 +114,10 @@ class Procurement(db.Model):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="Supplier.name",
+    )
+    product_lines: Mapped[list[ProductLine]] = relationship(
+        secondary=procurement_product_line, back_populates="procurements", passive_deletes=True,
+        order_by=ProductLine.title_key,
     )
 
     __table_args__ = (
@@ -104,6 +153,10 @@ class Company(db.Model):
     updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now)
 
     suppliers: Mapped[list["Supplier"]] = relationship(back_populates="company")
+    product_lines: Mapped[list[ProductLine]] = relationship(
+        secondary=company_product_line, back_populates="companies", passive_deletes=True,
+        order_by=ProductLine.title_key,
+    )
 
     FIELDS = ("name", "address", "contact_person", "email", "phone")
 
