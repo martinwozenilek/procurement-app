@@ -97,7 +97,7 @@ class Company(db.Model):
     phone: Mapped[str] = mapped_column(String(64), default="")
     # Archived companies are no longer offered on step 2.
     is_active: Mapped[bool] = mapped_column(default=True, server_default="1")
-    # Reserved for the later GLPI import; match on external_id when re-importing.
+    # Reference in an external system, for a future sync middleware (via the API). Unused for now.
     external_source: Mapped[str | None] = mapped_column(String(32))
     external_id: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(default=_now)
@@ -176,6 +176,25 @@ class Offer(db.Model):
 
     def __repr__(self) -> str:
         return f"<Offer {self.status} {self.price_cents}>"
+
+
+class ApiToken(db.Model):
+    """A bearer token for the JSON API. Only a hash is stored; the token is shown once."""
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    # The first characters of the secret part, for lookup and to recognise a token in `flask token list`.
+    token_prefix: Mapped[str] = mapped_column(String(16), unique=True)
+    token_hash: Mapped[str] = mapped_column(String(64))  # SHA-256 hex of the full token
+    created_at: Mapped[datetime] = mapped_column(default=_now)
+    last_used_at: Mapped[datetime | None] = mapped_column()
+    revoked_at: Mapped[datetime | None] = mapped_column()
+
+    user: Mapped[User] = relationship()
+
+    def __repr__(self) -> str:
+        return f"<ApiToken {self.token_prefix} {self.name}>"
 
 
 @login_manager.user_loader

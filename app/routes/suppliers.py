@@ -1,17 +1,14 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_babel import gettext as _
-from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import selectinload
+from sqlalchemy import select
 
 from ..extensions import db
-from ..forms import DirectoryPickForm, SupplierForm
+from ..forms import DirectoryPickForm, SupplierForm, apply_service_errors
 from ..models import Company, Procurement, Supplier
-from ..services.directory import (
-    copy_company_to_supplier,
-    copy_supplier_to_company,
-    find_or_create_company,
-)
+from ..services.contacts import CONTACT_FIELDS
+from ..services.errors import ServiceError, ValidationFailed
+from ..services.procurements import suppliers_of
+from ..services.suppliers import add_supplier, add_supplier_from_company, delete_supplier, update_supplier
 
 bp = Blueprint("suppliers", __name__, url_prefix="/procurements/<int:id>/suppliers")
 
@@ -34,23 +31,13 @@ def index(id: int):
     if proceed and form.is_submitted() and not _has_input(form):
         return redirect(url_for("offers.index", id=id))
     if form.validate_on_submit():
-        supplier = Supplier(procurement=procurement)
-        _fill(supplier, form)
         # A typed name that is already in the directory reuses that company (unchanged);
         # otherwise a new directory entry is created from what was typed.
-        supplier.company = find_or_create_company(
-            db.session, supplier.name, **{f: getattr(supplier, f) for f in Company.FIELDS if f != "name"}
-        )
-        db.session.add(supplier)
-        if _commit(form):
+        supplier = _run(form, lambda: add_supplier(procurement, _fields(form)))
+        if supplier is not None:
             flash(_("Supplier %(name)s added.", name=supplier.name), "success")
             return redirect(url_for("offers.index" if proceed else "suppliers.index", id=id))
-    suppliers = db.session.scalars(
-        select(Supplier)
-        .where(Supplier.procurement_id == id)
-        .options(selectinload(Supplier.offer))
-        .order_by(func.lower(Supplier.name))
-    ).all()
+    suppliers = suppliers_of(id)
     pick_form = DirectoryPickForm(prefix="directory")
     pick_form.company_id.choices = _directory_choices(procurement)
     return render_template(
@@ -82,14 +69,11 @@ def add_from_directory(id: int):
         flash(_("Choose a supplier from the directory."), "error")
         return redirect(url_for("suppliers.index", id=id))
     company = db.session.get(Company, form.company_id.data)
-    supplier = Supplier(procurement=procurement, company=company)
-    copy_company_to_supplier(company, supplier)
-    db.session.add(supplier)
     try:
-        db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        flash(_("This procurement already has a supplier with this name."), "error")
+        supplier = add_supplier_from_company(procurement, company)
+    except ServiceError as e:
+        for msg in getattr(e, "fields", {}).get("company_id", []) or [e.message]:
+            flash(msg, "error")
         return redirect(url_for("suppliers.index", id=id))
     flash(_("Supplier %(name)s added.", name=supplier.name), "success")
     return redirect(url_for("suppliers.index", id=id))
@@ -100,13 +84,11 @@ def edit(id: int, supplier_id: int):
     procurement = db.get_or_404(Procurement, id)
     supplier = _get_supplier(procurement, supplier_id)
     form = SupplierForm(procurement=procurement, supplier=supplier, obj=supplier)
-    if form.validate_on_submit():
-        _fill(supplier, form)
-        if form.update_company.data:
-            copy_supplier_to_company(supplier, supplier.company)
-        if _commit(form):
-            flash(_("Supplier %(name)s saved.", name=supplier.name), "success")
-            return redirect(url_for("suppliers.index", id=id))
+    if form.validate_on_submit() and _run(
+        form, lambda: update_supplier(supplier, _fields(form), form.update_company.data) or True
+    ):
+        flash(_("Supplier %(name)s saved.", name=supplier.name), "success")
+        return redirect(url_for("suppliers.index", id=id))
     return render_template("suppliers/edit.html", procurement=procurement, supplier=supplier, form=form)
 
 
@@ -115,29 +97,23 @@ def delete(id: int, supplier_id: int):
     procurement = db.get_or_404(Procurement, id)
     supplier = _get_supplier(procurement, supplier_id)
     name = supplier.name
-    if procurement.awarded_supplier_id == supplier.id:
-        # The FK would set it to NULL as well; doing it here keeps the session in sync.
-        procurement.awarded_supplier = None
-        procurement.awarded_at = None
-        procurement.award_reason = ""
+    if delete_supplier(supplier):
         flash(_("The award to %(name)s was removed.", name=name), "warning")
-    db.session.delete(supplier)
-    db.session.commit()
     flash(_("Supplier %(name)s deleted.", name=name), "success")
     return redirect(url_for("suppliers.index", id=id))
 
 
-def _fill(supplier: Supplier, form: SupplierForm) -> None:
-    supplier.name = form.name.data
-    for field in ("contact_person", "email", "phone", "address"):
-        setattr(supplier, field, getattr(form, field).data or "")
+def _fields(form: SupplierForm) -> dict:
+    return {f: getattr(form, f).data or "" for f in CONTACT_FIELDS}
 
 
-def _commit(form: SupplierForm) -> bool:
+def _run(form: SupplierForm, action):
+    """Run a service call; its errors are shown on the form. Returns the result or None."""
     try:
-        db.session.commit()
-        return True
-    except IntegrityError:
-        db.session.rollback()
-        form.name.errors.append(_("This procurement already has a supplier with this name."))
-        return False
+        return action()
+    except ValidationFailed as e:
+        for msg in apply_service_errors(form, e):
+            flash(msg, "error")
+    except ServiceError as e:
+        form.name.errors = list(form.name.errors) + [e.message]
+    return None

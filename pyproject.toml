@@ -20,7 +20,14 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "procurement-mcp",  # so the tests can run the MCP server against the app
 ]
+
+[tool.uv.workspace]
+members = ["mcp-server"]
+
+[tool.uv.sources]
+procurement-mcp = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
