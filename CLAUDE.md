@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1–7 and 9 (supplier directory and awards) are done, milestone 12 (JSON API 12a read, 12b write, 12c MCP server) is merged, milestone 13 (product lines: 13a web, 13b API and MCP) is built on branch `product-lines`, plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) was dropped: a separate middleware will sync from GLPI through our API. `README.md` covers setup, configuration and running on a server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+Milestones 1–7 and 9 (supplier directory and awards) are done, milestone 12 (JSON API 12a read, 12b write, 12c MCP server) is merged, milestone 13 (product lines) is merged, milestone 14 (lots) is planned on branch `lots`, plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) was dropped: a separate middleware will sync from GLPI through our API. `README.md` covers setup, configuration and running on a server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 
@@ -86,4 +86,4 @@ systemctl --user status|restart procurement-app; journalctl --user -u procuremen
 
 ## Out of scope for now
 
-Lots (Lose), weighted award criteria, other procedure types (the app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb, stated as fixed text in the PDF), stored PDFs and any connection to GLPI (a middleware will use our API instead). Don't build them unless asked.
+Weighted award criteria, other procedure types (the app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb, stated as fixed text in the PDF), stored PDFs and any connection to GLPI (a middleware will use our API instead). Don't build them unless asked.

@@ -23,7 +23,7 @@ Runs on a single internal server for now.
 | "Next lowest offer" rule | Compared with the next **strictly higher** price, so tied offers are not compared with each other. Applies to every received offer that has a higher one, not only the cheapest |
 | Offer date | `Offer.received_at` is a date (no time) |
 | Saving step 3 | All rows are validated first; if one row is invalid, nothing is saved. A *received* offer needs a price; the price is ignored for *no offer*; setting a row back to *pending* deletes its offer (including date and notes) |
-| Lots | Not supported |
+| Lots | Supported since milestone 14 (planned 2026-12-31): see that section |
 | Hosting | gunicorn as a systemd user service on an internal server, port 8000, plain HTTP on the internal network. SQLite in WAL mode; `deploy/update.sh` backs up the DB before migrating |
 | Auth | Login with username and password (hashed). Users are created with the CLI (`flask user create`). No self-registration and no audit trail |
 | PDF documentation | After the award, step 3 offers a "Vergabedokumentation" PDF (WeasyPrint, from `pdf/documentation.html`): letterhead (`ORGANISATION_NAME`), general data, every supplier asked for an offer, offers and price comparison, award with reason, and fields for place/date and signature with the exporting user's name. Generated on every request, not stored (no audit-proof archive for now) (decided 2026-12-26) |
@@ -31,7 +31,7 @@ Runs on a single internal server for now.
 | Award | An explicit choice on step 3 (`Procurement.awarded_supplier_id`, `awarded_at`); the best offer is only pre-selected. Only a received offer can be awarded |
 | Award reason | `Procurement.award_reason`, required when the award does not go to the lowest offer or goes to an unusually low one; shown in the PDF |
 | Procedure type | The app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO); a Direktauftrag needs no offer comparison. So there is no procedure field: the PDF states this procedure as fixed text (decided 2026-12-26) |
-| Out of scope for now | Connecting to the GLPI API (a middleware will use our API instead), weighted criteria, lots, other procedure types, stored/audit-proof PDFs |
+| Out of scope for now | Connecting to the GLPI API (a middleware will use our API instead), weighted criteria, other procedure types, stored/audit-proof PDFs |
 
 ## Data model
 
@@ -150,7 +150,8 @@ procurement-app/
 10. **UI improvements** ✅ (2026-12-26): reference no. `VG.<year>.<ID>` pre-filled on new procurements, "Save and continue" on step 2, list filters (open by default, offer state, only mine), one-line heading
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
 12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), **12c MCP server** ✅ (2026-12-29); all on branch `api`, merged into `main` (2026-12-30)
-13. **Product lines (Produktbereiche)**: group companies and procurements by product line, with their own pages and a list filter. **13a web** ✅ (2026-12-30), **13b API and MCP** ✅ (2026-12-30); on branch `product-lines`
+13. **Product lines (Produktbereiche)**: group companies and procurements by product line, with their own pages and a list filter. **13a web** ✅ (2026-12-30), **13b API and MCP** ✅ (2026-12-30); on branch `product-lines`, merged into `main` (2026-12-30)
+14. **Lots (Lose)**: a procurement can be split into several lots, each with its own estimate, suppliers, offers, comparison and award. **14a data model, migration and web**, **14b PDF**, **14c API and MCP**; on branch `lots`
 
 ## Milestone 9: supplier directory and awards
 
@@ -388,6 +389,84 @@ Migration `04351aa9097f`. The multi-select is a list of checkboxes (`ProductLine
 ### Tests
 
 Unique title (case-insensitive); archive hides from the selects but keeps links; delete removes the links but not companies or procurements; deleting a company / procurement removes only its links; multi-select saves and replaces links, rejects unknown and newly picked archived IDs; filters (an ID, "none", all) on both lists; overview counts; detail lists; i18n test stays green. 13b: API CRUD, validation errors, filter 400, spec covers the routes, MCP tools against the app.
+
+## Milestone 14: lots (Lose)
+
+Goal: a procurement can be split into several lots (Lose). Each lot has its own cost estimate, the suppliers asked for it, their offers, the price comparison and its own award. A procurement without lots works and looks exactly as before: internally it has one lot.
+
+### Decisions (2026-12-31)
+
+| Topic | Decision |
+|---|---|
+| Lots table | New table `Lot`. **Every procurement has at least one lot**; a procurement created without the checkmark has exactly one |
+| Several lots | `Procurement.has_lots` (bool) is **stored**. Step 1 has a checkmark "Mehrere Lose" and, when ticked, the number of lots. Without it the lot is hidden everywhere in the web UI |
+| Suppliers | **Per procurement, as today** (one contact snapshot per company and procurement). A link table `supplier_lot` records **which lots each supplier is asked for** (variant b). Without lots every supplier is linked to the one lot automatically |
+| Offers | Per **supplier and lot**: `Offer.lot_id`, unique (supplier_id, lot_id). Only for a lot the supplier is asked for. Removing a supplier from a lot deletes its offer for that lot |
+| Lot fields | Number (1, 2, … per procurement), title, optional description, **own net cost estimate**. The procurement's estimate is the **sum of its lots** (derived, not stored). The VAT rate stays per procurement |
+| Comparison | Per lot, with the lot's estimate; `comparison.py` stays unchanged (it already compares one set of offers against one estimate) |
+| Changing the number | Lots can be added and removed after creation. Deleting a lot that has suppliers, offers or an award needs a confirmation (it deletes the offers of that lot). Later lots are renumbered so the numbers stay consecutive |
+| Switching back | Unticking "Mehrere Lose" is only possible once a single lot is left |
+| Award | **Per lot**: `Lot.awarded_supplier_id`, `awarded_at`, `award_reason`. Same rules as now, per lot: only a supplier asked for this lot with a received offer for it; reason required when not the lowest or unusually low. The award fields move from `Procurement` to `Lot` |
+| Award state of a procurement | Derived: **open** (no lot awarded), **partially awarded** (some), **awarded** (all lots). List filter `award=open|partial|awarded|all`; the default `open` means "not fully awarded" (includes partially awarded) so the list still shows what needs work |
+| Supplier directory | **Each won lot counts as one award**; the awarded value is the sum of the won lots' offers |
+| Fewer than three suppliers | The hint is per lot |
+| PDF | **One document** for the whole procurement with a section per lot (estimate, suppliers asked, offers and comparison, award and reason). Can be exported once **all** lots are awarded. Without lots it looks as today |
+| API | **Per lot only**: offers, comparison and award move under `/procurements/<id>/lots/<lot_id>/...`; the old procurement-level offer, comparison and award endpoints are removed (no compatibility layer; the middleware does not exist yet). The procurement JSON has `has_lots` and `lots` |
+| Existing data | Only test data. The migration still keeps it: every procurement gets lot 1 with its estimate and award, every supplier is linked to it, offers get its `lot_id` |
+| Product lines | Stay per procurement (not per lot) |
+
+### Data model
+
+```
+Procurement  + has_lots (bool, default false)
+             - cost_estimate_cents, awarded_supplier_id, awarded_at, award_reason   (moved to Lot)
+
+Lot          id, procurement_id → Procurement (ON DELETE CASCADE, index),
+             number (int ≥ 1), title (default ''), description (default ''),
+             cost_estimate_cents (net, ≥ 0),
+             awarded_supplier_id → Supplier (NULL, ON DELETE SET NULL), awarded_at (date), award_reason,
+             created_at, updated_at
+             unique(procurement_id, number)
+
+supplier_lot supplier_id → Supplier (CASCADE), lot_id → Lot (CASCADE), primary key (supplier_id, lot_id)
+
+Offer        + lot_id → Lot (ON DELETE CASCADE)
+             unique(supplier_id) → unique(supplier_id, lot_id)
+```
+
+`Lot.awarded_supplier_id` must belong to the same procurement and be linked to the lot; the services check it (as now). `Procurement.lots` is ordered by number. With `has_lots = false` there is exactly one lot; the services keep that true.
+
+### Pages (14a)
+
+| Page | Change |
+|---|---|
+| Step 1 | Checkmark "Mehrere Lose"; without it the estimate field as today (it is lot 1's estimate). With it a table of lots (number, title, estimate, description), "Add lot", and remove per lot (confirmation if it has offers or an award). The total estimate is shown |
+| Step 2 | Per supplier, checkboxes for the lots it is asked for (only with lots; new suppliers are ticked for all lots by default). The list shows the lots per supplier |
+| Step 3 | With lots: a lot switcher (Los 1, Los 2, …, each with its award state) and the current page per lot: comparison, offers table and award of that lot (`/procurements/<id>/offers?lot=<n>` or `/procurements/<id>/lots/<n>/offers`). Without lots exactly as today |
+| `/` list | Estimate = sum of lots; offers and best price per procurement only without lots, otherwise "n lots"; award column: winner, "partially awarded (2 of 3)" or "n lots awarded" |
+| Supplier directory | Counts won lots; the detail page lists won lots ("VG.2026.114 – Los 2") |
+
+### Code (14a)
+
+- `app/models.py`: `Lot`, `supplier_lot`, changed `Procurement`, `Supplier.lots`, `Offer.lot`.
+- `app/services/procurements.py`: lot functions (`add_lot`, `update_lots`, `delete_lot`, `set_has_lots`), `save_offers(lot, ...)`, `set_award(lot, ...)` / `remove_award(lot)`, `compare_lot()`, `award_state()`; the list query with the derived estimate and award state. `app/services/suppliers.py`: `set_supplier_lots()`. `app/services/companies.py`: won counts per lot.
+- Routes and templates for steps 1–3, the list and the directory; all new texts translated.
+- Migration by hand (data copy as above; FKs off while migrating, as usual).
+- `flask seed`: one sample procurement with three lots.
+
+### 14b: PDF
+
+`pdf/documentation.html` with a section per lot; export only when every lot is awarded.
+
+### 14c: API and MCP
+
+- Procurement JSON: `has_lots`, `estimate_net_cents` (sum), `award_state`, `lots` (id, number, title, estimate, award). POST/PATCH procurement: `has_lots` and, for one lot, `estimate_net_cents` as now.
+- `GET/POST /procurements/<id>/lots`, `GET/PATCH/DELETE /procurements/<id>/lots/<lot_id>`, `GET .../lots/<lot_id>/comparison`, `PUT .../lots/<lot_id>/offers/<supplier_id>`, `PUT/DELETE .../lots/<lot_id>/award`. Suppliers get `lot_ids` (POST/PATCH). The procurement-level offers, comparison and award endpoints are removed. List filter `award=partial`.
+- MCP: `get_comparison`, `record_offer`, `set_award`, `remove_award` take `lot_id`; new `add_lot`, `update_lot` (no delete); `add_supplier` / `update_supplier` take `lot_ids`; instructions explain lots.
+
+### Tests
+
+Migration (one lot per procurement, offers and award moved); single-lot procurement behaves as before (existing tests adapted); several lots: add, remove with renumbering, untick only with one lot; supplier–lot links and offers only for linked lots; removing a link deletes the offer and clears the lot's award; award per lot with reason; award state and list filter; directory counts per lot; PDF sections; API and MCP per lot.
 
 ## Later
 
