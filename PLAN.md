@@ -479,4 +479,6 @@ Migration (one lot per procurement, offers and award moved); single-lot procurem
 
 ## Later
 
+- Maybe a separate step 4 for the award (step 3 is now "Offers and award"; raised 2026-12-31)
+
 - Weighted award criteria

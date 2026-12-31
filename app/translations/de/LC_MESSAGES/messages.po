@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-31 13:48+0100\n"
+"POT-Creation-Date: 2026-12-31 13:54+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -628,9 +628,8 @@ msgid "Suppliers"
 msgstr "Lieferanten"
 
 #: app/templates/_stepper.html:8 app/templates/offers/index.html:6
-#: app/templates/offers/index.html:113 app/templates/procurements/index.html:47
-msgid "Offers"
-msgstr "Angebote"
+msgid "Offers and award"
+msgstr "Angebote und Zuschlag"
 
 #: app/templates/base.html:8 app/templates/base.html:17
 #: app/templates/companies/index.html:40
@@ -994,6 +993,10 @@ msgstr "Mehrkosten ggü. Schätzung"
 #, python-format
 msgid "%(pct)s above the estimate"
 msgstr "%(pct)s über der Schätzung"
+
+#: app/templates/offers/index.html:113 app/templates/procurements/index.html:47
+msgid "Offers"
+msgstr "Angebote"
 
 #: app/templates/offers/index.html:115 app/templates/pdf/documentation.html:99
 msgid "received / no offer / pending"

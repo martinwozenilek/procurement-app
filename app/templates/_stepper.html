@@ -5,7 +5,7 @@
 {% set steps = [
   (1, _("General"), url_for('procurements.edit', id=procurement.id) if procurement else None),
   (2, _("Suppliers"), url_for('suppliers.index', id=procurement.id) if procurement else None),
-  (3, _("Offers"), url_for('offers.index', id=procurement.id) if procurement else None),
+  (3, _("Offers and award"), url_for('offers.index', id=procurement.id) if procurement else None),
 ] %}
 <ol class="stepper">
   {% for number, label, href in steps %}
