@@ -151,7 +151,7 @@ procurement-app/
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
 12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), **12c MCP server** ✅ (2026-12-29); all on branch `api`, merged into `main` (2026-12-30)
 13. **Product lines (Produktbereiche)**: group companies and procurements by product line, with their own pages and a list filter. **13a web** ✅ (2026-12-30), **13b API and MCP** ✅ (2026-12-30); on branch `product-lines`, merged into `main` (2026-12-30)
-14. **Lots (Lose)**: a procurement can be split into several lots, each with its own estimate, suppliers, offers, comparison and award. **14a data model, migration and web** ✅ (2026-12-31), **14b PDF** ✅ (2026-12-31), **14c API and MCP**; on branch `lots`
+14. **Lots (Lose)**: a procurement can be split into several lots, each with its own estimate, suppliers, offers, comparison and award. **14a data model, migration and web** ✅ (2026-12-31), **14b PDF** ✅ (2026-12-31), **14c API and MCP** ✅ (2026-12-31); on branch `lots`
 
 ## Milestone 9: supplier directory and awards
 
@@ -469,6 +469,8 @@ As built (2026-12-31): `render_documentation_html()` builds one `LotSection` (lo
 - Procurement JSON: `has_lots`, `estimate_net_cents` (sum), `award_state`, `lots` (id, number, title, estimate, award). POST/PATCH procurement: `has_lots` and, for one lot, `estimate_net_cents` as now.
 - `GET/POST /procurements/<id>/lots`, `GET/PATCH/DELETE /procurements/<id>/lots/<lot_id>`, `GET .../lots/<lot_id>/comparison`, `PUT .../lots/<lot_id>/offers/<supplier_id>`, `PUT/DELETE .../lots/<lot_id>/award`. Suppliers get `lot_ids` (POST/PATCH). The procurement-level offers, comparison and award endpoints are removed. List filter `award=partial`.
 - MCP: `get_comparison`, `record_offer`, `set_award`, `remove_award` take `lot_id`; new `add_lot`, `update_lot` (no delete); `add_supplier` / `update_supplier` take `lot_ids`; instructions explain lots.
+
+As built (2026-12-31): `app/api/lots.py` holds the lot routes; the old procurement-level offers, comparison and award routes are gone (no compatibility layer, only test data exists). The procurement JSON has `has_lots`, `award_state` (open/partial/awarded), `lot_count`, `lots_awarded` and `lots` (references in the list, full lots with award and per-lot offers in the detail); the procurement-level `award` key is removed. Suppliers carry `lot_ids`, `awarded_lot_ids` and `offers` (one per lot). `estimate_net_cents` on POST/PATCH is 422 with lots; `lot_count` (default 2) only when creating with lots or switching them on. Supplier PATCH with `lot_ids` returns `awards_removed_lot_ids`. An offer PUT for a supplier not asked for the lot is 422. The documentation PDF is 409 until every lot is awarded. MCP: `lot_id` is optional on the per-lot tools; without it the server uses the procurement's only lot and otherwise fails listing the lot IDs. Tests in `tests/test_api_lots.py`.
 
 ### Tests
 

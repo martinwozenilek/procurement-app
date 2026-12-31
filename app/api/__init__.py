@@ -68,4 +68,4 @@ def _no_store(response):
     return response
 
 
-from . import product_lines, views, writes  # noqa: E402,F401  (registers the routes)
+from . import lots, product_lines, views, writes  # noqa: E402,F401  (registers the routes)

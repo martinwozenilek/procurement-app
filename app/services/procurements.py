@@ -383,15 +383,41 @@ def delete_procurement(procurement: Procurement) -> None:
     db.session.commit()
 
 
-def add_lot(procurement: Procurement) -> Lot:
+def _lot_field_errors(title: str, description: str, cost_estimate_cents: int, errors: dict) -> None:
+    if len(title) > MAX_TITLE:
+        add_error(errors, "title", _l("At most %(max)s characters.", max=MAX_TITLE))
+    if not 0 <= cost_estimate_cents <= MAX_MONEY_CENTS:
+        add_error(errors, "cost_estimate_cents", _l("Must not be negative."))
+
+
+def add_lot(procurement: Procurement, title: str = "", description: str = "", cost_estimate_cents: int = 0) -> Lot:
     """Append a lot (only with lots). It is offered to every supplier."""
     if not procurement.has_lots:
         raise Conflict(_l("Tick “Several lots” first."), "no_lots")
     if len(procurement.lots) >= MAX_LOTS:
         raise Conflict(_l("At most %(max)s lots.", max=MAX_LOTS), "too_many_lots")
-    lot = Lot(number=len(procurement.lots) + 1)
+    title, description = " ".join((title or "").split()), (description or "").strip()
+    errors: dict = {}
+    _lot_field_errors(title, description, cost_estimate_cents, errors)
+    raise_if(errors)
+    lot = Lot(number=len(procurement.lots) + 1, title=title, description=description,
+              cost_estimate_cents=cost_estimate_cents)
     procurement.lots.append(lot)
     _ask_all_suppliers(procurement, lot)
+    db.session.commit()
+    return lot
+
+
+def update_lot(lot: Lot, title: str | None = None, description: str | None = None,
+               cost_estimate_cents: int | None = None) -> Lot:
+    """Change a lot's title, description or estimate (None = unchanged)."""
+    title = lot.title if title is None else " ".join(title.split())
+    description = lot.description if description is None else description.strip()
+    cost = lot.cost_estimate_cents if cost_estimate_cents is None else cost_estimate_cents
+    errors: dict = {}
+    _lot_field_errors(title, description, cost, errors)
+    raise_if(errors)
+    lot.title, lot.description, lot.cost_estimate_cents = title, description, cost
     db.session.commit()
     return lot
 

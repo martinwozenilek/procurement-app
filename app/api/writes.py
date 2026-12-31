@@ -11,15 +11,13 @@ from ..services import companies as company_service
 from ..services import suppliers as supplier_service
 from ..services.contacts import CONTACT_FIELDS
 from ..services.errors import ValidationFailed
-from ..services.procurements import (
-    OfferData, ProcurementData, delete_procurement, remove_award,
-    save_offers, save_procurement, set_award, suppliers_of,
-)
+from ..services.procurements import ProcurementData, delete_procurement, save_procurement, suppliers_of
 from . import bp, schemas
 from .inputs import Reader, body
-from .views import company_body, get_or_404, procurement_body, single_lot_procurement
+from .views import company_body, get_or_404, procurement_body
 
-PROCUREMENT_FIELDS = {"reference_no", "title", "description", "estimate_net_cents", "vat_rate", "product_line_ids"}
+PROCUREMENT_FIELDS = {"reference_no", "title", "description", "estimate_net_cents", "vat_rate", "product_line_ids",
+                      "has_lots", "lot_count"}
 COMPANY_FIELDS = set(CONTACT_FIELDS) | {"is_active", "product_line_ids"}
 
 
@@ -37,7 +35,7 @@ def _api_fields(mapping: dict[str, str], strip_prefix: bool = False):
         raise ValidationFailed(fields, e.code) from None
 
 
-PROCUREMENT_ERROR_FIELDS = {"cost_estimate_cents": "estimate_net_cents"}
+PROCUREMENT_ERROR_FIELDS = {"cost_estimate_cents": "estimate_net_cents"}  # also has_lots, lot_count
 OFFER_ERROR_FIELDS = {"price_cents": "price_net_cents"}
 
 
@@ -60,21 +58,33 @@ def _supplier_of(procurement: Procurement, supplier_id: int) -> Supplier:
 
 
 def _supplier_body(supplier: Supplier) -> dict:
-    return schemas.supplier(supplier, supplier.procurement.vat_rate)
+    return schemas.supplier(supplier)
 
 
 # --- procurements -------------------------------------------------------------
 
 def _procurement_data(r: Reader, current: Procurement | None) -> tuple[ProcurementData, list[int] | None]:
-    """The data and product_line_ids (None = keep the current links; a new procurement gets [])."""
+    """The data and product_line_ids (None = keep the current links; a new procurement gets []).
+
+    Without lots `estimate_net_cents` is the one lot's estimate. With lots the estimates belong to
+    the lots (PATCH .../lots/<lot_id>); `lot_count` says how many lots to create when lots are
+    switched on (default 2). Switching lots off needs a single lot left.
+    """
     cfg = current_app.config
+    has_lots = r.bool("has_lots", current.has_lots if current else False)
+    lot_count = r.int("lot_count")
+    if has_lots and r.has("estimate_net_cents"):
+        r._fail("estimate_net_cents", "With lots, set the estimate per lot.")
+    if r.has("lot_count") and not (has_lots and not (current and current.has_lots)):
+        r._fail("lot_count", "Only when creating a procurement with lots or switching lots on.")
     data = ProcurementData(
         reference_no=r.str("reference_no", current.reference_no if current else None),
         title=r.str("title", current.title if current else None),
         description=r.str("description", current.description if current else ""),
         cost_estimate_cents=r.int("estimate_net_cents", current.cost_estimate_cents if current else 0),
         vat_rate=r.decimal("vat_rate", current.vat_rate if current else None),
-        has_lots=current.has_lots if current else False,
+        has_lots=bool(has_lots),
+        lot_count=(lot_count or 2) if has_lots and not (current and current.has_lots) else None,
     )
     product_line_ids = r.int_list("product_line_ids", None if current else [])
     if data.vat_rate is None and not r.errors:
@@ -114,25 +124,27 @@ def delete_procurement_view(id: int):
 @bp.get("/procurements/<int:id>/suppliers")
 def list_suppliers(id: int):
     p = get_or_404(Procurement, id, "Procurement")
-    return jsonify(items=[schemas.supplier(s, p.vat_rate) for s in suppliers_of(p.id)])
+    return jsonify(items=[schemas.supplier(s) for s in suppliers_of(p.id)])
 
 
 @bp.post("/procurements/<int:id>/suppliers")
 def add_supplier(id: int):
-    """Either {"company_id": ..} (copy from the directory) or the contact fields (typed in)."""
+    """Either {"company_id": ..} (copy from the directory) or the contact fields (typed in).
+    "lot_ids": the lots it is asked for (default: all)."""
     p = get_or_404(Procurement, id, "Procurement")
     data = body()
     if "company_id" in data:
-        r = Reader(data, {"company_id"})
-        company_id = r.int("company_id")
+        r = Reader(data, {"company_id", "lot_ids"})
+        company_id, lot_ids = r.int("company_id"), r.int_list("lot_ids")
         r.check()
-        supplier = supplier_service.add_supplier_from_company(p, get_or_404(Company, company_id, "Company"))
+        supplier = supplier_service.add_supplier_from_company(p, get_or_404(Company, company_id, "Company"), lot_ids)
     else:
-        r = Reader(data, set(CONTACT_FIELDS))
+        r = Reader(data, set(CONTACT_FIELDS) | {"lot_ids"})
         r.required("name")
         fields = {f: r.str(f, "") for f in CONTACT_FIELDS}
+        lot_ids = r.int_list("lot_ids")
         r.check()
-        supplier = supplier_service.add_supplier(p, fields)
+        supplier = supplier_service.add_supplier(p, fields, lot_ids)
     return _created(_supplier_body(supplier), url_for("api.list_suppliers", id=p.id) + f"/{supplier.id}")
 
 
@@ -144,62 +156,26 @@ def get_supplier(id: int, supplier_id: int):
 
 @bp.patch("/procurements/<int:id>/suppliers/<int:supplier_id>")
 def update_supplier(id: int, supplier_id: int):
-    """Changes this procurement's copy; the directory entry too only with "update_company": true."""
+    """Changes this procurement's copy; the directory entry too only with "update_company": true.
+    "lot_ids" replaces the lots it is asked for: offers for lots it leaves are deleted, and their
+    awards removed (awards_removed_lot_ids)."""
     p = get_or_404(Procurement, id, "Procurement")
     supplier = _supplier_of(p, supplier_id)
-    r = Reader(body(), set(CONTACT_FIELDS) | {"update_company"})
+    r = Reader(body(), set(CONTACT_FIELDS) | {"update_company", "lot_ids"})
     fields = {f: r.str(f, getattr(supplier, f)) for f in CONTACT_FIELDS}
     update_company = r.bool("update_company", False)
+    lot_ids = r.int_list("lot_ids")
     r.check()
-    supplier_service.update_supplier(supplier, fields, update_company)
-    return jsonify(_supplier_body(supplier))
+    removed = supplier_service.update_supplier(supplier, fields, update_company, lot_ids)
+    return jsonify({**_supplier_body(supplier), "awards_removed_lot_ids": [x.id for x in removed]})
 
 
 @bp.delete("/procurements/<int:id>/suppliers/<int:supplier_id>")
 def delete_supplier(id: int, supplier_id: int):
-    """Also deletes the offer; removes the award if it went to this supplier."""
+    """Also deletes its offers; removes the awards of lots it had won (award_removed)."""
     p = get_or_404(Procurement, id, "Procurement")
     removed = supplier_service.delete_supplier(_supplier_of(p, supplier_id))
     return jsonify(deleted=True, award_removed=removed)
-
-
-# --- offers and award ---------------------------------------------------------
-
-@bp.put("/procurements/<int:id>/offers/<int:supplier_id>")
-def put_offer(id: int, supplier_id: int):
-    """Set one supplier's offer. "pending" deletes it. Clears the award if the winner's
-    offer is no longer received."""
-    p = single_lot_procurement(get_or_404(Procurement, id, "Procurement"))
-    supplier = _supplier_of(p, supplier_id)
-    r = Reader(body(), {"status", "price_net_cents", "received_at", "notes"})
-    r.required("status")
-    data = OfferData(
-        status=r.str("status"), price_cents=r.int("price_net_cents", nullable=True),
-        received_at=r.date("received_at"), notes=r.str("notes", ""),
-    )
-    r.check()
-    with _api_fields(OFFER_ERROR_FIELDS, strip_prefix=True):
-        removed = save_offers(p, [(supplier, data)])
-    return jsonify(offer=schemas.offer(supplier, p.vat_rate), award_removed=removed is not None)
-
-
-@bp.put("/procurements/<int:id>/award")
-def put_award(id: int):
-    """Award to a supplier with a received offer. "reason" is required when the offer is not the
-    lowest or is unusually low (see hints_by_supplier in /comparison)."""
-    p = single_lot_procurement(get_or_404(Procurement, id, "Procurement"))
-    r = Reader(body(), {"supplier_id", "awarded_at", "reason"})
-    r.required("supplier_id")
-    supplier_id, awarded_at, reason = r.int("supplier_id"), r.date("awarded_at"), r.str("reason", "")
-    r.check()
-    hints = set_award(p, supplier_id, awarded_at, reason, current_app.config)
-    return jsonify(award=schemas.award(p), hints=[str(h) for h in hints])
-
-
-@bp.delete("/procurements/<int:id>/award")
-def delete_award(id: int):
-    """Clears the award, its date and its reason."""
-    return jsonify(award_removed=remove_award(single_lot_procurement(get_or_404(Procurement, id, "Procurement"))))
 
 
 # --- companies ----------------------------------------------------------------

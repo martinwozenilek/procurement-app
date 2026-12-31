@@ -117,7 +117,7 @@ def test_add_typed_supplier_reuses_company(db, api, procurement):
     resp = api.post(f"/procurements/{other.id}/suppliers", {"name": "  alpha   gmbh ", "email": "a@b.de"})
     assert resp.status_code == 201
     assert resp.json["company_id"] == alpha_company and resp.json["name"] == "alpha gmbh"
-    assert resp.json["offer"]["status"] == "pending"
+    assert resp.json["offers"][0]["status"] == "pending"
 
 
 def test_add_supplier_duplicate_name(api, procurement):
@@ -173,12 +173,12 @@ def test_supplier_of_other_procurement_is_404(db, api, procurement):
     sid = ids(procurement)["Alpha GmbH"]
     assert api.get(f"/procurements/{other.id}/suppliers/{sid}").status_code == 404
     assert api.delete(f"/procurements/{other.id}/suppliers/{sid}").status_code == 404
-    assert api.put(f"/procurements/{other.id}/offers/{sid}", {"status": "pending"}).status_code == 404
+    assert api.put(f"/procurements/{other.id}/lots/{other.single_lot.id}/offers/{sid}", {"status": "pending"}).status_code == 404
 
 
 def test_delete_awarded_supplier_removes_award(db, api, procurement):
     sid = ids(procurement)["Alpha GmbH"]
-    assert api.put(f"/procurements/{procurement.id}/award", {"supplier_id": sid}).status_code == 200
+    assert api.put(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/award", {"supplier_id": sid}).status_code == 200
     resp = api.delete(f"/procurements/{procurement.id}/suppliers/{sid}")
     assert resp.json == {"deleted": True, "award_removed": True}
     db.session.refresh(procurement)
@@ -194,10 +194,10 @@ def test_list_suppliers(api, procurement):
 
 def test_put_offer(db, api, procurement):
     sid = ids(procurement)["Beta AG"]
-    path = f"/procurements/{procurement.id}/offers/{sid}"
+    path = f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/offers/{sid}"
     resp = api.put(path, {"status": "received", "price_net_cents": 80_000_00, "received_at": "2026-12-02", "notes": " ok "})
     assert resp.status_code == 200
-    assert resp.json["offer"] == {"status": "received", "price_net_cents": 80_000_00, "price_gross_cents": 95_200_00,
+    assert resp.json["offer"] == {"lot_id": procurement.single_lot.id, "lot_number": 1, "status": "received", "price_net_cents": 80_000_00, "price_gross_cents": 95_200_00,
                                   "received_at": "2026-12-02", "notes": "ok"}
     assert api.put(path, {"status": "no_offer", "price_net_cents": 5}).json["offer"]["price_net_cents"] is None
     assert api.put(path, {"status": "pending"}).json["offer"]["status"] == "pending"
@@ -212,14 +212,14 @@ def test_put_offer(db, api, procurement):
     ({"status": "received", "price_net_cents": 1, "received_at": "02.12.2026"}, "received_at"),
 ])
 def test_put_offer_invalid(api, procurement, payload, field):
-    resp = api.put(f"/procurements/{procurement.id}/offers/{ids(procurement)['Beta AG']}", payload)
+    resp = api.put(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/offers/{ids(procurement)['Beta AG']}", payload)
     assert resp.status_code == 422 and field in resp.json["error"]["fields"]
 
 
 def test_offer_change_clears_award(db, api, procurement):
     sid = ids(procurement)["Alpha GmbH"]
-    api.put(f"/procurements/{procurement.id}/award", {"supplier_id": sid})
-    resp = api.put(f"/procurements/{procurement.id}/offers/{sid}", {"status": "no_offer"})
+    api.put(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/award", {"supplier_id": sid})
+    resp = api.put(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/offers/{sid}", {"status": "no_offer"})
     assert resp.json["award_removed"] is True
     db.session.refresh(procurement)
     assert procurement.awarded_supplier_id is None
@@ -229,7 +229,7 @@ def test_offer_change_clears_award(db, api, procurement):
 
 def test_award_best_offer_needs_no_reason(db, api, procurement):
     sid = ids(procurement)["Alpha GmbH"]
-    resp = api.put(f"/procurements/{procurement.id}/award", {"supplier_id": sid, "awarded_at": "2026-12-20"})
+    resp = api.put(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/award", {"supplier_id": sid, "awarded_at": "2026-12-20"})
     assert resp.status_code == 200
     assert resp.json["award"]["supplier_id"] == sid and resp.json["award"]["awarded_at"] == "2026-12-20"
     assert resp.json["hints"] == []
@@ -237,7 +237,7 @@ def test_award_best_offer_needs_no_reason(db, api, procurement):
 
 def test_award_not_lowest_requires_reason(db, api, procurement):
     sid = ids(procurement)["Beta AG"]
-    path = f"/procurements/{procurement.id}/award"
+    path = f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/award"
     resp = api.put(path, {"supplier_id": sid})
     assert resp.status_code == 422 and "reason" in resp.json["error"]["fields"]
     resp = api.put(path, {"supplier_id": sid, "reason": "Kürzere Lieferzeit"})
@@ -248,14 +248,14 @@ def test_award_not_lowest_requires_reason(db, api, procurement):
 
 def test_award_requires_received_offer(db, api, procurement):
     sid = ids(procurement)["Beta AG"]
-    api.put(f"/procurements/{procurement.id}/offers/{sid}", {"status": "no_offer"})
-    resp = api.put(f"/procurements/{procurement.id}/award", {"supplier_id": sid, "reason": "x"})
+    api.put(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/offers/{sid}", {"status": "no_offer"})
+    resp = api.put(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/award", {"supplier_id": sid, "reason": "x"})
     assert resp.status_code == 422 and "supplier_id" in resp.json["error"]["fields"]
-    assert api.put(f"/procurements/{procurement.id}/award", {"supplier_id": 999}).status_code == 422
+    assert api.put(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/award", {"supplier_id": 999}).status_code == 422
 
 
 def test_remove_award(db, api, procurement):
-    path = f"/procurements/{procurement.id}/award"
+    path = f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/award"
     api.put(path, {"supplier_id": ids(procurement)["Alpha GmbH"]})
     assert api.delete(path).json == {"award_removed": True}
     assert api.delete(path).json == {"award_removed": False}

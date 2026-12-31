@@ -10,9 +10,7 @@ from sqlalchemy.orm import selectinload
 from ..extensions import db
 from ..models import Company, Procurement, ProductLine
 from ..services import companies as company_service
-from ..services.procurements import (
-    AWARD_FILTERS, OFFER_FILTERS, ListFilters, award_hint_codes, compare_procurement, list_query, suppliers_of,
-)
+from ..services.procurements import AWARD_FILTERS, OFFER_FILTERS, ListFilters, list_query, suppliers_of
 from ..services.reference import render_prefix
 from . import ApiError, bp, schemas
 
@@ -70,15 +68,6 @@ def _page(query):
     total = db.session.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
     rows = db.session.execute(query.limit(limit).offset(offset)).all()
     return rows, {"total": total, "limit": limit, "offset": offset}
-
-
-def single_lot_procurement(p: Procurement) -> Procurement:
-    """Offers, comparison and award work per lot; until the lot endpoints exist (milestone 14c) the
-    API handles them only for procurements without lots."""
-    if p.has_lots:
-        raise ApiError(409, "has_lots", "This procurement has several lots; offers, comparison and award per lot "
-                       "are not available in the API yet.")
-    return p
 
 
 def get_or_404(model, id_: int, what: str):
@@ -139,41 +128,25 @@ def procurement(id: int):
 
 def procurement_body(p: Procurement) -> dict:
     suppliers = suppliers_of(p.id)
-    received = [s for s in suppliers if s.offer and s.offer.status == "received"]
+    received = [o for s in suppliers for o in s.offers if o.status == "received"]
     body = schemas.procurement_summary(
-        p, len(suppliers), len(received), min((s.offer.price_cents for s in received), default=None)
+        p, len(suppliers), len(received), min((o.price_cents for o in received), default=None)
     )
     body["description"] = p.description
-    body["suppliers"] = [schemas.supplier(s, p.vat_rate) for s in suppliers]
-    body["below_min_suppliers"] = 0 < len(suppliers) < current_app.config["MIN_SUPPLIERS"]
+    body["lots"] = [schemas.lot(x) for x in p.lots]
+    body["suppliers"] = [schemas.supplier(s) for s in suppliers]
+    minimum = current_app.config["MIN_SUPPLIERS"]
+    # Per lot: fewer suppliers asked than § 12 (2) UVgO asks for in principle (only a hint).
+    body["below_min_suppliers"] = any(0 < len(x.suppliers) < minimum for x in p.lots)
     return body
-
-
-@bp.get("/procurements/<int:id>/comparison")
-def comparison(id: int):
-    """The ranking and flags exactly as step 3 shows them, plus the award hints.
-
-    `award_hints` are for the current award; `hints_by_supplier` say for each received offer
-    whether awarding it would need a reason.
-    """
-    p = single_lot_procurement(_get(Procurement, id, "Procurement"))
-    result = compare_procurement(p, suppliers_of(p.id), current_app.config)
-    body = schemas.comparison(result)
-    body["awarded_supplier_id"] = p.awarded_supplier_id
-    body["award_hints"] = [str(h) for h in award_hint_codes(result, p.awarded_supplier_id)]
-    body["hints_by_supplier"] = {
-        str(r.supplier_id): [str(h) for h in award_hint_codes(result, r.supplier_id)]
-        for r in result.rows if r.rank is not None
-    }
-    return jsonify(body)
 
 
 @bp.get("/procurements/<int:id>/documentation.pdf")
 def documentation(id: int):
     """The Vergabedokumentation, signed with the token user's name, in their language."""
     p = _get(Procurement, id, "Procurement")
-    if p.awarded_supplier_id is None:
-        raise ApiError(409, "not_awarded", "The documentation can be exported once the award has been made.")
+    if p.award_state != "awarded":
+        raise ApiError(409, "not_awarded", "The documentation can be exported once every lot is awarded.")
     from ..routes.offers import documentation_response
 
     return documentation_response(p, exported_by=g.api_user)

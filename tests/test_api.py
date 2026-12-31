@@ -144,10 +144,10 @@ def test_detail(api, procurement):
     assert body["description"] == "40 Geräte"
     assert [s["name"] for s in body["suppliers"]] == ["Alpha GmbH", "Beta AG", "Gamma KG"]
     alpha = body["suppliers"][0]
-    assert alpha["offer"] == {"status": "received", "price_net_cents": 90_000_00, "price_gross_cents": 107_100_00,
+    assert alpha["offers"][0] == {"lot_id": procurement.single_lot.id, "lot_number": 1, "status": "received", "price_net_cents": 90_000_00, "price_gross_cents": 107_100_00,
                               "received_at": "2026-12-01", "notes": ""}
-    assert body["suppliers"][2]["offer"]["status"] == "pending"
-    assert body["award"] is None and body["below_min_suppliers"] is False
+    assert body["suppliers"][2]["offers"][0]["status"] == "pending"
+    assert body["lots"][0]["award"] is None and body["below_min_suppliers"] is False
 
 
 def test_detail_404(api):
@@ -160,7 +160,7 @@ def test_comparison_and_hints(db, api, procurement):
     procurement.awarded_supplier = beta
     procurement.award_reason = "Lieferzeit"
     db.session.commit()
-    body = api.get(f"/procurements/{procurement.id}/comparison").json
+    body = api.get(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/comparison").json
     assert [r["rank"] for r in body["rows"]] == [1, 2, None]
     assert body["best_supplier_ids"] == [procurement.suppliers[0].id]
     assert body["count_pending"] == 1
@@ -172,7 +172,7 @@ def test_comparison_and_hints(db, api, procurement):
 def test_unusually_low_flag(db, api, procurement):
     procurement.suppliers[0].offer.price_cents = 50_000_00
     db.session.commit()
-    row = api.get(f"/procurements/{procurement.id}/comparison").json["rows"][0]
+    row = api.get(f"/procurements/{procurement.id}/lots/{procurement.single_lot.id}/comparison").json["rows"][0]
     assert row["unusually_low"] is True
     assert {r["rule"] for r in row["low_reasons"]} == {"next_offer", "estimate"}
 

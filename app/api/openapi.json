@@ -3,7 +3,7 @@
   "info": {
     "title": "Procurement App API",
     "version": "1.0.0",
-    "description": "JSON API of the procurement app (Verhandlungsvergabe ohne Teilnahmewettbewerb, § 12 Abs. 2 UVgO). Money is integer cents and net unless the field says gross; rates and percentages are decimal strings; dates are ISO 8601, times UTC. Errors: {\"error\": {\"code\", \"message\", \"fields\"}}. Tokens are created with `flask token create USER --name ..`. Write calls take JSON bodies; unknown fields and wrong types give 422 validation_failed with per-field messages. Rule violations give 422 (e.g. reason required) or 409 (e.g. company has suppliers, supplier already added). Created resources return 201 with a Location header; deletes return 204 unless a body is documented."
+    "description": "JSON API of the procurement app (Verhandlungsvergabe ohne Teilnahmewettbewerb, § 12 Abs. 2 UVgO). Money is integer cents and net unless the field says gross; rates and percentages are decimal strings; dates are ISO 8601, times UTC. Errors: {\"error\": {\"code\", \"message\", \"fields\"}}. Tokens are created with `flask token create USER --name ..`. Write calls take JSON bodies; unknown fields and wrong types give 422 validation_failed with per-field messages. Rule violations give 422 (e.g. reason required) or 409 (e.g. company has suppliers, supplier already added). Created resources return 201 with a Location header; deletes return 204 unless a body is documented. Lots: every procurement has at least one lot (one without has_lots). Offers, comparison and award are per lot under /procurements/{id}/lots/{lot_id}/…; suppliers are per procurement and list the lots they are asked for (lot_ids)."
   },
   "servers": [
     {
@@ -67,13 +67,14 @@
             "name": "award",
             "in": "query",
             "required": false,
-            "description": "open = no award yet",
+            "description": "open = not every lot awarded (includes partial); partial = some lots awarded; awarded = all lots",
             "schema": {
               "type": "string",
               "enum": [
+                "all",
                 "open",
-                "awarded",
-                "all"
+                "partial",
+                "awarded"
               ],
               "default": "all"
             }
@@ -193,7 +194,7 @@
                   },
                   "estimate_net_cents": {
                     "type": "integer",
-                    "description": "Net cost estimate in cents, ≥ 0 (default 0)"
+                    "description": "Integer cents, net. Only without lots (the one lot's estimate); with lots set it per lot"
                   },
                   "vat_rate": {
                     "type": [
@@ -208,6 +209,16 @@
                       "type": "integer"
                     },
                     "description": "Product line IDs. Replaces the whole set; [] removes all. Archived product lines can only be kept, not newly added. Product lines of a procurement and of its suppliers' companies are independent."
+                  },
+                  "has_lots": {
+                    "type": "boolean",
+                    "description": "Several lots. Switching off needs a single lot left (422)"
+                  },
+                  "lot_count": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 50,
+                    "description": "How many lots to create when creating with lots or switching lots on (default 2)"
                   }
                 }
               }
@@ -306,7 +317,7 @@
                   },
                   "estimate_net_cents": {
                     "type": "integer",
-                    "description": "Net cost estimate in cents, ≥ 0 (default 0)"
+                    "description": "Integer cents, net. Only without lots (the one lot's estimate); with lots set it per lot"
                   },
                   "vat_rate": {
                     "type": [
@@ -321,6 +332,16 @@
                       "type": "integer"
                     },
                     "description": "Product line IDs. Replaces the whole set; [] removes all. Archived product lines can only be kept, not newly added. Product lines of a procurement and of its suppliers' companies are independent."
+                  },
+                  "has_lots": {
+                    "type": "boolean",
+                    "description": "Several lots. Switching off needs a single lot left (422)"
+                  },
+                  "lot_count": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 50,
+                    "description": "How many lots to create when creating with lots or switching lots on (default 2)"
                   }
                 }
               }
@@ -368,40 +389,6 @@
         "responses": {
           "204": {
             "description": "Deleted"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/procurements/{id}/comparison": {
-      "get": {
-        "operationId": "getComparison",
-        "summary": "Price comparison: ranks, best offer, unusually-low flags, Δ to estimate and award hints (not_lowest, unusually_low = a reason is required)",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Comparison",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
           },
           "401": {
             "$ref": "#/components/responses/Error"
@@ -843,6 +830,13 @@
                       "company_id": {
                         "type": "integer",
                         "description": ""
+                      },
+                      "lot_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        },
+                        "description": "Lots the supplier is asked for (POST default: all). PATCH replaces them; offers for lots it leaves are deleted"
                       }
                     }
                   },
@@ -872,6 +866,13 @@
                       "phone": {
                         "type": "string",
                         "description": ""
+                      },
+                      "lot_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        },
+                        "description": "Lots the supplier is asked for (POST default: all). PATCH replaces them; offers for lots it leaves are deleted"
                       }
                     }
                   }
@@ -1000,6 +1001,13 @@
                   "update_company": {
                     "type": "boolean",
                     "default": false
+                  },
+                  "lot_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Lots the supplier is asked for (POST default: all). PATCH replaces them; offers for lots it leaves are deleted"
                   }
                 }
               }
@@ -1055,199 +1063,6 @@
         "responses": {
           "200": {
             "description": "{deleted: true, award_removed: bool}",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/procurements/{id}/offers/{supplier_id}": {
-      "put": {
-        "operationId": "setOffer",
-        "summary": "Set one supplier's offer. pending deletes it; received needs price_net_cents; the price is ignored for no_offer. Clears the award if the winner's offer is no longer received",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "supplier_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "status"
-                ],
-                "properties": {
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "pending",
-                      "received",
-                      "no_offer"
-                    ]
-                  },
-                  "price_net_cents": {
-                    "type": [
-                      "integer",
-                      "null"
-                    ]
-                  },
-                  "received_at": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "format": "date"
-                  },
-                  "notes": {
-                    "type": "string",
-                    "description": ""
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "{offer, award_removed}",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/procurements/{id}/award": {
-      "put": {
-        "operationId": "setAward",
-        "summary": "Award to a supplier with a received offer. reason is required when the offer is not the lowest or is unusually low (see hints_by_supplier in /comparison)",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "supplier_id"
-                ],
-                "properties": {
-                  "supplier_id": {
-                    "type": "integer",
-                    "description": ""
-                  },
-                  "awarded_at": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "format": "date",
-                    "description": "Default today"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "description": ""
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "{award, hints}",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeAward",
-        "summary": "Clear the award, its date and reason",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "{award_removed: bool}",
             "content": {
               "application/json": {
                 "schema": {
@@ -1505,6 +1320,516 @@
           }
         }
       }
+    },
+    "/procurements/{id}/lots": {
+      "get": {
+        "operationId": "listLots",
+        "summary": "The lots of a procurement (a procurement without lots has exactly one)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lots",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Lot"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLot",
+        "summary": "Append a lot (only with has_lots; 409 no_lots otherwise). It is offered to every supplier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "estimate_net_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Integer cents, net"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Lot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lot"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/procurements/{id}/lots/{lot_id}": {
+      "get": {
+        "operationId": "getLot",
+        "summary": "A lot",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lot"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateLot",
+        "summary": "Change a lot's title, description or estimate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "estimate_net_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Integer cents, net"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lot"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLot",
+        "summary": "Delete a lot with its offers and award; later lots move up (409 last_lot for the last one)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/procurements/{id}/lots/{lot_id}/comparison": {
+      "get": {
+        "operationId": "getLotComparison",
+        "summary": "Price comparison of one lot, with award hints",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comparison",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/procurements/{id}/lots/{lot_id}/offers/{supplier_id}": {
+      "put": {
+        "operationId": "putLotOffer",
+        "summary": "Set one supplier's offer for a lot (the supplier must be asked for it); pending deletes it",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "received",
+                      "no_offer"
+                    ]
+                  },
+                  "price_net_cents": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "received_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "description": ""
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{offer, award_removed}",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/procurements/{id}/lots/{lot_id}/award": {
+      "put": {
+        "operationId": "putLotAward",
+        "summary": "Award a lot to a supplier asked for it with a received offer; reason required when not the lowest or unusually low",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "supplier_id"
+                ],
+                "properties": {
+                  "supplier_id": {
+                    "type": "integer",
+                    "description": ""
+                  },
+                  "awarded_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date",
+                    "description": "Default today"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": ""
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{award, hints}",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLotAward",
+        "summary": "Remove a lot's award (also its date and reason)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{award_removed: bool}",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1608,6 +1933,12 @@
           },
           "notes": {
             "type": "string"
+          },
+          "lot_id": {
+            "type": "integer"
+          },
+          "lot_number": {
+            "type": "integer"
           }
         }
       },
@@ -1627,7 +1958,8 @@
             "type": "string"
           },
           "estimate_net_cents": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Sum of the lots"
           },
           "estimate_gross_cents": {
             "type": "integer"
@@ -1650,16 +1982,10 @@
               "integer",
               "null"
             ],
-            "description": "Integer cents"
+            "description": "Integer cents; null with lots (see each lot)"
           },
           "awarded": {
             "type": "boolean"
-          },
-          "award": {
-            "type": [
-              "object",
-              "null"
-            ]
           },
           "below_min_suppliers": {
             "type": "boolean"
@@ -1678,8 +2004,24 @@
                 "name": {
                   "type": "string"
                 },
-                "offer": {
-                  "$ref": "#/components/schemas/Offer"
+                "lot_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "awarded_lot_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "offers": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Offer"
+                  },
+                  "description": "One per lot the supplier is asked for"
                 }
               }
             }
@@ -1689,6 +2031,30 @@
             "items": {
               "$ref": "#/components/schemas/ProductLineRef"
             }
+          },
+          "has_lots": {
+            "type": "boolean"
+          },
+          "award_state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "partial",
+              "awarded"
+            ]
+          },
+          "lot_count": {
+            "type": "integer"
+          },
+          "lots_awarded": {
+            "type": "integer"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lot"
+            },
+            "description": "Detail: full lots; list: id, number, title, awarded"
           }
         }
       },
@@ -1747,6 +2113,58 @@
             "items": {
               "type": "object"
             }
+          }
+        }
+      },
+      "Lot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "number": {
+            "type": "integer",
+            "description": "1, 2, … per procurement; later lots move up when one is deleted"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "estimate_net_cents": {
+            "type": "integer"
+          },
+          "estimate_gross_cents": {
+            "type": "integer"
+          },
+          "supplier_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Suppliers asked for this lot"
+          },
+          "offers_received": {
+            "type": "integer"
+          },
+          "best_price_net_cents": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "awarded": {
+            "type": "boolean"
+          },
+          "award": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
           }
         }
       }

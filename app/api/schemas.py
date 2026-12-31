@@ -7,9 +7,8 @@ from decimal import Decimal
 
 from flask import url_for
 
-from ..models import Company, Procurement, ProductLine, Supplier, User
+from ..models import Company, Lot, Procurement, ProductLine, Supplier, User
 from ..services.comparison import ComparisonResult, ComparisonRow, gross
-from ..services.procurements import offer_status
 
 
 def dec(value: Decimal | None) -> str | None:
@@ -34,19 +33,45 @@ def user_ref(user: User | None) -> dict | None:
     return {"username": user.username, "display_name": user.display_name}
 
 
-def award(procurement: Procurement) -> dict | None:
-    s = procurement.awarded_supplier
+def award(lot: Lot) -> dict | None:
+    s = lot.awarded_supplier
     if s is None:
         return None
-    net = s.offer.price_cents if s.offer else None
+    offer_ = s.offer_for(lot)
+    net = offer_.price_cents if offer_ else None
+    vat = lot.procurement.vat_rate
     return {
+        "lot_id": lot.id,
         "supplier_id": s.id,
         "company_id": s.company_id,
         "supplier_name": s.name,
-        "awarded_at": iso_date(procurement.awarded_at),
-        "reason": procurement.award_reason,
+        "awarded_at": iso_date(lot.awarded_at),
+        "reason": lot.award_reason,
         "price_net_cents": net,
-        "price_gross_cents": gross(net, procurement.vat_rate) if net is not None else None,
+        "price_gross_cents": gross(net, vat) if net is not None else None,
+    }
+
+
+def lot_url(lot: Lot) -> str:
+    return url_for("api.lot", id=lot.procurement_id, lot_id=lot.id)
+
+
+def lot(lot_: Lot) -> dict:
+    vat = lot_.procurement.vat_rate
+    received = [o.price_cents for o in lot_.offers if o.status == "received"]
+    return {
+        "id": lot_.id,
+        "number": lot_.number,
+        "title": lot_.title,
+        "description": lot_.description,
+        "estimate_net_cents": lot_.cost_estimate_cents,
+        "estimate_gross_cents": gross(lot_.cost_estimate_cents, vat),
+        "supplier_ids": [s.id for s in lot_.suppliers],
+        "offers_received": len(received),
+        "best_price_net_cents": min(received, default=None),
+        "awarded": lot_.awarded_supplier_id is not None,
+        "award": award(lot_),
+        "url": lot_url(lot_),
     }
 
 
@@ -70,7 +95,8 @@ def product_line_summary(pl: ProductLine, company_count: int, procurement_count:
     }
 
 
-def procurement_summary(p: Procurement, supplier_count: int, offer_count: int, best_cents: int | None, *_) -> dict:
+def procurement_summary(p: Procurement, supplier_count: int, offer_count: int, best_cents: int | None,
+                        lot_count: int | None = None, awarded_lots: int | None = None) -> dict:
     return {
         "id": p.id,
         "reference_no": p.reference_no,
@@ -80,10 +106,14 @@ def procurement_summary(p: Procurement, supplier_count: int, offer_count: int, b
         "vat_rate": dec(p.vat_rate),
         "supplier_count": supplier_count,
         "offers_received": offer_count,
-        "best_price_net_cents": best_cents,
-        "awarded": p.award_state == "awarded",
+        "best_price_net_cents": None if p.has_lots else best_cents,  # per lot with lots
         "has_lots": p.has_lots,
-        "award": award(p),
+        "award_state": p.award_state,
+        "awarded": p.award_state == "awarded",
+        "lot_count": len(p.lots),
+        "lots_awarded": p.awarded_lot_count,
+        "lots": [{"id": x.id, "number": x.number, "title": x.title, "awarded": x.awarded_supplier_id is not None,
+                  "url": lot_url(x)} for x in p.lots],
         "product_lines": [product_line_ref(pl) for pl in p.product_lines],
         "created_by": user_ref(p.created_by),
         "created_at": iso_datetime(p.created_at),
@@ -92,25 +122,29 @@ def procurement_summary(p: Procurement, supplier_count: int, offer_count: int, b
     }
 
 
-def offer(s: Supplier, vat_rate: Decimal) -> dict:
-    o = s.offer
+def offer(s: Supplier, lot_: Lot) -> dict:
+    o = s.offer_for(lot_)
     net = o.price_cents if o else None
     return {
-        "status": str(offer_status(s)),
+        "lot_id": lot_.id,
+        "lot_number": lot_.number,
+        "status": o.status if o else "pending",
         "price_net_cents": net,
-        "price_gross_cents": gross(net, vat_rate) if net is not None else None,
+        "price_gross_cents": gross(net, lot_.procurement.vat_rate) if net is not None else None,
         "received_at": iso_date(o.received_at) if o else None,
         "notes": o.notes if o else "",
     }
 
 
-def supplier(s: Supplier, vat_rate: Decimal) -> dict:
+def supplier(s: Supplier, vat_rate: Decimal | None = None) -> dict:
+    """A supplier of a procurement with its offer for each lot it is asked for."""
     return {
         "id": s.id,
         "company_id": s.company_id,
         **{f: getattr(s, f) for f in Company.FIELDS},
-        "is_awarded": s.is_awarded,
-        "offer": offer(s, vat_rate),
+        "lot_ids": [x.id for x in s.lots],
+        "awarded_lot_ids": [x.id for x in s.procurement.lots if x.awarded_supplier_id == s.id],
+        "offers": [offer(s, x) for x in s.lots],
     }
 
 

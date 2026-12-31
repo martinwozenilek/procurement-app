@@ -32,7 +32,13 @@ e.g. 1.234,56 € = 123456. vat_rate is a percentage like "19.00". Dates are YYY
 Typical flow: create_procurement → add_supplier (several; § 12 Abs. 2 UVgO asks for in
 principle at least three) → record_offer for each → get_comparison → set_award.
 Before set_award, read hints_by_supplier from get_comparison: if it lists not_lowest or
-unusually_low for the chosen supplier, a reason is required. Ask the user for the reason;
+unusually_low for the chosen supplier, a reason is required.
+
+Lots (Lose): every procurement has at least one lot; one created without has_lots has exactly
+one, and lot_id can then be left out of the offer, comparison and award tools. With several
+lots each lot has its own estimate, offers, comparison and award: pass lot_id (from
+get_procurement → lots). Suppliers belong to the procurement and are asked for some lots
+(lot_ids; default all). The documentation PDF needs every lot awarded. Ask the user for the reason;
 never invent one. An "unusually low" flag means the offer must be checked (§ 44 UVgO).
 Confirm with the user before changing data.
 
@@ -65,6 +71,11 @@ def _drop_none(**fields) -> dict:
     return {k: v for k, v in fields.items() if v is not None}
 
 
+LotId = Annotated[int | None, Field(ge=1, description="Lot ID from get_procurement → lots; "
+                                                     "may be left out when the procurement has one lot")]
+LotIds = Annotated[list[int] | None, Field(description="Lot IDs the supplier is asked for (default: all lots)")]
+
+
 def build_server(api: ProcurementApi) -> MCPServer:
     mcp = MCPServer(name="procurement-app", title="Procurement app (Vergaben)", instructions=INSTRUCTIONS,
                     version="0.1.0")
@@ -74,6 +85,16 @@ def build_server(api: ProcurementApi) -> MCPServer:
             return fn(*args, **kwargs)
         except ApiError as e:
             raise ToolError(str(e)) from None
+
+    def lot_path(procurement_id: int, lot_id: int | None) -> str:
+        """/procurements/<id>/lots/<lot_id>; without lot_id the procurement's only lot."""
+        if lot_id is None:
+            lots = call(api.get, f"/procurements/{procurement_id}/lots")["items"]
+            if len(lots) != 1:
+                raise ToolError(f"This procurement has {len(lots)} lots: give lot_id "
+                                f"({', '.join(f'{x['id']} = lot {x['number']}' for x in lots)}).")
+            lot_id = lots[0]["id"]
+        return f"/procurements/{procurement_id}/lots/{lot_id}"
 
     # --- reading ---------------------------------------------------------------
 
@@ -90,7 +111,7 @@ def build_server(api: ProcurementApi) -> MCPServer:
 
     @mcp.tool(annotations=READ)
     def list_procurements(
-        award: Literal["all", "open", "awarded"] = "all",
+        award: Literal["all", "open", "partial", "awarded"] = "all",
         offers: Literal["any", "none", "partial"] = "any",
         mine: bool = False,
         q: Annotated[str | None, Field(description="Substring of reference no. or title")] = None,
@@ -98,23 +119,24 @@ def build_server(api: ProcurementApi) -> MCPServer:
         limit: Limit = 50,
         offset: Offset = 0,
     ) -> dict:
-        """List procurements, newest first. award=open: no award yet. offers=none: no offer
+        """List procurements, newest first. award=open: not every lot awarded yet (includes
+        partial); partial: some lots awarded; awarded: all lots. offers=none: no offer
         received; partial: some received, others pending. mine: created by the token user."""
         return call(api.get, "/procurements", award=award, offers=offers, mine=int(mine), q=q,
                     product_line=product_line, limit=limit, offset=offset)
 
     @mcp.tool(annotations=READ)
     def get_procurement(procurement_id: Id) -> dict:
-        """A procurement with its suppliers (each with its offer: pending, received, no_offer)
-        and the award."""
+        """A procurement with its lots (estimate and award each) and its suppliers (with the lots
+        they are asked for and their offer per lot: pending, received, no_offer)."""
         return call(api.get, f"/procurements/{procurement_id}")
 
     @mcp.tool(annotations=READ)
-    def get_comparison(procurement_id: Id) -> dict:
-        """The price comparison exactly as the app shows it: ranks (ties share a rank), best
-        offer, unusually-low flags with reasons, difference to the estimate, and award hints.
+    def get_comparison(procurement_id: Id, lot_id: LotId = None) -> dict:
+        """The price comparison of one lot exactly as the app shows it: ranks (ties share a rank),
+        best offer, unusually-low flags with reasons, difference to the estimate, and award hints.
         hints_by_supplier tells for each received offer whether awarding it needs a reason."""
-        return call(api.get, f"/procurements/{procurement_id}/comparison")
+        return call(api.get, lot_path(procurement_id, lot_id) + "/comparison")
 
     @mcp.tool(annotations=READ)
     def list_companies(
@@ -159,11 +181,18 @@ def build_server(api: ProcurementApi) -> MCPServer:
         estimate_net_cents: Cents = 0,
         vat_rate: Annotated[str | None, Field(description='e.g. "19.00"; default from get_config')] = None,
         product_line_ids: ProductLineIds = None,
+        has_lots: Annotated[bool, Field(description="Several lots; then set titles and estimates with update_lot")] = False,
+        lot_count: Annotated[int | None, Field(ge=2, le=50, description="Number of lots with has_lots (default 2)")] = None,
     ) -> dict:
-        """Create a procurement (step 1). The reference number must be unique."""
-        return call(api.post, "/procurements", _drop_none(
-            reference_no=reference_no, title=title, description=description,
-            estimate_net_cents=estimate_net_cents, vat_rate=vat_rate, product_line_ids=product_line_ids))
+        """Create a procurement (step 1). The reference number must be unique. Without lots
+        estimate_net_cents is its estimate; with lots each lot gets its own (update_lot)."""
+        payload = _drop_none(reference_no=reference_no, title=title, description=description,
+                             vat_rate=vat_rate, product_line_ids=product_line_ids)
+        if has_lots:
+            payload |= _drop_none(has_lots=True, lot_count=lot_count)
+        else:
+            payload["estimate_net_cents"] = estimate_net_cents
+        return call(api.post, "/procurements", payload)
 
     @mcp.tool(annotations=IDEMPOTENT_WRITE)
     def update_procurement(
@@ -174,11 +203,15 @@ def build_server(api: ProcurementApi) -> MCPServer:
         estimate_net_cents: Cents | None = None,
         vat_rate: str | None = None,
         product_line_ids: ProductLineIds = None,
+        has_lots: Annotated[bool | None, Field(description="true switches lots on (current data becomes lot 1); "
+                                                         "false needs a single lot left")] = None,
+        lot_count: Annotated[int | None, Field(ge=2, le=50, description="Lots when switching on (default 2)")] = None,
     ) -> dict:
-        """Change a procurement's general data or its product lines. Only the fields given are changed."""
+        """Change a procurement's general data or its product lines. Only the fields given are
+        changed. estimate_net_cents only without lots (with lots use update_lot)."""
         changes = _drop_none(reference_no=reference_no, title=title, description=description,
                              estimate_net_cents=estimate_net_cents, vat_rate=vat_rate,
-                             product_line_ids=product_line_ids)
+                             product_line_ids=product_line_ids, has_lots=has_lots, lot_count=lot_count)
         if not changes:
             raise ToolError("Nothing to change: give at least one field.")
         return call(api.patch, f"/procurements/{procurement_id}", changes)
@@ -192,14 +225,18 @@ def build_server(api: ProcurementApi) -> MCPServer:
         contact_person: str | None = None,
         email: str | None = None,
         phone: str | None = None,
+        lot_ids: LotIds = None,
     ) -> dict:
         """Add a supplier to be asked for an offer (step 2): either company_id from
         list_companies, or a name with contact details. A typed name that is already in the
-        directory reuses that company. Search list_companies first to avoid duplicates."""
+        directory reuses that company. Search list_companies first to avoid duplicates.
+        With lots, lot_ids says which lots it is asked for (default all)."""
         contact = _drop_none(name=name, address=address, contact_person=contact_person, email=email, phone=phone)
         if (company_id is None) == (not contact):
             raise ToolError("Give either company_id or the supplier's name (and contact details), not both.")
         payload = {"company_id": company_id} if company_id is not None else contact
+        if lot_ids is not None:
+            payload["lot_ids"] = lot_ids
         return call(api.post, f"/procurements/{procurement_id}/suppliers", payload)
 
     @mcp.tool(annotations=IDEMPOTENT_WRITE)
@@ -212,10 +249,13 @@ def build_server(api: ProcurementApi) -> MCPServer:
         email: str | None = None,
         phone: str | None = None,
         update_company: Annotated[bool, Field(description="Also change the directory entry")] = False,
+        lot_ids: Annotated[list[int] | None, Field(description="Replaces the lots it is asked for; its offers "
+                                                              "(and won awards) for lots it leaves are deleted")] = None,
     ) -> dict:
-        """Change a supplier's details in this procurement. The directory entry stays unchanged
-        unless update_company is true."""
-        changes = _drop_none(name=name, address=address, contact_person=contact_person, email=email, phone=phone)
+        """Change a supplier's details in this procurement, or the lots it is asked for. The
+        directory entry stays unchanged unless update_company is true."""
+        changes = _drop_none(name=name, address=address, contact_person=contact_person, email=email, phone=phone,
+                             lot_ids=lot_ids)
         if not changes:
             raise ToolError("Nothing to change: give at least one field.")
         return call(api.patch, f"/procurements/{procurement_id}/suppliers/{supplier_id}",
@@ -226,34 +266,62 @@ def build_server(api: ProcurementApi) -> MCPServer:
         procurement_id: Id,
         supplier_id: Id,
         status: Literal["received", "no_offer", "pending"],
+        lot_id: LotId = None,
         price_net_cents: Annotated[Cents | None, Field(description="Required for received")] = None,
         received_at: Annotated[str | None, Field(description="YYYY-MM-DD")] = None,
         notes: str = "",
     ) -> dict:
-        """Record one supplier's offer (step 3). received needs the NET price in cents;
+        """Record one supplier's offer for a lot (step 3). received needs the NET price in cents;
         no_offer = the supplier declined; pending deletes the offer. If the awarded supplier's
-        offer is no longer received, the award is removed (award_removed: true)."""
-        return call(api.put, f"/procurements/{procurement_id}/offers/{supplier_id}", _drop_none(
+        offer is no longer received, the lot's award is removed (award_removed: true)."""
+        return call(api.put, lot_path(procurement_id, lot_id) + f"/offers/{supplier_id}", _drop_none(
             status=status, price_net_cents=price_net_cents, received_at=received_at, notes=notes))
 
     @mcp.tool(annotations=IDEMPOTENT_WRITE)
     def set_award(
         procurement_id: Id,
         supplier_id: Id,
+        lot_id: LotId = None,
         reason: Annotated[str, Field(description="Required if get_comparison lists hints for this supplier; "
                                                  "ask the user, do not invent it")] = "",
         awarded_at: Annotated[str | None, Field(description="YYYY-MM-DD, default today")] = None,
     ) -> dict:
-        """Award the procurement to a supplier with a received offer. Returns the award and its
-        hints (not_lowest, unusually_low). After this the documentation PDF can be exported in
-        the app."""
-        return call(api.put, f"/procurements/{procurement_id}/award",
+        """Award a lot to a supplier asked for it with a received offer. Returns the award, its
+        hints (not_lowest, unusually_low) and the procurement's award_state. Once every lot is
+        awarded the documentation PDF can be exported in the app."""
+        return call(api.put, lot_path(procurement_id, lot_id) + "/award",
                     _drop_none(supplier_id=supplier_id, reason=reason, awarded_at=awarded_at))
 
     @mcp.tool(annotations=IDEMPOTENT_WRITE)
-    def remove_award(procurement_id: Id) -> dict:
-        """Clear the award, its date and its reason."""
-        return call(api.delete, f"/procurements/{procurement_id}/award")
+    def remove_award(procurement_id: Id, lot_id: LotId = None) -> dict:
+        """Clear a lot's award, its date and its reason."""
+        return call(api.delete, lot_path(procurement_id, lot_id) + "/award")
+
+    @mcp.tool(annotations=WRITE)
+    def add_lot(
+        procurement_id: Id,
+        title: str = "",
+        description: str = "",
+        estimate_net_cents: Cents = 0,
+    ) -> dict:
+        """Append a lot to a procurement with lots (switch lots on with update_procurement
+        has_lots first). The new lot is offered to every supplier."""
+        return call(api.post, f"/procurements/{procurement_id}/lots",
+                    {"title": title, "description": description, "estimate_net_cents": estimate_net_cents})
+
+    @mcp.tool(annotations=IDEMPOTENT_WRITE)
+    def update_lot(
+        procurement_id: Id,
+        lot_id: Id,
+        title: str | None = None,
+        description: str | None = None,
+        estimate_net_cents: Cents | None = None,
+    ) -> dict:
+        """Change a lot's title, description or net estimate (cents)."""
+        changes = _drop_none(title=title, description=description, estimate_net_cents=estimate_net_cents)
+        if not changes:
+            raise ToolError("Nothing to change: give at least one field.")
+        return call(api.patch, f"/procurements/{procurement_id}/lots/{lot_id}", changes)
 
     @mcp.tool(annotations=WRITE)
     def create_company(
