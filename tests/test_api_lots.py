@@ -68,3 +68,13 @@ def test_mcp_lots(mcp, db):  # noqa: F811
         asyncio_call = __import__("asyncio").run(mcp.call_tool("get_comparison", {"procurement_id": p["id"]}))
         if asyncio_call.is_error:
             raise ToolError(asyncio_call.content[0].text)
+
+
+def test_award_total_in_detail(api):
+    p = make(api)
+    lot = api.get(f"/procurements/{p['id']}/lots").json["items"][0]["id"]
+    s = api.post(f"/procurements/{p['id']}/suppliers", {"name": "Alpha GmbH"}).json
+    api.put(f"/procurements/{p['id']}/lots/{lot}/offers/{s['id']}", {"status": "received", "price_net_cents": 100})
+    api.put(f"/procurements/{p['id']}/lots/{lot}/award", {"supplier_id": s["id"]})
+    total = api.get(f"/procurements/{p['id']}").json["award_total"]
+    assert total["awarded_net_cents"] == 100 and total["lots_awarded"] == 1 and total["delta_net_cents"] == 100

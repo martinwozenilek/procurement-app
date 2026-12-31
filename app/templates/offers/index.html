@@ -24,6 +24,30 @@
 
 {{ stepper(procurement, active=3) }}
 
+{# ---- The whole procurement: total estimate, awarded total, documentation ---- #}
+<section class="award-total">
+  <div>
+    <small class="muted">{{ _("Cost estimate (total, net)") }}</small>
+    <p class="figure">{{ total.estimate_cents | money }}</p>
+  </div>
+  <div>
+    <small class="muted">{{ _("Awarded total (net)") }}{% if procurement.has_lots %} · {{ _("%(done)s of %(count)s lots awarded", done=total.lots_awarded, count=total.lot_count) }}{% endif %}</small>
+    <p class="figure">{% if total.lots_awarded %}{{ total.awarded_cents | money }}{% else %}–{% endif %}</p>
+  </div>
+  <div>
+    <small class="muted">{{ _("Δ to estimate") }}{% if total.lots_awarded and not total.complete %} · {{ _("awarded lots only") }}{% endif %}</small>
+    <p class="figure">{% if total.delta_cents is not none %}<span class="delta-{{ total.delta_level or 'none' }}">{{ total.delta_cents | money(signed=true) }}</span>{% if total.delta_pct is not none %} <small class="delta-{{ total.delta_level }}">{{ total.delta_pct | percent(signed=true) }}</small>{% endif %}{% else %}–{% endif %}</p>
+  </div>
+  <div class="award-total-action">
+    {% if procurement.award_state == "awarded" %}
+    <a href="{{ url_for('offers.documentation', id=procurement.id) }}" role="button" target="_blank" rel="noopener">{{ _("Documentation (PDF)") }}</a>
+    {% else %}
+    <button type="button" class="secondary" disabled>{{ _("Documentation (PDF)") }}</button>
+    <small class="muted">{{ _("Available once every lot is awarded.") if procurement.has_lots else _("Available after the award.") }}</small>
+    {% endif %}
+  </div>
+</section>
+
 {% if procurement.has_lots %}
 <nav aria-label="{{ _('Lots') }}">
   <ul class="lot-switcher">
@@ -206,14 +230,10 @@
     <small class="muted">{{ _("Required if the award does not go to the lowest offer or goes to an unusually low one. It appears in the documentation.") }}</small>
     <div class="form-actions">
       <button type="submit">{{ _("Save award") }}</button>
-      {% if procurement.award_state == "awarded" %}<a href="{{ url_for('offers.documentation', id=procurement.id) }}" role="button" class="secondary" target="_blank" rel="noopener">{{ _("Documentation (PDF)") }}</a>{% endif %}
     </div>
   </form>
   {% else %}
     <p class="muted">{{ _("An award needs at least one received offer.") }}</p>
-  {% endif %}
-  {% if procurement.has_lots and procurement.award_state != "awarded" %}
-    <p class="muted"><small>{{ _("The documentation (PDF) can be exported once every lot is awarded (%(done)s of %(count)s).", done=procurement.awarded_lot_count, count=procurement.lots | length) }}</small></p>
   {% endif %}
 </article>
 

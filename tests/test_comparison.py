@@ -291,3 +291,13 @@ def test_service_has_no_flask_or_db_imports():
         elif isinstance(node, ast.ImportFrom):
             imported.add((node.module or "").split(".")[0] if node.level == 0 else "<relative>")
     assert imported <= {"collections", "dataclasses", "decimal", "enum"}, imported
+
+
+def test_award_total_counts_awarded_lots_only():
+    from app.services.comparison import ComparisonConfig, award_total
+
+    t = award_total([(100_00, 90_00), (50_00, None), (30_00, 33_00)], ComparisonConfig())
+    assert (t.estimate_cents, t.lots_awarded, t.awarded_cents, t.awarded_estimate_cents) == (180_00, 2, 123_00, 130_00)
+    assert t.delta_cents == -7_00 and not t.complete
+    empty = award_total([(100_00, None)], ComparisonConfig())
+    assert empty.delta_cents is None and empty.delta_pct is None

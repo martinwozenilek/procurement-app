@@ -216,3 +216,10 @@ main.container.wide { max-width: min(1600px, calc(100% - 2 * var(--pico-spacing)
 .supplier-lots { margin: 0; }
 .filter-bar .filter-field input[type="search"] { flex: none; }
 .filter-bar .filter-check { align-self: flex-end; height: var(--pico-form-element-height, 3rem); }
+
+/* Step 3 header: the whole procurement, with the documentation button on the right. */
+.award-total { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; align-items: flex-end; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--pico-muted-border-color); }
+.award-total .figure { font-size: 1.35rem; font-weight: 600; margin: 0; font-variant-numeric: tabular-nums; }
+.award-total .figure small { font-size: 0.8em; font-weight: 400; }
+.award-total-action { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+.award-total-action > [role="button"], .award-total-action > button { width: auto; margin: 0; }

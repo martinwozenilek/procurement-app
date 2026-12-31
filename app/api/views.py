@@ -10,7 +10,7 @@ from sqlalchemy.orm import selectinload
 from ..extensions import db
 from ..models import Company, Procurement, ProductLine
 from ..services import companies as company_service
-from ..services.procurements import AWARD_FILTERS, OFFER_FILTERS, ListFilters, list_query, suppliers_of
+from ..services.procurements import AWARD_FILTERS, OFFER_FILTERS, ListFilters, award_total_of, list_query, suppliers_of
 from ..services.reference import render_prefix
 from . import ApiError, bp, schemas
 
@@ -134,6 +134,7 @@ def procurement_body(p: Procurement) -> dict:
     )
     body["description"] = p.description
     body["lots"] = [schemas.lot(x) for x in p.lots]
+    body["award_total"] = schemas.award_total(award_total_of(p, current_app.config))
     body["suppliers"] = [schemas.supplier(s) for s in suppliers]
     minimum = current_app.config["MIN_SUPPLIERS"]
     # Per lot: fewer suppliers asked than § 12 (2) UVgO asks for in principle (only a hint).

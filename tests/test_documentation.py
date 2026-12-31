@@ -127,13 +127,11 @@ def test_documentation_without_letterhead(app, auth_client, procurement):
     assert 'class="letterhead"' not in html
 
 
-def test_pdf_button_next_to_save_award(auth_client, procurement):
-    import re
-
+def test_pdf_button_in_header(auth_client, procurement):
     page = auth_client.get(f"/procurements/{procurement.id}/offers").get_data(as_text=True)
-    assert "documentation.pdf" not in page  # no award yet: no button
+    assert "documentation.pdf" not in page and "Verfügbar nach dem Zuschlag." in page
     _award(auth_client, procurement, "Mid", reason="Better service")
     page = auth_client.get(f"/procurements/{procurement.id}/offers").get_data(as_text=True)
-    actions = re.search(r'<div class="form-actions">(.*?)</div>', page[page.index('id="award"'):], re.S).group(1)
-    assert actions.index("Zuschlag speichern") < actions.index("documentation.pdf")
-    assert page.count("documentation.pdf") == 1
+    header = page[page.index('class="award-total"'):page.index("</section>", page.index('class="award-total"'))]
+    assert "documentation.pdf" in header and page.count("documentation.pdf") == 1
+    assert "Zuschlagssumme (netto)" in header

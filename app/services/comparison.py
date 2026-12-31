@@ -102,6 +102,45 @@ class ComparisonResult:
         return self.count_received > 0
 
 
+@dataclass(frozen=True)
+class AwardTotal:
+    """The procurement as a whole: total estimate against the awarded prices.
+
+    The delta compares the awarded prices with the estimates of the awarded lots only, so a
+    partly awarded procurement is not shown as a saving because lots are still open."""
+
+    estimate_cents: int  # all lots
+    lot_count: int
+    lots_awarded: int
+    awarded_cents: int  # sum of the awarded offers (net)
+    awarded_estimate_cents: int  # estimates of the awarded lots
+    delta_cents: int | None  # awarded - awarded_estimate; None before any award
+    delta_pct: Decimal | None
+    delta_level: DeltaLevel | None
+
+    @property
+    def complete(self) -> bool:
+        return self.lots_awarded == self.lot_count
+
+
+def award_total(lots: list[tuple[int, int | None]], cfg: ComparisonConfig) -> AwardTotal:
+    """lots: (estimate_cents, awarded net price or None) per lot."""
+    awarded = [(est, price) for est, price in lots if price is not None]
+    awarded_cents = sum(p for _, p in awarded)
+    awarded_estimate = sum(e for e, _ in awarded)
+    pct = _pct_change(awarded_cents, awarded_estimate) if awarded else None
+    return AwardTotal(
+        estimate_cents=sum(e for e, _ in lots),
+        lot_count=len(lots),
+        lots_awarded=len(awarded),
+        awarded_cents=awarded_cents,
+        awarded_estimate_cents=awarded_estimate,
+        delta_cents=awarded_cents - awarded_estimate if awarded else None,
+        delta_pct=pct,
+        delta_level=_level(pct, cfg),
+    )
+
+
 def gross(net_cents: int, vat_rate: Decimal) -> int:
     """Net cents plus VAT, rounded half up to whole cents."""
     return int((Decimal(net_cents) * (HUNDRED + vat_rate) / HUNDRED).to_integral_value(ROUND_HALF_UP))

@@ -18,7 +18,7 @@ from ..extensions import db
 from ..models import Lot, Offer, Procurement, Supplier, procurement_product_line, supplier_lot
 from . import product_lines as product_line_service
 from . import reference
-from .comparison import ComparisonConfig, ComparisonResult, OfferInput, Status, compare
+from .comparison import AwardTotal, ComparisonConfig, ComparisonResult, OfferInput, Status, award_total, compare
 from .errors import Conflict, ValidationFailed, add_error, raise_if
 
 # List filters. The defaults show what still needs work.
@@ -160,6 +160,15 @@ def compare_procurement(procurement: Procurement, suppliers: list[Supplier], con
     if lot is None:
         raise ValueError("procurement has several lots: compare a lot")
     return compare_lot(lot, config, [s for s in suppliers if any(x.id == lot.id for x in s.lots)])
+
+
+def award_total_of(procurement: Procurement, config: Mapping) -> AwardTotal:
+    """Total estimate and the awarded prices of all lots (step 3 header, API)."""
+    lots = []
+    for lot in procurement.lots:
+        offer = lot.awarded_supplier.offer_for(lot) if lot.awarded_supplier else None
+        lots.append((lot.cost_estimate_cents, offer.price_cents if offer else None))
+    return award_total(lots, ComparisonConfig.from_mapping(config))
 
 
 class AwardHint(StrEnum):

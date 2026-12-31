@@ -185,6 +185,19 @@ def comparison(result: ComparisonResult) -> dict:
     }
 
 
+def award_total(t) -> dict:
+    return {
+        "estimate_net_cents": t.estimate_cents,
+        "lot_count": t.lot_count,
+        "lots_awarded": t.lots_awarded,
+        "awarded_net_cents": t.awarded_cents,
+        "awarded_estimate_net_cents": t.awarded_estimate_cents,
+        "delta_net_cents": t.delta_cents,
+        "delta_pct": dec(t.delta_pct),
+        "delta_level": str(t.delta_level) if t.delta_level else None,
+    }
+
+
 def company_summary(c: Company, participations: int, won: int, won_cents: int, last_award) -> dict:
     return {
         "id": c.id,

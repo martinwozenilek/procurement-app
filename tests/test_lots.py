@@ -372,4 +372,4 @@ def test_documentation_hint_until_all_lots_awarded(auth_client, db):
     a = _supplier(db, p, "Alpha")
     svc.save_offers(p.lots[0], [(a, svc.OfferData("received", 1000_00))])
     page = auth_client.get(f"/procurements/{p.id}/offers?lot=1").get_data(as_text=True)
-    assert "documentation.pdf" not in page and "(0 von 3)" in page
+    assert "documentation.pdf" not in page and "0 von 3 Losen vergeben" in page

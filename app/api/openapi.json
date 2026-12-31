@@ -2055,6 +2055,10 @@
               "$ref": "#/components/schemas/Lot"
             },
             "description": "Detail: full lots; list: id, number, title, awarded"
+          },
+          "award_total": {
+            "$ref": "#/components/schemas/AwardTotal",
+            "description": "Detail only"
           }
         }
       },
@@ -2165,6 +2169,55 @@
           },
           "url": {
             "type": "string"
+          }
+        }
+      },
+      "AwardTotal": {
+        "type": "object",
+        "description": "The whole procurement: total estimate against the awarded prices. The delta compares the awarded prices with the estimates of the awarded lots only.",
+        "properties": {
+          "estimate_net_cents": {
+            "type": "integer",
+            "description": "Sum of all lots"
+          },
+          "lot_count": {
+            "type": "integer"
+          },
+          "lots_awarded": {
+            "type": "integer"
+          },
+          "awarded_net_cents": {
+            "type": "integer",
+            "description": "Sum of the awarded offers"
+          },
+          "awarded_estimate_net_cents": {
+            "type": "integer",
+            "description": "Estimates of the awarded lots"
+          },
+          "delta_net_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "awarded − awarded estimate; null before any award"
+          },
+          "delta_pct": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delta_level": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "green",
+              "yellow",
+              "red",
+              null
+            ]
           }
         }
       }

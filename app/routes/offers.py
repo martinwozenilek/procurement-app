@@ -11,6 +11,7 @@ from ..models import Lot, Procurement, Supplier
 from ..services.comparison import Status, gross
 from ..services.errors import ValidationFailed
 from ..services.procurements import (
+    award_total_of,
     AwardHint, OfferData, award_hint_codes, compare_lot, remove_award, save_offers, set_award, suppliers_of,
     suppliers_of_lot,
 )
@@ -106,6 +107,7 @@ def index(id: int):
         award_form=award_form,
         award_hints=award_hints(result, lot.awarded_supplier_id),
         cfg=current_app.config,
+        total=award_total_of(procurement, current_app.config),
     )
 
 

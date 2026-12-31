@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-31 13:39+0100\n"
+"POT-Creation-Date: 2026-12-31 13:48+0100\n"
 "PO-Revision-Date: 2026-12-18 15:12+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -117,8 +117,8 @@ msgid "Cost estimate (net, €)"
 msgstr "Kostenschätzung (netto, €)"
 
 #: app/forms.py:176 app/forms.py:209 app/forms.py:324
-#: app/services/procurements.py:263 app/services/procurements.py:274
-#: app/services/procurements.py:390 app/services/procurements.py:465
+#: app/services/procurements.py:272 app/services/procurements.py:283
+#: app/services/procurements.py:399 app/services/procurements.py:474
 msgid "Must not be negative."
 msgstr "Darf nicht negativ sein."
 
@@ -138,7 +138,7 @@ msgstr "Mehrere Lose"
 msgid "Number of lots"
 msgstr "Anzahl der Lose"
 
-#: app/forms.py:187 app/services/procurements.py:266
+#: app/forms.py:187 app/services/procurements.py:275
 #, python-format
 msgid "Between 2 and %(max)s lots."
 msgstr "Zwischen 2 und %(max)s Losen."
@@ -147,7 +147,7 @@ msgstr "Zwischen 2 und %(max)s Losen."
 msgid "VAT rate (%)"
 msgstr "MwSt.-Satz (%)"
 
-#: app/forms.py:195 app/services/procurements.py:356
+#: app/forms.py:195 app/services/procurements.py:365
 msgid "Must be between 0 and 100."
 msgstr "Muss zwischen 0 und 100 liegen."
 
@@ -163,7 +163,7 @@ msgid "Product lines"
 msgstr "Produktbereiche"
 
 #: app/forms.py:207 app/services/contacts.py:24
-#: app/services/procurements.py:209 app/services/procurements.py:351
+#: app/services/procurements.py:218 app/services/procurements.py:360
 #: app/services/product_lines.py:134
 msgid "This field is required."
 msgstr "Dieses Feld ist erforderlich."
@@ -222,7 +222,7 @@ msgid "Reason for the award"
 msgstr "Begründung des Zuschlags"
 
 #: app/forms.py:306 app/templates/companies/index.html:16
-#: app/templates/offers/index.html:108 app/templates/pdf/documentation.html:110
+#: app/templates/offers/index.html:132 app/templates/pdf/documentation.html:110
 #: app/templates/product_lines/index.html:15
 msgid "Status"
 msgstr "Status"
@@ -243,16 +243,16 @@ msgstr "Kein Angebot"
 msgid "Net price"
 msgstr "Nettopreis"
 
-#: app/forms.py:315 app/templates/offers/index.html:134
+#: app/forms.py:315 app/templates/offers/index.html:158
 #: app/templates/pdf/documentation.html:111
 msgid "Received on"
 msgstr "Eingegangen am"
 
-#: app/forms.py:316 app/templates/offers/index.html:129
+#: app/forms.py:316 app/templates/offers/index.html:153
 msgid "Notes"
 msgstr "Notizen"
 
-#: app/forms.py:322 app/services/procurements.py:463
+#: app/forms.py:322 app/services/procurements.py:472
 msgid "Enter the net price."
 msgstr "Bitte den Nettopreis eingeben."
 
@@ -292,7 +292,7 @@ msgstr ""
 msgid "Supplier %(name)s deleted."
 msgstr "Lieferant %(name)s gelöscht."
 
-#: app/routes/offers.py:69
+#: app/routes/offers.py:70
 #, python-format
 msgid ""
 "The award to %(name)s was removed because its offer is no longer marked "
@@ -301,36 +301,36 @@ msgstr ""
 "Der Zuschlag an %(name)s wurde entfernt, weil das Angebot nicht mehr als "
 "eingegangen markiert ist."
 
-#: app/routes/offers.py:71
+#: app/routes/offers.py:72
 msgid "Offers saved."
 msgstr "Angebote gespeichert."
 
-#: app/routes/offers.py:121
+#: app/routes/offers.py:123
 msgid "The award could not be saved. Choose a supplier with a received offer."
 msgstr ""
 "Der Zuschlag konnte nicht gespeichert werden. Wählen Sie einen "
 "Lieferanten mit eingegangenem Angebot."
 
-#: app/routes/offers.py:125
+#: app/routes/offers.py:127
 msgid "Award removed."
 msgstr "Zuschlag entfernt."
 
-#: app/routes/offers.py:137
+#: app/routes/offers.py:139
 #, python-format
 msgid "Award to %(name)s saved."
 msgstr "Zuschlag an %(name)s gespeichert."
 
-#: app/routes/offers.py:148
+#: app/routes/offers.py:150
 msgid "No award yet"
 msgstr "Noch kein Zuschlag"
 
-#: app/routes/offers.py:157
+#: app/routes/offers.py:159
 msgid "The award does not go to the lowest offer. Give the reason for the award."
 msgstr ""
 "Der Zuschlag geht nicht an das niedrigste Angebot. Geben Sie eine "
 "Begründung an."
 
-#: app/routes/offers.py:159
+#: app/routes/offers.py:161
 msgid ""
 "The awarded offer is flagged as unusually low. Check it before awarding "
 "(§ 60 VgV, § 44 UVgO)."
@@ -338,11 +338,11 @@ msgstr ""
 "Das bezuschlagte Angebot ist als ungewöhnlich niedrig markiert. Prüfen "
 "Sie es vor dem Zuschlag (§ 60 VgV, § 44 UVgO)."
 
-#: app/routes/offers.py:178
+#: app/routes/offers.py:180
 msgid "The documentation can be exported once the award has been made."
 msgstr "Die Dokumentation kann erst nach dem Zuschlag exportiert werden."
 
-#: app/routes/offers.py:191 app/templates/pdf/documentation.html:8
+#: app/routes/offers.py:193 app/templates/pdf/documentation.html:8
 #: app/templates/pdf/documentation.html:49
 msgid "Procurement documentation"
 msgstr "Vergabedokumentation"
@@ -440,65 +440,65 @@ msgstr ""
 "%(name)s ist an Vergaben beteiligt und kann nicht gelöscht werden. "
 "Archivieren Sie den Lieferanten stattdessen."
 
-#: app/services/contacts.py:27 app/services/procurements.py:211
-#: app/services/procurements.py:261 app/services/procurements.py:353
-#: app/services/procurements.py:388 app/services/procurements.py:467
-#: app/services/procurements.py:545 app/services/product_lines.py:136
+#: app/services/contacts.py:27 app/services/procurements.py:220
+#: app/services/procurements.py:270 app/services/procurements.py:362
+#: app/services/procurements.py:397 app/services/procurements.py:476
+#: app/services/procurements.py:554 app/services/product_lines.py:136
 #, python-format
 msgid "At most %(max)s characters."
 msgstr "Höchstens %(max)s Zeichen."
 
-#: app/services/procurements.py:202
+#: app/services/procurements.py:211
 msgid "year"
 msgstr "Jahr"
 
-#: app/services/procurements.py:202
+#: app/services/procurements.py:211
 msgid "ID"
 msgstr "ID"
 
-#: app/services/procurements.py:214
+#: app/services/procurements.py:223
 #, python-format
 msgid "Use the format %(format)s, e.g. %(example)s."
 msgstr "Verwenden Sie das Format %(format)s, z. B. %(example)s."
 
-#: app/services/procurements.py:219 app/services/procurements.py:376
+#: app/services/procurements.py:228 app/services/procurements.py:385
 msgid "This reference number is already in use."
 msgstr "Diese Vergabenummer ist bereits vergeben."
 
-#: app/services/procurements.py:259
+#: app/services/procurements.py:268
 msgid "Unknown lot."
 msgstr "Unbekanntes Los."
 
-#: app/services/procurements.py:269
+#: app/services/procurements.py:278
 msgid "A procurement with lots needs at least two lots."
 msgstr "Eine Vergabe mit Losen braucht mindestens zwei Lose."
 
-#: app/services/procurements.py:272
+#: app/services/procurements.py:281
 msgid "Remove the other lots first: only one lot may be left."
 msgstr "Löschen Sie zuerst die anderen Lose: Es darf nur ein Los übrig sein."
 
-#: app/services/procurements.py:396
+#: app/services/procurements.py:405
 msgid "Tick “Several lots” first."
 msgstr "Setzen Sie zuerst das Häkchen „Mehrere Lose“."
 
-#: app/services/procurements.py:398
+#: app/services/procurements.py:407
 #, python-format
 msgid "At most %(max)s lots."
 msgstr "Höchstens %(max)s Lose."
 
-#: app/services/procurements.py:434
+#: app/services/procurements.py:443
 msgid "A procurement keeps at least one lot."
 msgstr "Eine Vergabe behält mindestens ein Los."
 
-#: app/services/procurements.py:460
+#: app/services/procurements.py:469
 msgid "Not a valid choice."
 msgstr "Keine gültige Auswahl."
 
-#: app/services/procurements.py:538
+#: app/services/procurements.py:547
 msgid "Choose a supplier with a received offer."
 msgstr "Wählen Sie einen Lieferanten mit eingegangenem Angebot."
 
-#: app/services/procurements.py:543
+#: app/services/procurements.py:552
 msgid ""
 "Enter a reason: the chosen offer is not the lowest or is flagged as "
 "unusually low."
@@ -547,7 +547,7 @@ msgstr "Dieser Lieferant ist bereits Teil der Vergabe."
 msgid "This supplier is archived."
 msgstr "Dieser Lieferant ist archiviert."
 
-#: app/templates/_lots.html:16 app/templates/offers/index.html:128
+#: app/templates/_lots.html:16 app/templates/offers/index.html:152
 #: app/templates/pdf/documentation.html:126
 #: app/templates/suppliers/index.html:48 app/templates/suppliers/index.html:53
 msgid "Awarded"
@@ -564,7 +564,7 @@ msgstr "Offen"
 msgid "All %(count)s lots awarded"
 msgstr "Alle %(count)s Lose vergeben"
 
-#: app/templates/_lots.html:26
+#: app/templates/_lots.html:26 app/templates/offers/index.html:34
 #, python-format
 msgid "%(done)s of %(count)s lots awarded"
 msgstr "%(done)s von %(count)s Losen vergeben"
@@ -619,7 +619,7 @@ msgstr "Ohne"
 msgid "General"
 msgstr "Allgemein"
 
-#: app/templates/_stepper.html:7 app/templates/offers/index.html:228
+#: app/templates/_stepper.html:7 app/templates/offers/index.html:248
 #: app/templates/procurements/index.html:46
 #: app/templates/product_lines/detail.html:18
 #: app/templates/product_lines/index.html:31
@@ -628,7 +628,7 @@ msgid "Suppliers"
 msgstr "Lieferanten"
 
 #: app/templates/_stepper.html:8 app/templates/offers/index.html:6
-#: app/templates/offers/index.html:89 app/templates/procurements/index.html:47
+#: app/templates/offers/index.html:113 app/templates/procurements/index.html:47
 msgid "Offers"
 msgstr "Angebote"
 
@@ -703,12 +703,12 @@ msgid "Procurements won"
 msgstr "Gewonnene Vergaben"
 
 #: app/templates/companies/detail.html:42
-#: app/templates/companies/detail.html:79 app/templates/offers/index.html:109
+#: app/templates/companies/detail.html:79 app/templates/offers/index.html:133
 #: app/templates/pdf/documentation.html:112
 msgid "Net"
 msgstr "Netto"
 
-#: app/templates/companies/detail.html:43 app/templates/offers/index.html:110
+#: app/templates/companies/detail.html:43 app/templates/offers/index.html:134
 #: app/templates/pdf/documentation.html:113
 msgid "Gross"
 msgstr "Brutto"
@@ -730,7 +730,7 @@ msgstr "Weitere Vergaben"
 msgid "Offer"
 msgstr "Angebot"
 
-#: app/templates/companies/detail.html:80 app/templates/offers/index.html:176
+#: app/templates/companies/detail.html:80 app/templates/offers/index.html:200
 #: app/templates/pdf/documentation.html:147
 #: app/templates/procurements/index.html:12
 #: app/templates/procurements/index.html:49
@@ -777,7 +777,7 @@ msgstr ""
 "Der Lieferant wird in das Verzeichnis aufgenommen und kann dann in "
 "Schritt 2 jeder Vergabe ausgewählt werden."
 
-#: app/templates/companies/edit.html:20 app/templates/offers/index.html:170
+#: app/templates/companies/edit.html:20 app/templates/offers/index.html:194
 #: app/templates/procurements/form.html:103
 #: app/templates/product_lines/edit.html:14
 #: app/templates/suppliers/edit.html:26
@@ -893,14 +893,43 @@ msgstr "%(pct)s unter dem nächsthöheren Angebot (%(ref)s)"
 msgid "%(pct)s below the cost estimate (%(ref)s)"
 msgstr "%(pct)s unter der Kostenschätzung (%(ref)s)"
 
-#: app/templates/offers/index.html:28 app/templates/pdf/documentation.html:61
+#: app/templates/offers/index.html:30
+msgid "Cost estimate (total, net)"
+msgstr "Kostenschätzung (gesamt, netto)"
+
+#: app/templates/offers/index.html:34
+msgid "Awarded total (net)"
+msgstr "Zuschlagssumme (netto)"
+
+#: app/templates/offers/index.html:38 app/templates/offers/index.html:135
+#: app/templates/pdf/documentation.html:114
+msgid "Δ to estimate"
+msgstr "Δ zur Schätzung"
+
+#: app/templates/offers/index.html:38
+msgid "awarded lots only"
+msgstr "nur vergebene Lose"
+
+#: app/templates/offers/index.html:43 app/templates/offers/index.html:45
+msgid "Documentation (PDF)"
+msgstr "Vergabedokumentation (PDF)"
+
+#: app/templates/offers/index.html:46
+msgid "Available once every lot is awarded."
+msgstr "Verfügbar, sobald jedes Los vergeben ist."
+
+#: app/templates/offers/index.html:46
+msgid "Available after the award."
+msgstr "Verfügbar nach dem Zuschlag."
+
+#: app/templates/offers/index.html:52 app/templates/pdf/documentation.html:61
 #: app/templates/pdf/documentation.html:69
 #: app/templates/procurements/form.html:53
 #: app/templates/suppliers/index.html:28
 msgid "Lots"
 msgstr "Lose"
 
-#: app/templates/offers/index.html:47
+#: app/templates/offers/index.html:71
 msgid ""
 "No supplier has been asked for this lot yet. Add suppliers on step 2 and "
 "tick this lot."
@@ -908,7 +937,7 @@ msgstr ""
 "Für dieses Los wurde noch kein Lieferant angefragt. Fügen Sie in Schritt "
 "2 Lieferanten hinzu und haken Sie dieses Los an."
 
-#: app/templates/offers/index.html:49
+#: app/templates/offers/index.html:73
 msgid ""
 "This procurement has no suppliers yet. Add suppliers first, then enter "
 "their offers here."
@@ -916,61 +945,61 @@ msgstr ""
 "Diese Vergabe hat noch keine Lieferanten. Legen Sie zuerst Lieferanten an"
 " und erfassen Sie dann hier deren Angebote."
 
-#: app/templates/offers/index.html:51
+#: app/templates/offers/index.html:75
 msgid "Add suppliers"
 msgstr "Lieferanten anlegen"
 
-#: app/templates/offers/index.html:58 app/templates/pdf/documentation.html:59
+#: app/templates/offers/index.html:82 app/templates/pdf/documentation.html:59
 #: app/templates/pdf/documentation.html:94
 msgid "Cost estimate"
 msgstr "Kostenschätzung"
 
-#: app/templates/offers/index.html:60 app/templates/offers/index.html:66
-#: app/templates/offers/index.html:195 app/templates/pdf/documentation.html:59
+#: app/templates/offers/index.html:84 app/templates/offers/index.html:90
+#: app/templates/offers/index.html:219 app/templates/pdf/documentation.html:59
 #: app/templates/pdf/documentation.html:94
 #: app/templates/pdf/documentation.html:152
 msgid "net"
 msgstr "netto"
 
-#: app/templates/offers/index.html:60 app/templates/offers/index.html:66
+#: app/templates/offers/index.html:84 app/templates/offers/index.html:90
 #: app/templates/pdf/documentation.html:59
 #: app/templates/pdf/documentation.html:94
 #: app/templates/pdf/documentation.html:152
 msgid "gross"
 msgstr "brutto"
 
-#: app/templates/offers/index.html:63 app/templates/offers/index.html:122
-#: app/templates/offers/index.html:196
+#: app/templates/offers/index.html:87 app/templates/offers/index.html:146
+#: app/templates/offers/index.html:220
 msgid "Best offer"
 msgstr "Bestes Angebot"
 
-#: app/templates/offers/index.html:70
+#: app/templates/offers/index.html:94
 msgid "No offers received yet."
 msgstr "Noch keine Angebote eingegangen."
 
-#: app/templates/offers/index.html:76 app/templates/offers/index.html:79
+#: app/templates/offers/index.html:100 app/templates/offers/index.html:103
 msgid "Savings vs. estimate"
 msgstr "Einsparung ggü. Schätzung"
 
-#: app/templates/offers/index.html:81
+#: app/templates/offers/index.html:105
 #, python-format
 msgid "%(pct)s below the estimate"
 msgstr "%(pct)s unter der Schätzung"
 
-#: app/templates/offers/index.html:83
+#: app/templates/offers/index.html:107
 msgid "Over estimate"
 msgstr "Mehrkosten ggü. Schätzung"
 
-#: app/templates/offers/index.html:85
+#: app/templates/offers/index.html:109
 #, python-format
 msgid "%(pct)s above the estimate"
 msgstr "%(pct)s über der Schätzung"
 
-#: app/templates/offers/index.html:91 app/templates/pdf/documentation.html:99
+#: app/templates/offers/index.html:115 app/templates/pdf/documentation.html:99
 msgid "received / no offer / pending"
 msgstr "eingegangen / kein Angebot / ausstehend"
 
-#: app/templates/offers/index.html:96
+#: app/templates/offers/index.html:120
 msgid ""
 "No offers received yet. Set a supplier's status to “Received” and enter "
 "the net price."
@@ -978,68 +1007,64 @@ msgstr ""
 "Noch keine Angebote eingegangen. Setzen Sie den Status eines Lieferanten "
 "auf „Eingegangen“ und tragen Sie den Nettopreis ein."
 
-#: app/templates/offers/index.html:106 app/templates/pdf/documentation.html:108
+#: app/templates/offers/index.html:130 app/templates/pdf/documentation.html:108
 msgid "Rank"
 msgstr "Rang"
 
-#: app/templates/offers/index.html:107 app/templates/pdf/documentation.html:109
+#: app/templates/offers/index.html:131 app/templates/pdf/documentation.html:109
 msgid "Supplier"
 msgstr "Lieferant"
 
-#: app/templates/offers/index.html:111 app/templates/pdf/documentation.html:114
-msgid "Δ to estimate"
-msgstr "Δ zur Schätzung"
-
-#: app/templates/offers/index.html:112 app/templates/pdf/documentation.html:115
+#: app/templates/offers/index.html:136 app/templates/pdf/documentation.html:115
 msgid "Δ to best"
 msgstr "Δ zum Besten"
 
-#: app/templates/offers/index.html:113
+#: app/templates/offers/index.html:137
 msgid "Flags"
 msgstr "Hinweise"
 
-#: app/templates/offers/index.html:129
+#: app/templates/offers/index.html:153
 #, python-format
 msgid "Notes for %(name)s"
 msgstr "Notizen zu %(name)s"
 
-#: app/templates/offers/index.html:133
+#: app/templates/offers/index.html:157
 #, python-format
 msgid "Status for %(name)s"
 msgstr "Status von %(name)s"
 
-#: app/templates/offers/index.html:134
+#: app/templates/offers/index.html:158
 #, python-format
 msgid "Received on (%(name)s)"
 msgstr "Eingegangen am (%(name)s)"
 
-#: app/templates/offers/index.html:138
+#: app/templates/offers/index.html:162
 #, python-format
 msgid "Net price for %(name)s"
 msgstr "Nettopreis von %(name)s"
 
-#: app/templates/offers/index.html:159 app/templates/offers/index.html:197
+#: app/templates/offers/index.html:183 app/templates/offers/index.html:221
 #: app/templates/pdf/documentation.html:127
 msgid "Unusually low"
 msgstr "Ungewöhnlich niedrig"
 
-#: app/templates/offers/index.html:176
+#: app/templates/offers/index.html:200
 #, python-format
 msgid "Award of %(lot)s"
 msgstr "Zuschlag für %(lot)s"
 
-#: app/templates/offers/index.html:178
+#: app/templates/offers/index.html:202
 #, python-format
 msgid "Awarded to %(name)s on %(date)s."
 msgstr "Zuschlag an %(name)s am %(date)s."
 
-#: app/templates/offers/index.html:180
+#: app/templates/offers/index.html:204
 msgid "No award yet. The lowest offer is pre-selected as a suggestion."
 msgstr ""
 "Noch kein Zuschlag. Das niedrigste Angebot ist als Vorschlag "
 "vorausgewählt."
 
-#: app/templates/offers/index.html:206
+#: app/templates/offers/index.html:230
 msgid ""
 "Required if the award does not go to the lowest offer or goes to an "
 "unusually low one. It appears in the documentation."
@@ -1048,28 +1073,15 @@ msgstr ""
 "ungewöhnlich niedriges Angebot geht. Erscheint in der "
 "Vergabedokumentation."
 
-#: app/templates/offers/index.html:208
+#: app/templates/offers/index.html:232
 msgid "Save award"
 msgstr "Zuschlag speichern"
 
-#: app/templates/offers/index.html:209
-msgid "Documentation (PDF)"
-msgstr "Vergabedokumentation (PDF)"
-
-#: app/templates/offers/index.html:213
+#: app/templates/offers/index.html:236
 msgid "An award needs at least one received offer."
 msgstr "Für einen Zuschlag ist mindestens ein eingegangenes Angebot nötig."
 
-#: app/templates/offers/index.html:216
-#, python-format
-msgid ""
-"The documentation (PDF) can be exported once every lot is awarded "
-"(%(done)s of %(count)s)."
-msgstr ""
-"Die Vergabedokumentation (PDF) kann exportiert werden, sobald alle Lose "
-"vergeben sind (%(done)s von %(count)s)."
-
-#: app/templates/offers/index.html:221 app/templates/pdf/documentation.html:142
+#: app/templates/offers/index.html:241 app/templates/pdf/documentation.html:142
 msgid ""
 "Best offer: the lowest net price among the offers received. Tied prices "
 "are all marked."
@@ -1077,12 +1089,12 @@ msgstr ""
 "Bestes Angebot: der niedrigste Nettopreis unter den eingegangenen "
 "Angeboten. Bei Gleichstand werden alle markiert."
 
-#: app/templates/offers/index.html:222
+#: app/templates/offers/index.html:242
 #, python-format
 msgid "Δ to estimate: green up to %(green)s, yellow up to %(yellow)s, red above."
 msgstr "Δ zur Schätzung: grün bis %(green)s, gelb bis %(yellow)s, rot darüber."
 
-#: app/templates/offers/index.html:223 app/templates/pdf/documentation.html:143
+#: app/templates/offers/index.html:243 app/templates/pdf/documentation.html:143
 #, python-format
 msgid ""
 "Unusually low: at least %(next)s below the next higher offer, or at least"
@@ -1514,4 +1526,16 @@ msgstr "Lieferant hinzufügen"
 
 #~ msgid "Some offers, others pending"
 #~ msgstr "Teilweise Angebote, weitere ausstehend"
+
+#~ msgid ""
+#~ "The documentation (PDF) can be exported"
+#~ " once every lot is awarded (%(done)s"
+#~ " of %(count)s)."
+#~ msgstr ""
+#~ "Die Vergabedokumentation (PDF) kann exportiert"
+#~ " werden, sobald alle Lose vergeben "
+#~ "sind (%(done)s von %(count)s)."
+
+#~ msgid "%(done)s of %(count)s lots"
+#~ msgstr "%(done)s von %(count)s Losen vergeben"
 
