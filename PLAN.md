@@ -31,6 +31,7 @@ Runs on a single internal server for now.
 | Award | An explicit choice on step 3 (`Procurement.awarded_supplier_id`, `awarded_at`); the best offer is only pre-selected. Only a received offer can be awarded |
 | Award reason | `Procurement.award_reason`, required when the award does not go to the lowest offer or goes to an unusually low one; shown in the PDF |
 | Procedure type | The app only handles the Verhandlungsvergabe ohne Teilnahmewettbewerb (§ 12 Abs. 2 UVgO); a Direktauftrag needs no offer comparison. So there is no procedure field: the PDF states this procedure as fixed text (decided 2026-12-26) |
+| Development process | Every feature ships on web, API and MCP in the same milestone; rules stay in `app/services/`. Not API first with a JS front end: the web stays server-rendered (decided 2026-12-31) |
 | Out of scope for now | Connecting to the GLPI API (a middleware will use our API instead), weighted criteria, other procedure types, stored/audit-proof PDFs |
 
 ## Data model
