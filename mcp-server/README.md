@@ -27,8 +27,10 @@ From a checkout of the repo, `uv run procurement-mcp` (in the repo root) does th
 ## Tools
 
 Read: `whoami`, `get_config`, `list_procurements`, `get_procurement`, `get_comparison`, `list_companies`, `get_company`.
-Write: `create_procurement`, `update_procurement`, `add_supplier`, `update_supplier`, `record_offer`, `set_award`, `remove_award`, `create_company`, `update_company`.
+Write: `create_procurement`, `update_procurement`, `add_supplier`, `update_supplier`, `record_offer`, `set_award`, `remove_award`, `add_lot`, `update_lot`, `create_company`, `update_company`.
 Resources: `procurement://openapi`, `procurement://procurements/{id}`.
+
+Lots: `get_comparison`, `record_offer`, `set_award` and `remove_award` take an optional `lot_id`; it may be left out when the procurement has one lot. Suppliers take `lot_ids`.
 
 Money is in integer cents, net. API errors (e.g. a missing award reason) come back as tool errors with the per-field messages.
 

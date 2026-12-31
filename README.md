@@ -21,7 +21,7 @@ and record the reasons. The app guides through these steps, does the comparison 
 the documentation, so that it no longer lives in spreadsheets and Word templates.
 
 The procedure type is fixed. Direct awards (Direktauftrag) need no offer comparison and are not
-handled; lots, weighted award criteria and other procedure types are out of scope.
+handled; weighted award criteria and other procedure types are out of scope.
 
 ### Workflow: three steps per procurement
 
@@ -30,10 +30,15 @@ A step bar (1 General → 2 Suppliers → 3 Offers) is shown on every procuremen
 1. **General.** Reference number, title, description, net cost estimate and VAT rate. The
    reference number has a configurable prefix, by default `VG.<year>.<ID>` (e.g. `VG.2026.114S`);
    the new form is pre-filled with the prefix for the current year, so only the ID has to be typed.
+   With **"Split into lots"** (Lose) the procurement gets several lots, each with its own title,
+   description and net estimate; the procurement's estimate is their sum. Lots can be added and
+   removed (the rest are renumbered); without the checkmark there is exactly one, hidden lot.
 2. **Suppliers.** Who is asked for an offer: picked from the supplier directory or typed in
    (name, address, contact person, email, phone). A hint appears when fewer than three
    suppliers are asked. "Save and continue" adds the typed supplier and opens step 3.
-3. **Offers and award.** For each supplier the status is *pending*, *received* (with net price,
+   With lots, each supplier is ticked for the lots it is asked for (by default all).
+3. **Offers and award.** With lots, step 3 has a tab per lot and everything below is per lot.
+   For each supplier the status is *pending*, *received* (with net price,
    date and notes) or *no offer submitted*. One table shows all offers side by side:
 
    | Rank | Supplier | Status | Net | Gross | Δ to estimate (€ / %) | Δ to best (%) | Flags |
@@ -46,7 +51,8 @@ A step bar (1 General → 2 Suppliers → 3 Offers) is shown on every procuremen
 
    Below the table the user makes the **award**: the lowest offer is pre-selected as a
    suggestion, but the choice is explicit. "Save award" records the winner and the award date;
-   next to it, **Documentation (PDF)** exports the procurement documentation.
+   next to it, **Documentation (PDF)** exports the procurement documentation. With lots each lot
+   gets its own award (and its own supplier); the PDF needs every lot awarded.
 
 ### Rules the app applies
 
@@ -61,15 +67,16 @@ A step bar (1 General → 2 Suppliers → 3 Offers) is shown on every procuremen
 
 ### Procurement documentation (PDF)
 
-After the award, step 3 offers a PDF with the letterhead (`ORGANISATION_NAME`), the general
+After the award (with lots: of every lot), step 3 offers one PDF with the letterhead (`ORGANISATION_NAME`), the general
 data and the procedure type, every supplier that was asked, the offers and the price comparison,
 the award with its reason, and fields for place, date and signature ("im Auftrag" and the name
-of the user who exports it). The PDF is generated on each download and not stored.
+of the user who exports it). With lots the PDF has a section per lot with its estimate,
+comparison and award. The PDF is generated on each download and not stored.
 
 ### Procurement list and supplier directory
 
 - **Procurement list** (start page): reference number, title, estimate, number of suppliers and
-  offers, best price and award. Filters apply immediately: open (default) / awarded / all,
+  offers, best price and award. Filters apply immediately: open (default) / partly awarded (lots) / awarded / all,
   offer state (none received yet, some received with others pending) and "only mine".
 - **Supplier directory** (`/companies`): every supplier entered once can be picked again in later
   procurements. The overview shows awards won, the awarded net value and the last award; each
@@ -232,17 +239,18 @@ Write calls send JSON and follow the same rules as the web pages (reference numb
 H="Authorization: Bearer pa_..."
 curl -s -H "$H" -H "Content-Type: application/json" -d '{"reference_no":"VG.2026.115","title":"Beamer"}' http://server:8000/api/v1/procurements
 curl -s -H "$H" -H "Content-Type: application/json" -d '{"company_id":3}' http://server:8000/api/v1/procurements/7/suppliers
-curl -s -H "$H" -H "Content-Type: application/json" -X PUT -d '{"status":"received","price_net_cents":123400}' http://server:8000/api/v1/procurements/7/offers/12
-curl -s -H "$H" -H "Content-Type: application/json" -X PUT -d '{"supplier_id":12,"reason":"..."}' http://server:8000/api/v1/procurements/7/award
+curl -s -H "$H" http://server:8000/api/v1/procurements/7/lots     # lot IDs (one lot without lots)
+curl -s -H "$H" -H "Content-Type: application/json" -X PUT -d '{"status":"received","price_net_cents":123400}' http://server:8000/api/v1/procurements/7/lots/9/offers/12
+curl -s -H "$H" -H "Content-Type: application/json" -X PUT -d '{"supplier_id":12,"reason":"..."}' http://server:8000/api/v1/procurements/7/lots/9/award
 ```
 
-Invalid input gives `422` with a message per field, a clash with the current state `409`. A token acts as its user (`mine=1`, the PDF signature, the PDF language). All endpoints and their fields are described in `/api/v1/openapi.json` (no token needed). Reading: `/me`, `/config`, `/procurements` (filters `award`, `offers`, `mine`, `q`, paging with `limit`/`offset`), `/procurements/<id>`, `/procurements/<id>/comparison`, `/procurements/<id>/documentation.pdf`, `/companies`, `/companies/<id>`. Writing: create, change and delete procurements, suppliers and companies, `PUT` one offer, `PUT`/`DELETE` the award. Money is in integer cents (net unless the field says gross).
+Invalid input gives `422` with a message per field, a clash with the current state `409`. A token acts as its user (`mine=1`, the PDF signature, the PDF language). All endpoints and their fields are described in `/api/v1/openapi.json` (no token needed). Reading: `/me`, `/config`, `/procurements` (filters `award`, `offers`, `mine`, `q`, paging with `limit`/`offset`), `/procurements/<id>`, `/procurements/<id>/lots`, `/procurements/<id>/lots/<lot_id>/comparison`, `/procurements/<id>/documentation.pdf`, `/companies`, `/companies/<id>`. Writing: create, change and delete procurements, suppliers and companies, create, change and delete lots (`has_lots`, `lot_count` on the procurement; `lot_ids` on suppliers), and per lot `PUT` one offer and `PUT`/`DELETE` the award. Every procurement has at least one lot, so offers and awards always go through `/lots/<lot_id>/`. Money is in integer cents (net unless the field says gross).
 
 The API runs over plain HTTP for now, so tokens travel unencrypted on the internal network; a TLS reverse proxy is planned.
 
 ### MCP server
 
-`mcp-server/` is an MCP server (package `procurement-mcp`) that gives AI assistants tools over the JSON API: read procurements, comparisons and the directory, and create procurements, add suppliers, record offers and make the award (no deletes). Each user runs it on their own machine with their own API token; see `mcp-server/README.md` for the client configuration.
+`mcp-server/` is an MCP server (package `procurement-mcp`) that gives AI assistants tools over the JSON API: read procurements, comparisons and the directory, and create procurements, add suppliers, record offers and make the award, per lot where a procurement has several (no deletes). Each user runs it on their own machine with their own API token; see `mcp-server/README.md` for the client configuration.
 
 ## License
 
