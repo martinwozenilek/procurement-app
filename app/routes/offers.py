@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import date, datetime
 
 from flask import Blueprint, abort, current_app, flash, make_response, redirect, render_template, request, url_for
@@ -7,7 +8,7 @@ from flask_babel import gettext as _
 from ..extensions import db
 from ..forms import AwardForm, OffersForm, lot_label
 from ..models import Lot, Procurement, Supplier
-from ..services.comparison import Status
+from ..services.comparison import Status, gross
 from ..services.errors import ValidationFailed
 from ..services.procurements import (
     AwardHint, OfferData, award_hint_codes, compare_lot, remove_award, save_offers, set_award, suppliers_of,
@@ -197,23 +198,41 @@ def documentation_response(procurement: Procurement, exported_by=None):
     return response
 
 
+@dataclass
+class LotSection:
+    """One lot in the documentation: its comparison and award."""
+
+    lot: Lot
+    result: object
+    by_id: dict
+    awarded_row: object
+
+
 def render_documentation_html(procurement: Procurement, exported_by=None) -> str:
-    """The HTML the PDF is made from (also used by the tests and the API).
+    """The HTML the PDF is made from (also used by the tests and the API). One section per lot;
+    without lots it reads as before.
 
     `exported_by` is the user who signs; defaults to the logged-in user.
     """
     user = exported_by or current_user
     suppliers = _suppliers(procurement.id)
-    result = _compare(procurement.lots[0], suppliers)
-    by_id = {s.id: s for s in suppliers}
-    awarded_row = next((r for r in result.rows if r.supplier_id == procurement.awarded_supplier_id), None)
+    sections = []
+    for lot in procurement.lots:
+        lot_suppliers = [s for s in suppliers if any(x.id == lot.id for x in s.lots)]
+        result = _compare(lot, lot_suppliers)
+        sections.append(LotSection(
+            lot=lot, result=result, by_id={s.id: s for s in lot_suppliers},
+            awarded_row=next((r for r in result.rows if r.supplier_id == lot.awarded_supplier_id), None),
+        ))
+    estimate = procurement.cost_estimate_cents
     return render_template(
         "pdf/documentation.html",
         procurement=procurement,
         suppliers=sorted(suppliers, key=lambda s: s.name.casefold()),
-        result=result,
-        by_id=by_id,
-        awarded_row=awarded_row,
+        sections=sections,
+        estimate_cents=estimate,
+        estimate_gross_cents=gross(estimate, procurement.vat_rate),
+        lot_label=lot_label,
         exported_by=user.display_name or user.username,
         exported_at=datetime.now(),
         organisation=current_app.config.get("ORGANISATION_NAME", ""),

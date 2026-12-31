@@ -17,6 +17,8 @@
   .letterhead { font-size: 9pt; color: #333; border-bottom: 0.5pt solid #000; padding-bottom: 2mm; margin-bottom: 6mm; }
   h1 { font-size: 16pt; margin: 0 0 1mm; }
   .subtitle { font-size: 11pt; margin: 0 0 5mm; }
+  h3 { font-size: 10.5pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  .lot-heading { margin-top: 9mm; }
   h2 { font-size: 11.5pt; margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: 0.5pt solid #999; break-after: avoid; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 2mm; }
   th, td { text-align: left; vertical-align: top; padding: 1.3mm 1.5mm; border-bottom: 0.4pt solid #bbb; }
@@ -54,14 +56,17 @@
     {#- The app only handles this procedure: a direct award needs no offer comparison. -#}
     <tr><th>{{ _("Procedure") }}</th><td>{{ _("Negotiated award without competition for participation (§ 12 (2) UVgO)") }}</td></tr>
     {% if procurement.description %}<tr><th>{{ _("Description") }}</th><td class="pre-line">{{ procurement.description }}</td></tr>{% endif %}
-    <tr><th>{{ _("Cost estimate") }}</th><td>{{ result.estimate_cents | money }} {{ _("net") }} · {{ result.estimate_gross_cents | money }} {{ _("gross") }}</td></tr>
+    <tr><th>{{ _("Cost estimate") }}</th><td>{{ estimate_cents | money }} {{ _("net") }} · {{ estimate_gross_cents | money }} {{ _("gross") }}{% if procurement.has_lots %} <span class="small muted">({{ _("sum of the lots") }})</span>{% endif %}</td></tr>
+    {% if procurement.has_lots %}
+    <tr><th>{{ _("Lots") }}</th><td>{% for sec in sections %}{{ lot_label(sec.lot) }}{% if sec.lot.awarded_supplier %}: {{ sec.lot.awarded_supplier.name }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+    {% endif %}
     <tr><th>{{ _("VAT rate") }}</th><td>{{ procurement.vat_rate | percent }}</td></tr>
     <tr><th>{{ _("Created by") }}</th><td>{{ (procurement.created_by.display_name or procurement.created_by.username) if procurement.created_by else "–" }}, {{ procurement.created_at | date }}</td></tr>
   </table>
 
   <h2>{{ _("Suppliers asked for an offer") }} ({{ suppliers | length }})</h2>
   <table>
-    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Address") }}</th><th>{{ _("Contact") }}</th></tr></thead>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Address") }}</th><th>{{ _("Contact") }}</th>{% if procurement.has_lots %}<th>{{ _("Lots") }}</th>{% endif %}</tr></thead>
     <tbody>
     {% for s in suppliers %}
       <tr>
@@ -73,12 +78,24 @@
           {% if s.phone %}{{ s.phone }}{% endif %}
           {% if not (s.contact_person or s.email or s.phone) %}–{% endif %}
         </td>
+        {% if procurement.has_lots %}<td class="small">{{ s.lots | map(attribute="number") | join(", ") }}</td>{% endif %}
       </tr>
     {% endfor %}
     </tbody>
   </table>
 
-  <h2>{{ _("Offers and price comparison") }}</h2>
+  {% set h = "h3" if procurement.has_lots else "h2" %}
+  {% for sec in sections %}
+  {% set lot, result, awarded_row, by_id = sec.lot, sec.result, sec.awarded_row, sec.by_id %}
+  {% if procurement.has_lots %}
+  <h2 class="lot-heading">{{ lot_label(lot) }}</h2>
+  <table class="facts">
+    {% if lot.description %}<tr><th>{{ _("Description") }}</th><td class="pre-line">{{ lot.description }}</td></tr>{% endif %}
+    <tr><th>{{ _("Cost estimate") }}</th><td>{{ result.estimate_cents | money }} {{ _("net") }} · {{ result.estimate_gross_cents | money }} {{ _("gross") }}</td></tr>
+    <tr><th>{{ _("Suppliers asked") }}</th><td>{{ result.rows | length }}</td></tr>
+  </table>
+  {% endif %}
+  <{{ h }}>{{ _("Offers and price comparison") }}</{{ h }}>
   <p class="small muted">{{ _("received / no offer / pending") }}: {{ result.count_received }} / {{ result.count_no_offer }} / {{ result.count_pending }}</p>
   <table class="offers">
     <colgroup>
@@ -101,16 +118,17 @@
     <tbody>
     {% for row in result.rows %}
       {% set s = by_id[row.supplier_id] %}
-      <tr class="{{ 'awarded' if row.supplier_id == procurement.awarded_supplier_id }}">
+      {% set offer = s.offer_for(lot) %}
+      <tr class="{{ 'awarded' if row.supplier_id == lot.awarded_supplier_id }}">
         <td class="num {{ 'best' if row.is_best }}">{{ row.rank or "" }}</td>
         <td>
           <span class="{{ 'best' if row.is_best }}">{{ row.supplier_name }}</span>
-          {% if row.supplier_id == procurement.awarded_supplier_id %}<br><span class="small">{{ _("Awarded") }}</span>{% endif %}
+          {% if row.supplier_id == lot.awarded_supplier_id %}<br><span class="small">{{ _("Awarded") }}</span>{% endif %}
           {% if row.unusually_low %}<br><span class="small">⚠ {{ _("Unusually low") }}</span>{% endif %}
-          {% if s.offer and s.offer.notes %}<br><span class="small muted">{{ s.offer.notes }}</span>{% endif %}
+          {% if offer and offer.notes %}<br><span class="small muted">{{ offer.notes }}</span>{% endif %}
         </td>
-        <td class="small">{{ offer_status(s.offer) | striptags }}</td>
-        <td class="small">{{ s.offer.received_at | date if s.offer and s.offer.received_at else "–" }}</td>
+        <td class="small">{{ offer_status(offer) | striptags }}</td>
+        <td class="small">{{ offer.received_at | date if offer and offer.received_at else "–" }}</td>
         <td class="num">{{ row.net_cents | money if row.net_cents is not none else "" }}</td>
         <td class="num">{{ row.gross_cents | money if row.gross_cents is not none else "" }}</td>
         <td class="num">{% if row.delta_estimate_pct is not none %}{{ row.delta_estimate_pct | percent(signed=true) }}{% endif %}</td>
@@ -119,15 +137,17 @@
     {% endfor %}
     </tbody>
   </table>
+  {% if loop.last %}
   <p class="small muted">
     {{ _("Best offer: the lowest net price among the offers received. Tied prices are all marked.") }}
     {{ _("Unusually low: at least %(next)s below the next higher offer, or at least %(est)s below the cost estimate. This is only a warning: check the offer before awarding (§ 60 VgV, § 44 UVgO).", next=cfg.UNUSUALLY_LOW_VS_NEXT_PCT | percent, est=cfg.UNUSUALLY_LOW_VS_ESTIMATE_PCT | percent) }}
   </p>
+  {% endif %}
 
-  <h2>{{ _("Award") }}</h2>
+  <{{ h }}>{{ _("Award") }}</{{ h }}>
   <table class="facts">
-    <tr><th>{{ _("Award to") }}</th><td><strong>{{ procurement.awarded_supplier.name }}</strong></td></tr>
-    <tr><th>{{ _("Award date") }}</th><td>{{ procurement.awarded_at | date }}</td></tr>
+    <tr><th>{{ _("Award to") }}</th><td><strong>{{ lot.awarded_supplier.name }}</strong></td></tr>
+    <tr><th>{{ _("Award date") }}</th><td>{{ lot.awarded_at | date }}</td></tr>
     {% if awarded_row %}
     <tr><th>{{ _("Price") }}</th><td>{{ awarded_row.net_cents | money }} {{ _("net") }} · {{ awarded_row.gross_cents | money }} {{ _("gross") }}</td></tr>
     {% if result.estimate_cents %}
@@ -138,10 +158,12 @@
   {# Statements for the record, not the instructions shown on step 3. #}
   {% if awarded_row and not awarded_row.is_best %}<p class="note">⚠ {{ _("The award does not go to the lowest offer.") }}</p>{% endif %}
   {% if awarded_row and awarded_row.unusually_low %}<p class="note">⚠ {{ _("The awarded offer is flagged as unusually low.") }}</p>{% endif %}
-  {% if procurement.award_reason %}
+  {% if lot.award_reason %}
     <p class="note"><strong>{{ _("Reason for the award") }}</strong></p>
-    <div class="reason">{{ procurement.award_reason }}</div>
+    <div class="reason">{{ lot.award_reason }}</div>
   {% endif %}
+
+  {% endfor %}
 
   <div class="signature">
     <div><div class="line">{{ _("Place, date") }}</div></div>

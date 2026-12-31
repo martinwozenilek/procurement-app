@@ -206,11 +206,14 @@
     <small class="muted">{{ _("Required if the award does not go to the lowest offer or goes to an unusually low one. It appears in the documentation.") }}</small>
     <div class="form-actions">
       <button type="submit">{{ _("Save award") }}</button>
-      {% if procurement.award_state == "awarded" and not procurement.has_lots %}<a href="{{ url_for('offers.documentation', id=procurement.id) }}" role="button" class="secondary" target="_blank" rel="noopener">{{ _("Documentation (PDF)") }}</a>{% endif %}
+      {% if procurement.award_state == "awarded" %}<a href="{{ url_for('offers.documentation', id=procurement.id) }}" role="button" class="secondary" target="_blank" rel="noopener">{{ _("Documentation (PDF)") }}</a>{% endif %}
     </div>
   </form>
   {% else %}
     <p class="muted">{{ _("An award needs at least one received offer.") }}</p>
+  {% endif %}
+  {% if procurement.has_lots and procurement.award_state != "awarded" %}
+    <p class="muted"><small>{{ _("The documentation (PDF) can be exported once every lot is awarded (%(done)s of %(count)s).", done=procurement.awarded_lot_count, count=procurement.lots | length) }}</small></p>
   {% endif %}
 </article>
 

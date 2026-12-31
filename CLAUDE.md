@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Milestones 1–7 and 9 (supplier directory and awards) are done, milestone 12 (JSON API 12a read, 12b write, 12c MCP server) is merged, milestone 13 (product lines) is merged, milestone 14a (lots: data model, migration, web) is built on branch `lots` (14b PDF and 14c API/MCP to follow), plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) was dropped: a separate middleware will sync from GLPI through our API. `README.md` covers setup, configuration and running on a server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
+Milestones 1–7 and 9 (supplier directory and awards) are done, milestone 12 (JSON API 12a read, 12b write, 12c MCP server) is merged, milestone 13 (product lines) is merged, milestone 14a (lots: data model, migration, web) and 14b (PDF per lot) are built on branch `lots` (14c API/MCP to follow), plus dark mode, the reference number format, list filters and the documentation PDF. Milestone 8 (GLPI import) was dropped: a separate middleware will sync from GLPI through our API. `README.md` covers setup, configuration and running on a server; see the milestone list in `PLAN.md`. `PLAN.md` is the source of truth for scope, decisions, data model, routes and milestones. Read it before starting work, and update it when a decision changes. Keep this file describing the code as built.
 
 ## Purpose
 

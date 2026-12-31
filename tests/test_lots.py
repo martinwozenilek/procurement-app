@@ -330,3 +330,46 @@ def test_migration_moves_estimate_offers_and_award_to_lot_one(tmp_path):
                          ).fetchone() == (777, 5, "weil")
         assert c.execute("SELECT count(*) FROM offer").fetchone() == (1,)
         c.close()
+
+
+# --- 14b: documentation PDF ---------------------------------------------------------
+
+def _awarded_with_lots(app, db):
+    p = _with_lots(db, estimates=(1000_00, 2000_00, 3000_00))
+    a, b = _supplier(db, p, "Alpha"), _supplier(db, p, "Beta", lots=[p.lots[0]])
+    svc.save_offers(p.lots[0], [(a, svc.OfferData("received", 950_00)), (b, svc.OfferData("received", 900_00))])
+    svc.set_award(p.lots[0], a.id, date(2026, 12, 1), "Kürzere Lieferzeit", app.config)
+    for lot in p.lots[1:]:
+        svc.save_offers(lot, [(a, svc.OfferData("received", lot.cost_estimate_cents))])
+        svc.set_award(lot, a.id, date(2026, 12, 2), "", app.config)
+    return p
+
+
+def test_documentation_has_a_section_per_lot(app, db, user):
+    from app.routes.offers import render_documentation_html
+
+    p = _awarded_with_lots(app, db)
+    with app.test_request_context():
+        html = render_documentation_html(p, exported_by=user)
+    for lot in p.lots:
+        assert f"Los {lot.number} – {lot.title}" in html
+    assert html.count("Angebote und Preisspiegel") == 3 and html.count("Kürzere Lieferzeit") == 1
+    assert "Summe der Lose" in html and "6.000,00" in html
+    # Beta was only asked for lot 1: it appears once in the comparison tables.
+    assert html.count("Beta") == 2  # supplier list + lot 1
+
+
+def test_documentation_pdf_for_lots(app, auth_client, db):
+    p = _awarded_with_lots(app, db)
+    page = auth_client.get(f"/procurements/{p.id}/offers?lot=2").get_data(as_text=True)
+    assert "documentation.pdf" in page
+    resp = auth_client.get(f"/procurements/{p.id}/offers/documentation.pdf")
+    assert resp.status_code == 200 and resp.data.startswith(b"%PDF")
+
+
+def test_documentation_hint_until_all_lots_awarded(auth_client, db):
+    p = _with_lots(db)
+    a = _supplier(db, p, "Alpha")
+    svc.save_offers(p.lots[0], [(a, svc.OfferData("received", 1000_00))])
+    page = auth_client.get(f"/procurements/{p.id}/offers?lot=1").get_data(as_text=True)
+    assert "documentation.pdf" not in page and "(0 von 3)" in page
