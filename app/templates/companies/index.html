@@ -8,17 +8,26 @@
 </div>
 
 <form method="get" class="filter-bar" data-auto-submit>
-  <input type="search" name="q" value="{{ q }}" placeholder="{{ _('Search by name') }}" aria-label="{{ _('Search by name') }}">
-  <select name="status" aria-label="{{ _('Show') }}">
-    <option value="active" {{ 'selected' if status == 'active' }}>{{ _("Active") }}</option>
-    <option value="archived" {{ 'selected' if status == 'archived' }}>{{ _("Archived") }}</option>
-    <option value="all" {{ 'selected' if status == 'all' }}>{{ _("All") }}</option>
-  </select>
+  <label class="filter-field filter-search">
+    <span>{{ _("Search") }}</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ _('Search by name') }}">
+  </label>
+  <label class="filter-field">
+    <span>{{ _("Status") }}</span>
+    <select name="status">
+      <option value="all" {{ 'selected' if status == 'all' }}>{{ _("All") }}</option>
+      <option value="active" {{ 'selected' if status == 'active' }}>{{ _("Active") }}</option>
+      <option value="archived" {{ 'selected' if status == 'archived' }}>{{ _("Archived") }}</option>
+    </select>
+  </label>
   {{ product_line_filter(product_line, product_lines) }}
-  <select name="sort" aria-label="{{ _('Sort by') }}">
-    <option value="won" {{ 'selected' if sort == 'won' }}>{{ _("Most awards first") }}</option>
-    <option value="name" {{ 'selected' if sort == 'name' }}>{{ _("Name") }}</option>
-  </select>
+  <label class="filter-field">
+    <span>{{ _("Sort by") }}</span>
+    <select name="sort">
+      <option value="won" {{ 'selected' if sort == 'won' }}>{{ _("Most awards") }}</option>
+      <option value="name" {{ 'selected' if sort == 'name' }}>{{ _("Name") }}</option>
+    </select>
+  </label>
   <button type="submit" class="secondary">{{ _("Filter") }}</button>
 </form>
 

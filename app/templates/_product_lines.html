@@ -21,12 +21,15 @@
 {# The list filter select: all, without product line, or one product line. #}
 {% macro product_line_filter(value, lines) %}
 {% if lines %}
-<select name="product_line" aria-label="{{ _('Product line') }}">
-  <option value="" {{ 'selected' if value is none }}>{{ _("All product lines") }}</option>
-  <option value="none" {{ 'selected' if value == 'none' }}>{{ _("Without product line") }}</option>
-  {% for pl in lines %}
-  <option value="{{ pl.id }}" {{ 'selected' if value == pl.id }}>{{ pl.title }}{% if not pl.is_active %} ({{ _("archived") }}){% endif %}</option>
-  {% endfor %}
-</select>
+<label class="filter-field">
+  <span>{{ _("Product line") }}</span>
+  <select name="product_line">
+    <option value="" {{ 'selected' if value is none }}>{{ _("All") }}</option>
+    <option value="none" {{ 'selected' if value == 'none' }}>{{ _("Without") }}</option>
+    {% for pl in lines %}
+    <option value="{{ pl.id }}" {{ 'selected' if value == pl.id }}>{{ pl.title }}{% if not pl.is_active %} ({{ _("archived") }}){% endif %}</option>
+    {% endfor %}
+  </select>
+</label>
 {% endif %}
 {% endmacro %}

@@ -7,12 +7,18 @@
 </div>
 
 <form method="get" class="filter-bar" data-auto-submit>
-  <input type="search" name="q" value="{{ q }}" placeholder="{{ _('Search by title') }}" aria-label="{{ _('Search by title') }}">
-  <select name="status" aria-label="{{ _('Show') }}">
-    <option value="active" {{ 'selected' if status == 'active' }}>{{ _("Active") }}</option>
-    <option value="archived" {{ 'selected' if status == 'archived' }}>{{ _("Archived") }}</option>
-    <option value="all" {{ 'selected' if status == 'all' }}>{{ _("All") }}</option>
-  </select>
+  <label class="filter-field filter-search">
+    <span>{{ _("Search") }}</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ _('Search by title') }}">
+  </label>
+  <label class="filter-field">
+    <span>{{ _("Status") }}</span>
+    <select name="status">
+      <option value="all" {{ 'selected' if status == 'all' }}>{{ _("All") }}</option>
+      <option value="active" {{ 'selected' if status == 'active' }}>{{ _("Active") }}</option>
+      <option value="archived" {{ 'selected' if status == 'archived' }}>{{ _("Archived") }}</option>
+    </select>
+  </label>
   <button type="submit" class="secondary">{{ _("Filter") }}</button>
 </form>
 

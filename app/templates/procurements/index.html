@@ -8,17 +8,23 @@
 </div>
 
 <form method="get" class="filter-bar" data-auto-submit aria-label="{{ _('Filter procurements') }}">
-  <select name="award" aria-label="{{ _('Award') }}">
-    <option value="open" {{ 'selected' if award == 'open' }}>{{ _("Open (no award yet)") }}</option>
-    <option value="partial" {{ 'selected' if award == 'partial' }}>{{ _("Partially awarded") }}</option>
-    <option value="awarded" {{ 'selected' if award == 'awarded' }}>{{ _("Awarded") }}</option>
-    <option value="all" {{ 'selected' if award == 'all' }}>{{ _("All procurements") }}</option>
-  </select>
-  <select name="offers" aria-label="{{ _('Offers') }}">
-    <option value="any" {{ 'selected' if offers == 'any' }}>{{ _("Any offers") }}</option>
-    <option value="none" {{ 'selected' if offers == 'none' }}>{{ _("No offers received yet") }}</option>
-    <option value="partial" {{ 'selected' if offers == 'partial' }}>{{ _("Some offers, others pending") }}</option>
-  </select>
+  <label class="filter-field">
+    <span>{{ _("Award") }}</span>
+    <select name="award">
+      <option value="all" {{ 'selected' if award == 'all' }}>{{ _("All") }}</option>
+      <option value="open" {{ 'selected' if award == 'open' }}>{{ _("Open") }}</option>
+      <option value="partial" {{ 'selected' if award == 'partial' }}>{{ _("Partially awarded") }}</option>
+      <option value="awarded" {{ 'selected' if award == 'awarded' }}>{{ _("Fully awarded") }}</option>
+    </select>
+  </label>
+  <label class="filter-field">
+    <span>{{ _("Offer status") }}</span>
+    <select name="offers">
+      <option value="any" {{ 'selected' if offers == 'any' }}>{{ _("All") }}</option>
+      <option value="none" {{ 'selected' if offers == 'none' }}>{{ _("None received") }}</option>
+      <option value="partial" {{ 'selected' if offers == 'partial' }}>{{ _("Partly received") }}</option>
+    </select>
+  </label>
   {{ product_line_filter(product_line, product_lines) }}
   <label class="filter-check">
     <input type="checkbox" name="mine" value="1" {{ 'checked' if mine }}>
