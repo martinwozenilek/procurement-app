@@ -11,6 +11,7 @@
 
 <form method="post" novalidate>
   {{ form.hidden_tag() }}
+  {% if procurement %}<button type="submit" hidden tabindex="-1" aria-hidden="true"></button>{% endif %}
   <div class="grid">
     <div>
       {{ field(form.reference_no, autofocus=not procurement, autocomplete="off", spellcheck="false",
@@ -20,6 +21,7 @@
     <div class="span-2">{{ field(form.title) }}</div>
   </div>
   {{ field(form.description) }}
+  {{ product_line_checkboxes(form.product_line_ids) }}
   {% set with_lots = procurement and procurement.has_lots %}
   <div class="grid">
     <div data-hide-with-lots{% if with_lots %} hidden{% endif %}>{{ field(form.cost_estimate, class="num-input") }}</div>
@@ -95,9 +97,9 @@
     <p class="muted"><small>{{ _("To go back to a procurement without lots, delete all lots but one, then untick “Several lots”.") }}</small></p>
   </section>
   {% endif %}
-  {{ product_line_checkboxes(form.product_line_ids) }}
   <div class="form-actions">
-    <button type="submit">{{ _("Save") if procurement else _("Save and continue") }}</button>
+    <button type="submit" name="action" value="continue">{{ _("Save and continue") }} →</button>
+    {% if procurement %}<button type="submit" class="secondary">{{ _("Save") }}</button>{% endif %}
     <a href="{{ url_for('procurements.index') }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>
   </div>
 </form>

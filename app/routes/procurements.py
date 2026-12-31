@@ -88,6 +88,8 @@ def edit(id: int):
                 flash(e.message, "error")
             return redirect(url_for("procurements.edit", id=procurement.id) + "#lots")
         flash(_("Changes saved."), "success")
+        if request.form.get("action") == "continue":
+            return redirect(url_for("suppliers.index", id=procurement.id))
         return redirect(url_for("procurements.edit", id=procurement.id))
     return _render_form(form, procurement)
 

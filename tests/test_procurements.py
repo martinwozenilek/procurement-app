@@ -235,6 +235,15 @@ def test_edit(auth_client, db):
     assert p.cost_estimate_cents == 1_234_567
 
 
+def test_edit_save_and_continue(auth_client, db):
+    p = _make(db, ref="VG.2026.1")
+    page = auth_client.get(f"/procurements/{p.id}/edit").get_data(as_text=True)
+    assert 'value="continue"' in page
+    resp = auth_client.post(f"/procurements/{p.id}/edit",
+                            data=_form(reference_no="VG.2026.1", title="Neu") | {"action": "continue"})
+    assert resp.headers["Location"] == f"/procurements/{p.id}/suppliers"
+
+
 def test_edit_to_existing_reference_no(auth_client, db):
     _make(db, ref="VG.2026.1")
     p2 = _make(db, ref="VG.2026.2")
