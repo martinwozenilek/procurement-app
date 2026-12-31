@@ -1,0 +1,30 @@
+{# Lot helpers for steps 2 and 3. #}
+
+{# Checkboxes for the lots a supplier is asked for (only rendered with lots). #}
+{% macro lot_checkboxes(f, procurement) %}
+{% if procurement.has_lots %}
+<fieldset class="product-line-choices">
+  <legend>{{ f.label.text }}</legend>
+  {{ f(**({"aria-invalid": "true", "aria-describedby": f.id ~ "-error"} if f.errors else {})) }}
+  {% if f.errors %}<small id="{{ f.id }}-error" class="error">{{ f.errors | join(" ") }}</small>{% endif %}
+</fieldset>
+{% endif %}
+{% endmacro %}
+
+{# The award state of a lot as a badge. #}
+{% macro lot_award_badge(lot) %}
+{% if lot.awarded_supplier %}<span class="badge badge-awarded">{{ _("Awarded") }}</span>{% else %}<span class="badge badge-pending">{{ _("Open") }}</span>{% endif %}
+{% endmacro %}
+
+{# Award state of a procurement for lists: winner, "2 of 3 lots awarded", or "–". #}
+{% macro procurement_award(p) %}
+{% if not p.has_lots %}
+  {% if p.awarded_supplier %}<a href="{{ url_for('companies.detail', company_id=p.awarded_supplier.company_id) }}">{{ p.awarded_supplier.name }}</a>{% else %}<span class="muted">–</span>{% endif %}
+{% elif p.award_state == "awarded" %}
+  {{ _("All %(count)s lots awarded", count=p.lots | length) }}
+{% elif p.award_state == "partial" %}
+  <span class="badge badge-warning">{{ _("%(done)s of %(count)s lots awarded", done=p.awarded_lot_count, count=p.lots | length) }}</span>
+{% else %}
+  <span class="muted">–</span>
+{% endif %}
+{% endmacro %}

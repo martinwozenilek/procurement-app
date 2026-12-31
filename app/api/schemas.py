@@ -70,7 +70,7 @@ def product_line_summary(pl: ProductLine, company_count: int, procurement_count:
     }
 
 
-def procurement_summary(p: Procurement, supplier_count: int, offer_count: int, best_cents: int | None) -> dict:
+def procurement_summary(p: Procurement, supplier_count: int, offer_count: int, best_cents: int | None, *_) -> dict:
     return {
         "id": p.id,
         "reference_no": p.reference_no,
@@ -81,7 +81,8 @@ def procurement_summary(p: Procurement, supplier_count: int, offer_count: int, b
         "supplier_count": supplier_count,
         "offers_received": offer_count,
         "best_price_net_cents": best_cents,
-        "awarded": p.awarded_supplier_id is not None,
+        "awarded": p.award_state == "awarded",
+        "has_lots": p.has_lots,
         "award": award(p),
         "product_lines": [product_line_ref(pl) for pl in p.product_lines],
         "created_by": user_ref(p.created_by),
@@ -108,7 +109,7 @@ def supplier(s: Supplier, vat_rate: Decimal) -> dict:
         "id": s.id,
         "company_id": s.company_id,
         **{f: getattr(s, f) for f in Company.FIELDS},
-        "is_awarded": s.procurement.awarded_supplier_id == s.id,
+        "is_awarded": s.is_awarded,
         "offer": offer(s, vat_rate),
     }
 

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_product_lines.html" import product_line_filter %}
+{% from "_lots.html" import procurement_award %}
 {% block content %}
 <div class="page-head">
   <h1>{{ _("Procurements") }}</h1>
@@ -9,6 +10,7 @@
 <form method="get" class="filter-bar" data-auto-submit aria-label="{{ _('Filter procurements') }}">
   <select name="award" aria-label="{{ _('Award') }}">
     <option value="open" {{ 'selected' if award == 'open' }}>{{ _("Open (no award yet)") }}</option>
+    <option value="partial" {{ 'selected' if award == 'partial' }}>{{ _("Partially awarded") }}</option>
     <option value="awarded" {{ 'selected' if award == 'awarded' }}>{{ _("Awarded") }}</option>
     <option value="all" {{ 'selected' if award == 'all' }}>{{ _("All procurements") }}</option>
   </select>
@@ -42,20 +44,16 @@
     </tr>
   </thead>
   <tbody>
-    {% for p, supplier_count, offer_count, best_price in rows %}
+    {% for p, supplier_count, offer_count, best_price, lot_count, awarded_lots in rows %}
     <tr>
       <td><a href="{{ url_for('procurements.edit', id=p.id) }}">{{ p.reference_no }}</a></td>
-      <td>{{ p.title }}</td>
+      <td>{{ p.title }}{% if p.has_lots %} <span class="badge badge-pending">{{ _("%(count)s lots", count=lot_count) }}</span>{% endif %}</td>
       <td>{{ (p.created_by.display_name or p.created_by.username) if p.created_by else "–" }}</td>
       <td class="num">{{ p.cost_estimate_cents | money }}</td>
       <td class="num"><a href="{{ url_for('suppliers.index', id=p.id) }}">{{ supplier_count | number }}</a></td>
       <td class="num"><a href="{{ url_for('offers.index', id=p.id) }}">{{ offer_count | number }}</a></td>
-      <td class="num">{{ best_price | money }}</td>
-      <td>
-        {% if p.awarded_supplier %}
-          <a href="{{ url_for('companies.detail', company_id=p.awarded_supplier.company_id) }}">{{ p.awarded_supplier.name }}</a>
-        {% else %}<span class="muted">–</span>{% endif %}
-      </td>
+      <td class="num">{{ best_price | money if not p.has_lots else "" }}</td>
+      <td>{{ procurement_award(p) }}</td>
     </tr>
     {% endfor %}
   </tbody>

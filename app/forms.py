@@ -39,7 +39,7 @@ from .services.contacts import EMAIL_RE
 from .services.errors import ValidationFailed
 from .services.product_lines import MAX_TITLE as MAX_PRODUCT_LINE_TITLE
 from .services.product_lines import title_error as product_line_title_error
-from .services.procurements import MAX_MONEY_CENTS, MAX_NOTES, MAX_REASON, normalise_reference_no
+from .services.procurements import MAX_LOTS, MAX_MONEY_CENTS, MAX_NOTES, MAX_REASON, normalise_reference_no
 from .services.suppliers import company_name_error, supplier_name_error
 
 
@@ -86,15 +86,29 @@ class MoneyField(LocaleDecimalField):
             self.data = int(self.data * 100)
 
 
-class ProductLinesField(SelectMultipleField):
-    """Checkboxes for the product lines of a company or procurement. Choices are set by the route
-    (`set_product_line_choices`): active product lines plus the ones already linked."""
+class CheckboxListField(SelectMultipleField):
+    """A list of checkboxes with integer values. Choices are set by the route."""
 
     widget = ListWidget(prefix_label=False)
     option_widget = CheckboxInput()
 
     def __init__(self, label=None, validators=None, **kwargs):
         super().__init__(label, validators, coerce=int, **kwargs)
+
+
+class ProductLinesField(CheckboxListField):
+    """The product lines of a company or procurement. Choices (`set_product_line_choices`): active
+    product lines plus the ones already linked."""
+
+
+def set_lot_choices(field: CheckboxListField, procurement: Procurement) -> None:
+    field.choices = [(lot.id, lot_label(lot)) for lot in procurement.lots]
+
+
+def lot_label(lot) -> str:
+    """"Los 2 – Notebooks", or "Los 2" without a title."""
+    label = str(_l("Lot %(number)s", number=lot.number))
+    return f"{label} – {lot.title}" if lot.title else label
 
 
 def set_product_line_choices(field: ProductLinesField, product_lines) -> None:
@@ -115,6 +129,13 @@ class ProductLineForm(FlaskForm):
     def validate_title(self, field):
         if msg := product_line_title_error(field.data, self._product_line.id if self._product_line else None):
             raise ValidationError(msg)
+
+
+def _strip(value):
+    return value.strip() if isinstance(value, str) else value
+
+
+_strip_value = _strip
 
 
 class LoginForm(FlaskForm):
@@ -144,17 +165,30 @@ def apply_service_errors(form, error: ValidationFailed, field_map: dict[str, str
     return unplaced
 
 
+class LotRowForm(Form):
+    """One lot on step 1. Plain Form: CSRF is on the parent form."""
+
+    id = IntegerField(widget=HiddenInput(), validators=[Optional()])
+    title = StringField(_l("Title"), filters=[_strip_value], validators=[Length(max=255)])
+    description = TextAreaField(_l("Description"), filters=[_strip_value], render_kw={"rows": 2})
+    cost_estimate = MoneyField(
+        _l("Cost estimate (net, €)"),
+        validators=[InputRequired(), NumberRange(min=0, max=MAX_MONEY_CENTS, message=_l("Must not be negative."))],
+    )
+
+
 class ProcurementForm(FlaskForm):
     reference_no = StringField(_l("Reference no."), validators=[DataRequired(), Length(max=64)])
     title = StringField(_l("Title"), validators=[DataRequired(), Length(max=255)])
     description = TextAreaField(_l("Description"), render_kw={"rows": 5})
-    cost_estimate = MoneyField(
-        _l("Cost estimate (net, €)"),
-        validators=[
-            InputRequired(),
-            NumberRange(min=0, max=MAX_MONEY_CENTS, message=_l("Must not be negative.")),
-        ],
+    has_lots = BooleanField(_l("Several lots"))
+    lot_count = IntegerField(
+        _l("Number of lots"), default=2,
+        validators=[Optional(), NumberRange(min=2, max=MAX_LOTS, message=_l("Between 2 and %(max)s lots.", max=MAX_LOTS))],
     )
+    lots = FieldList(FormField(LotRowForm))
+    # Without lots: the one lot's estimate, required then. Checked in validate_cost_estimate.
+    cost_estimate = MoneyField(_l("Cost estimate (net, €)"))
     vat_rate = LocaleDecimalField(
         _l("VAT rate (%)"),
         places=2,
@@ -166,6 +200,21 @@ class ProcurementForm(FlaskForm):
         super().__init__(*args, **kwargs)
         self._procurement = procurement
 
+    def validate_cost_estimate(self, field):
+        if self.has_lots.data:
+            return  # the lots have their own estimates
+        if field.data is None:
+            raise ValidationError(field.gettext("This field is required."))  # same text as InputRequired
+        if not 0 <= field.data <= MAX_MONEY_CENTS:
+            raise ValidationError(_l("Must not be negative."))
+
+    def validate(self, extra_validators=None):
+        if not self.has_lots.data or not (self._procurement and self._procurement.has_lots):
+            # The lot rows are only shown (and posted) for a procurement that already has lots.
+            while self.lots.entries:
+                self.lots.pop_entry()
+        return super().validate(extra_validators)
+
     def validate_reference_no(self, field):
         field.data = normalise_reference_no(field.data)
         msg = procurement_service.reference_no_error(
@@ -175,8 +224,6 @@ class ProcurementForm(FlaskForm):
             raise ValidationError(msg)
 
 
-def _strip(value):
-    return value.strip() if isinstance(value, str) else value
 
 
 _EMAIL_RE = EMAIL_RE.pattern
@@ -198,6 +245,8 @@ class _ContactFieldsForm(FlaskForm):
 
 
 class SupplierForm(_ContactFieldsForm):
+    # Only with lots: which lots the supplier is asked for. Choices by the route (set_lot_choices).
+    lot_ids = CheckboxListField(_l("Asked for lots"))
     # Only shown when editing: by default only this procurement's copy changes.
     update_company = BooleanField(_l("Also update the entry in the supplier directory"))
 
@@ -222,6 +271,7 @@ class DirectoryPickForm(FlaskForm):
     """Step 2: add a supplier from the directory. Choices are set by the route."""
 
     company_id = SelectField(_l("From the supplier directory"), coerce=int, validators=[DataRequired()])
+    lot_ids = CheckboxListField(_l("Asked for lots"))
 
 
 class CompanyForm(_ContactFieldsForm):

@@ -66,6 +66,22 @@ SAMPLES = [
     ),
 ]
 
+# A procurement with lots: (reference_no, title, description, VAT %, [(lot title, estimate €)],
+# [(supplier, {lot number: (status, price €, received_at)})]). Lot 1 is awarded to the lowest offer.
+LOT_SAMPLE = (
+    "{prefix}106",
+    "IT-Ausstattung Grundschule Nord",
+    "Drei Lose: Endgeräte, Präsentationstechnik und Netzwerk.",
+    "19",
+    [("Notebooks", "60000"), ("Interaktive Displays", "45000"), ("WLAN-Ausleuchtung", "15000")],
+    [
+        ("DataLine Systems GmbH", {1: ("received", "57200", date(2026, 12, 15)), 3: ("received", "14100", date(2026, 12, 15))}),
+        ("Office Concept Nord KG", {1: ("received", "59900", date(2026, 12, 16)), 2: ("received", "43800", date(2026, 12, 16))}),
+        ("Netzwerk Service Mitte GmbH", {3: ("received", "13650", date(2026, 12, 17))}),
+        ("Medientechnik Albers", {2: (None, None, None)}),
+    ],
+)
+
 # Needed where the award does not go to the lowest offer.
 AWARD_REASONS = {
     "{prefix}101": "Das niedrigste Angebot (Möbelhaus Sommer & Söhne) wurde nach Aufklärung ausgeschlossen: "
@@ -91,6 +107,34 @@ PRODUCT_LINES = [
     ("Lernmittel", "", ["{prefix}103"], ["Lernmittel Versand GmbH", "Buchhandlung am Markt"]),
     ("Gebäudedienste", "Reinigung und Hausmeisterdienste.", ["{prefix}104"], ["Glanzwerk Gebäudeservice"]),
 ]
+
+
+def _seed_lots(session, prefix: str, created: list, skipped: list, created_by_id: int | None) -> None:
+    from sqlalchemy import select
+
+    from .models import Lot, Offer, Procurement, Supplier
+
+    ref, title, description, vat, lots, suppliers = LOT_SAMPLE
+    ref = ref.format(prefix=prefix)
+    if session.scalar(select(Procurement.id).where(Procurement.reference_no == ref)):
+        skipped.append(ref)
+        return
+    p = Procurement(reference_no=ref, title=title, description=description, vat_rate=Decimal(vat),
+                    has_lots=True, created_by_id=created_by_id)
+    p.lots = [Lot(number=i, title=t, cost_estimate_cents=_cents(e)) for i, (t, e) in enumerate(lots, start=1)]
+    by_number = {lot.number: lot for lot in p.lots}
+    for name, offers in suppliers:
+        s = Supplier(procurement=p, name=name, email=f"vergabe@{_slug(name)}.example",
+                     lots=[by_number[n] for n in sorted(offers)])
+        for n, (status, price, received_at) in offers.items():
+            if status:
+                s.offers.append(Offer(lot=by_number[n], status=status,
+                                      price_cents=_cents(price) if price else None, received_at=received_at))
+        p.suppliers.append(s)
+    winner = next(s for s in p.suppliers if s.name == "DataLine Systems GmbH")
+    by_number[1].awarded_supplier, by_number[1].awarded_at = winner, date(2026, 12, 20)
+    session.add(p)
+    created.append(ref)
 
 
 def _seed_product_lines(session, prefix: str) -> None:
@@ -171,6 +215,7 @@ def seed(session, prefix: str, created_by_id: int | None = None) -> tuple[list[s
                 p.award_reason = reasons.get(ref, "")
         session.add(p)
         created.append(ref)
+    _seed_lots(session, prefix, created, skipped, created_by_id)
     _seed_product_lines(session, prefix)
     session.commit()
     return created, skipped

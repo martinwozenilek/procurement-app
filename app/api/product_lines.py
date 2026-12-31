@@ -23,7 +23,7 @@ def product_line_body(pl: ProductLine) -> dict:
         for c in pl.companies
     ]
     result["procurements"] = [
-        {"id": p.id, "reference_no": p.reference_no, "title": p.title, "awarded": p.awarded_supplier_id is not None,
+        {"id": p.id, "reference_no": p.reference_no, "title": p.title, "awarded": p.award_state == "awarded",
          "url": url_for("api.procurement", id=p.id)}
         for p in pl.procurements
     ]

@@ -151,7 +151,7 @@ procurement-app/
 11. **Procurement documentation** ✅ (2026-12-26): award reason, PDF export with letterhead and signature ("im Auftrag"), fixed procedure type, hint when fewer than three suppliers, heading "Reference no. – Title"
 12. **JSON API**: API under `/api/v1` with token auth, as the base for a later MCP server. **12a read-only** ✅ (2026-12-29); **12b writes** ✅ (2026-12-29), **12c MCP server** ✅ (2026-12-29); all on branch `api`, merged into `main` (2026-12-30)
 13. **Product lines (Produktbereiche)**: group companies and procurements by product line, with their own pages and a list filter. **13a web** ✅ (2026-12-30), **13b API and MCP** ✅ (2026-12-30); on branch `product-lines`, merged into `main` (2026-12-30)
-14. **Lots (Lose)**: a procurement can be split into several lots, each with its own estimate, suppliers, offers, comparison and award. **14a data model, migration and web**, **14b PDF**, **14c API and MCP**; on branch `lots`
+14. **Lots (Lose)**: a procurement can be split into several lots, each with its own estimate, suppliers, offers, comparison and award. **14a data model, migration and web** ✅ (2026-12-31), **14b PDF**, **14c API and MCP**; on branch `lots`
 
 ## Milestone 9: supplier directory and awards
 
@@ -453,6 +453,10 @@ Offer        + lot_id → Lot (ON DELETE CASCADE)
 - Routes and templates for steps 1–3, the list and the directory; all new texts translated.
 - Migration by hand (data copy as above; FKs off while migrating, as usual).
 - `flask seed`: one sample procurement with three lots.
+
+### 14a as built (2026-12-31)
+
+Migration `c4e1a7d2b9f3`. A `before_flush` hook (`app/services/lots.py`) fills in what callers leave out: a new procurement without lots gets lot 1, a new supplier without lots is asked for all lots, a new offer without a lot gets the one lot. For procurements without lots, `Procurement.cost_estimate_cents` (sum, settable), `awarded_supplier` / `awarded_supplier_id` / `awarded_at` / `award_reason` and `Supplier.offer` are convenience properties for the one lot (they raise or return None with several lots). Step 3 uses `?lot=<number>`. On step 1 a lot is deleted with a button (`formaction`) that posts to `/procurements/<id>/lots/<lot_id>/delete`; "Save and add lot" saves and appends one. Until 14c the API's offer, comparison and award endpoints answer 409 `has_lots` for procurements with lots. Until 14b the PDF is only offered for procurements without lots. `flask seed` adds `{prefix}106` with three lots.
 
 ### 14b: PDF
 

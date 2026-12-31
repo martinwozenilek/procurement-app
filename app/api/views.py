@@ -72,6 +72,15 @@ def _page(query):
     return rows, {"total": total, "limit": limit, "offset": offset}
 
 
+def single_lot_procurement(p: Procurement) -> Procurement:
+    """Offers, comparison and award work per lot; until the lot endpoints exist (milestone 14c) the
+    API handles them only for procurements without lots."""
+    if p.has_lots:
+        raise ApiError(409, "has_lots", "This procurement has several lots; offers, comparison and award per lot "
+                       "are not available in the API yet.")
+    return p
+
+
 def get_or_404(model, id_: int, what: str):
     return _get(model, id_, what)
 
@@ -147,7 +156,7 @@ def comparison(id: int):
     `award_hints` are for the current award; `hints_by_supplier` say for each received offer
     whether awarding it would need a reason.
     """
-    p = _get(Procurement, id, "Procurement")
+    p = single_lot_procurement(_get(Procurement, id, "Procurement"))
     result = compare_procurement(p, suppliers_of(p.id), current_app.config)
     body = schemas.comparison(result)
     body["awarded_supplier_id"] = p.awarded_supplier_id
@@ -194,7 +203,8 @@ def company_body(c: Company) -> dict:
         p = r.procurement
         return {
             "procurement_id": p.id, "reference_no": p.reference_no, "title": p.title,
-            "supplier_id": r.supplier.id, "awarded_at": schemas.iso_date(p.awarded_at),
+            "supplier_id": r.supplier.id, "awarded_at": schemas.iso_date(r.lot.awarded_at if r.lot else None),
+            "lot_id": r.lot.id if r.lot else None, "lot_number": r.lot.number if r.lot else None,
             "price_net_cents": r.net, "price_gross_cents": r.gross,
             "url": f"/api/v1/procurements/{p.id}",
         }
@@ -204,7 +214,7 @@ def company_body(c: Company) -> dict:
     body["won"] = [item(r) for r in won]
     body["other"] = [
         {**item(r), "awarded_at": None, "price_net_cents": None, "price_gross_cents": None,
-         "awarded_to_other": r.procurement.awarded_supplier_id is not None}
+         "awarded_to_other": r.procurement.award_state != "open"}
         for r in other
     ]
     return body

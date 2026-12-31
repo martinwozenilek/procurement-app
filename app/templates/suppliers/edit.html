@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_procurement_heading.html" import procurement_heading %}
 {% from "_stepper.html" import stepper %}
+{% from "_lots.html" import lot_checkboxes %}
 {% block title %}{{ supplier.name }} · {{ procurement.reference_no }}{% endblock %}
 {% block content %}
 {{ procurement_heading(procurement) }}
@@ -12,6 +13,8 @@
   <form method="post" novalidate>
     {{ form.hidden_tag() }}
     {% with autofocus = true %}{% include "suppliers/_fields.html" %}{% endwith %}
+    {{ lot_checkboxes(form.lot_ids, procurement) }}
+    {% if procurement.has_lots %}<p class="muted"><small>{{ _("Unticking a lot deletes this supplier's offer for it (and the award, if it won the lot).") }}</small></p>{% endif %}
     <label>
       {{ form.update_company(role="switch") }}
       {{ form.update_company.label.text }}

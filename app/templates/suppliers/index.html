@@ -3,13 +3,20 @@
 {% from "_procurement_heading.html" import procurement_heading %}
 {% from "_stepper.html" import stepper %}
 {% from "_offer_status.html" import offer_status %}
+{% from "_lots.html" import lot_checkboxes %}
 {% block title %}{{ _("Suppliers") }} · {{ procurement.reference_no }}{% endblock %}
 {% block content %}
 {{ procurement_heading(procurement) }}
 
 {{ stepper(procurement, active=2) }}
 
+{% if procurement.has_lots %}
+  {% for lot in procurement.lots %}
+    {{ min_suppliers_hint(lot.suppliers | length, lot_label(lot)) }}
+  {% endfor %}
+{% else %}
 {{ min_suppliers_hint(suppliers | length) }}
+{% endif %}
 
 {% if suppliers %}
 <div class="overflow-auto">
@@ -18,7 +25,7 @@
     <tr>
       <th>{{ _("Name") }}</th>
       <th>{{ _("Contact") }}</th>
-      <th>{{ _("Offer") }}</th>
+      <th>{{ _("Lots") if procurement.has_lots else _("Offer") }}</th>
       <th class="actions"><span class="visually-hidden">{{ _("Actions") }}</span></th>
     </tr>
   </thead>
@@ -35,12 +42,22 @@
         {% if s.phone %}<a href="tel:{{ s.phone | replace(' ', '') }}">{{ s.phone }}</a>{% endif %}
       </td>
       <td>
-        {{ offer_status(s.offer) }}
-        {% if s.id == procurement.awarded_supplier_id %}<span class="badge badge-awarded">{{ _("Awarded") }}</span>{% endif %}
+        {% if procurement.has_lots %}
+          <ul class="supplier-lots">
+          {% for lot in s.lots %}
+            <li>{{ lot_label(lot) }}: {{ offer_status(s.offer_for(lot)) }}{% if lot.awarded_supplier_id == s.id %} <span class="badge badge-awarded">{{ _("Awarded") }}</span>{% endif %}</li>
+          {% endfor %}
+          </ul>
+        {% else %}
+          {{ offer_status(s.offer) }}
+          {% if s.id == procurement.awarded_supplier_id %}<span class="badge badge-awarded">{{ _("Awarded") }}</span>{% endif %}
+        {% endif %}
       </td>
       <td class="actions">
         <a href="{{ url_for('suppliers.edit', id=procurement.id, supplier_id=s.id) }}">{{ _("Edit") }}</a>
-        {% if s.offer %}
+        {% if s.offers | length > 1 %}
+          {% set question = _("Really delete supplier %(name)s? Its offers will be deleted too.", name=s.name) %}
+        {% elif s.offers %}
           {% set question = _("Really delete supplier %(name)s? Its offer will be deleted too.", name=s.name) %}
         {% else %}
           {% set question = _("Really delete supplier %(name)s?", name=s.name) %}
@@ -69,6 +86,7 @@
     {{ pick_form.hidden_tag() }}
     <label><span class="visually-hidden">{{ pick_form.company_id.label.text }}</span>{{ pick_form.company_id() }}</label>
     <button type="submit">{{ _("Add") }}</button>
+    {{ lot_checkboxes(pick_form.lot_ids, procurement) }}
   </form>
   <small class="muted">{{ _("The supplier's details are copied into this procurement. Later changes in the directory do not change them.") }}</small>
 </article>
@@ -80,6 +98,7 @@
   <form method="post" action="{{ url_for('suppliers.index', id=procurement.id) }}#add-supplier" id="add-supplier-form" novalidate>
     {{ form.hidden_tag() }}
     {% with autofocus = (not suppliers) or (form.errors | length > 0) %}{% include "suppliers/_fields.html" %}{% endwith %}
+    {{ lot_checkboxes(form.lot_ids, procurement) }}
     <div class="form-actions">
       <button type="submit">{{ _("Add supplier") }}</button>
     </div>

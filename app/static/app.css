@@ -198,3 +198,16 @@ main.container.wide { max-width: min(1600px, calc(100% - 2 * var(--pico-spacing)
 .product-line-choices li { list-style: none; margin: 0; display: flex; align-items: center; gap: 0.4rem; }
 .product-line-choices li label { margin: 0; }
 .product-line-choices li input { margin: 0; }
+
+/* Lots */
+.lots-switch { margin: 1rem 0; }
+.lots-switch [data-show-with-lots] { max-width: 20rem; margin-top: 0.5rem; }
+.lots-table input, .lots-table textarea { margin-bottom: 0; }
+.lots-table textarea { min-height: 2.5rem; }
+.lots-table td { vertical-align: top; }
+.figure-inline { font-size: 1.25rem; margin: 0.4rem 0 1rem; }
+.lot-switcher { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.lot-switcher li { list-style: none; margin: 0; }
+.lot-switcher a { display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.35rem 0.8rem; border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); text-decoration: none; }
+.lot-switcher a[aria-current="page"] { border-color: var(--pico-primary); background: var(--app-info-bg); font-weight: 600; }
+.supplier-lots { margin: 0; }

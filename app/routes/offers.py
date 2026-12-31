@@ -1,16 +1,17 @@
 from datetime import date, datetime
 
-from flask import Blueprint, current_app, flash, make_response, redirect, render_template, url_for
+from flask import Blueprint, abort, current_app, flash, make_response, redirect, render_template, request, url_for
 from flask_login import current_user
 from flask_babel import gettext as _
 
 from ..extensions import db
-from ..forms import AwardForm, OffersForm
-from ..models import Procurement, Supplier
+from ..forms import AwardForm, OffersForm, lot_label
+from ..models import Lot, Procurement, Supplier
 from ..services.comparison import Status
 from ..services.errors import ValidationFailed
 from ..services.procurements import (
-    AwardHint, OfferData, award_hint_codes, compare_procurement, remove_award, save_offers, set_award, suppliers_of,
+    AwardHint, OfferData, award_hint_codes, compare_lot, remove_award, save_offers, set_award, suppliers_of,
+    suppliers_of_lot,
 )
 
 bp = Blueprint("offers", __name__, url_prefix="/procurements/<int:id>/offers")
@@ -20,8 +21,23 @@ def _suppliers(procurement_id: int) -> list[Supplier]:
     return suppliers_of(procurement_id)
 
 
-def _row_data(supplier: Supplier) -> dict:
-    offer = supplier.offer
+def _lot(procurement: Procurement) -> Lot:
+    """The lot of this page: `?lot=<number>`, default lot 1 (the only one without lots)."""
+    raw = request.args.get("lot", "1")
+    number = int(raw) if raw.isdigit() else 0
+    lot = next((x for x in procurement.lots if x.number == number), None)
+    if lot is None:
+        abort(404)
+    return lot
+
+
+def _here(procurement: Procurement, lot: Lot, anchor: str = "") -> str:
+    args = {"lot": lot.number} if procurement.has_lots else {}
+    return url_for("offers.index", id=procurement.id, **args) + anchor
+
+
+def _row_data(supplier: Supplier, lot: Lot) -> dict:
+    offer = supplier.offer_for(lot)
     return {
         "supplier_id": supplier.id,
         "status": offer.status if offer else "pending",
@@ -33,9 +49,10 @@ def _row_data(supplier: Supplier) -> dict:
 
 @bp.route("", methods=["GET", "POST"])
 def index(id: int):
-    """Step 3: one table to enter all offers, with the comparison next to it."""
+    """Step 3, per lot: one table to enter all offers, with the comparison next to it."""
     procurement = db.get_or_404(Procurement, id)
-    suppliers = _suppliers(id)
+    lot = _lot(procurement)
+    suppliers = suppliers_of_lot(lot)
     by_id = {s.id: s for s in suppliers}
 
     form = OffersForm()
@@ -43,84 +60,88 @@ def index(id: int):
         rows = [
             (by_id[entry.supplier_id.data], _offer_data(entry.form))
             for entry in form.rows
-            if entry.supplier_id.data in by_id  # ignore suppliers deleted since the page was loaded
+            if entry.supplier_id.data in by_id  # ignore suppliers removed since the page was loaded
         ]
-        awarded = save_offers(procurement, rows)  # the form already checked every row
+        awarded = save_offers(lot, rows)  # the form already checked every row
         if awarded is not None:
             # Only a received offer can be awarded.
             flash(_("The award to %(name)s was removed because its offer is no longer marked as received.",
                     name=awarded.name), "warning")
         flash(_("Offers saved."), "success")
-        return redirect(url_for("offers.index", id=id))
+        return redirect(_here(procurement, lot))
 
-    result = _compare(procurement, suppliers)
+    result = _compare(lot, suppliers)
 
     if not form.is_submitted():
         for row in result.rows:
-            form.rows.append_entry(_row_data(by_id[row.supplier_id]))
+            form.rows.append_entry(_row_data(by_id[row.supplier_id], lot))
     # Pair each result row with its form entry. After a failed POST the entries hold
     # what the user typed; a supplier added in the meantime gets a fresh entry.
     entries = {e.supplier_id.data: e for e in form.rows}
     for row in result.rows:
         if row.supplier_id not in entries:
-            entries[row.supplier_id] = form.rows.append_entry(_row_data(by_id[row.supplier_id]))
+            entries[row.supplier_id] = form.rows.append_entry(_row_data(by_id[row.supplier_id], lot))
 
-    award_form = _award_form(procurement, result)
+    award_form = _award_form(result)
     if not award_form.is_submitted():
         # Suggest the best offer until an award has been made.
-        if procurement.awarded_supplier_id is not None:
-            award_form.supplier_id.data = str(procurement.awarded_supplier_id)
+        if lot.awarded_supplier_id is not None:
+            award_form.supplier_id.data = str(lot.awarded_supplier_id)
         elif result.best_rows:
             award_form.supplier_id.data = str(result.best_rows[0].supplier_id)
         else:
             award_form.supplier_id.data = ""
-        award_form.awarded_at.data = procurement.awarded_at or date.today()
-        award_form.reason.data = procurement.award_reason
+        award_form.awarded_at.data = lot.awarded_at or date.today()
+        award_form.reason.data = lot.award_reason
 
     return render_template(
         "offers/index.html",
         procurement=procurement,
+        lot=lot,
+        lot_label=lot_label,
         result=result,
         form=form,
         entries=entries,
         award_form=award_form,
-        award_hints=award_hints(result, procurement.awarded_supplier_id),
+        award_hints=award_hints(result, lot.awarded_supplier_id),
         cfg=current_app.config,
     )
 
 
 @bp.post("/award")
 def award(id: int):
-    """Save the award: one supplier with a received offer, or none."""
+    """Save the award of a lot: one supplier with a received offer, or none."""
     procurement = db.get_or_404(Procurement, id)
-    result = _compare(procurement, _suppliers(id))
-    form = _award_form(procurement, result)
+    lot = _lot(procurement)
+    result = _compare(lot, suppliers_of_lot(lot))
+    form = _award_form(result)
+    back = _here(procurement, lot, "#award")
     if not form.validate_on_submit():
         flash(_("The award could not be saved. Choose a supplier with a received offer."), "error")
-        return redirect(url_for("offers.index", id=id) + "#award")
+        return redirect(back)
     if not form.supplier_id.data:
-        if remove_award(procurement):
+        if remove_award(lot):
             flash(_("Award removed."), "success")
-        return redirect(url_for("offers.index", id=id) + "#award")
+        return redirect(back)
 
     supplier = db.session.get(Supplier, int(form.supplier_id.data))
     try:
-        set_award(procurement, supplier.id, form.awarded_at.data, form.reason.data or "", current_app.config)
+        set_award(lot, supplier.id, form.awarded_at.data, form.reason.data or "", current_app.config)
     except ValidationFailed as e:
         for messages in e.fields.values():
             for msg in messages:
                 flash(msg, "error")
-        return redirect(url_for("offers.index", id=id) + "#award")
+        return redirect(back)
     # Warnings (not the lowest offer, unusually low) are shown in the award section.
     flash(_("Award to %(name)s saved.", name=supplier.name), "success")
-    return redirect(url_for("offers.index", id=id) + "#award")
+    return redirect(back)
 
 
-def _compare(procurement: Procurement, suppliers: list[Supplier]):
-    return compare_procurement(procurement, suppliers, current_app.config)
+def _compare(lot: Lot, suppliers: list[Supplier]):
+    return compare_lot(lot, current_app.config, suppliers)
 
 
-def _award_form(procurement: Procurement, result) -> AwardForm:
+def _award_form(result) -> AwardForm:
     form = AwardForm(prefix="award")
     # Only received offers can be awarded; the choice list doubles as the validation.
     form.supplier_id.choices = [("", _("No award yet"))] + [
@@ -152,7 +173,7 @@ def documentation(id: int):
     Generated on every request and not stored; the PDF shows when it was created.
     """
     procurement = db.get_or_404(Procurement, id)
-    if procurement.awarded_supplier_id is None:
+    if procurement.award_state != "awarded":
         flash(_("The documentation can be exported once the award has been made."), "error")
         return redirect(url_for("offers.index", id=id) + "#award")
     return documentation_response(procurement)
@@ -183,7 +204,7 @@ def render_documentation_html(procurement: Procurement, exported_by=None) -> str
     """
     user = exported_by or current_user
     suppliers = _suppliers(procurement.id)
-    result = _compare(procurement, suppliers)
+    result = _compare(procurement.lots[0], suppliers)
     by_id = {s.id: s for s in suppliers}
     awarded_row = next((r for r in result.rows if r.supplier_id == procurement.awarded_supplier_id), None)
     return render_template(

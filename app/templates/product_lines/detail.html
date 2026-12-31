@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_lots.html" import procurement_award %}
 {% block title %}{{ product_line.title }} · {{ _("Product lines") }}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('product_lines.index') }}">← {{ _("Product lines") }}</a></p>
@@ -51,7 +52,7 @@
     <tr>
       <td><a href="{{ url_for('offers.index', id=p.id) }}">{{ p.reference_no }}</a></td>
       <td>{{ p.title }}</td>
-      <td>{% if p.awarded_supplier %}{{ p.awarded_supplier.name }}{% else %}<span class="muted">{{ _("Open") }}</span>{% endif %}</td>
+      <td>{{ procurement_award(p) }}</td>
     </tr>
     {% endfor %}
   </tbody>

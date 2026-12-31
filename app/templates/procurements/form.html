@@ -20,10 +20,81 @@
     <div class="span-2">{{ field(form.title) }}</div>
   </div>
   {{ field(form.description) }}
+  {% set with_lots = procurement and procurement.has_lots %}
   <div class="grid">
-    <div>{{ field(form.cost_estimate, class="num-input") }}</div>
+    <div data-hide-with-lots{% if with_lots %} hidden{% endif %}>{{ field(form.cost_estimate, class="num-input") }}</div>
+    {% if with_lots %}
+    <div>
+      <label>{{ _("Cost estimate (net, €)") }}</label>
+      <p class="figure-inline">{{ procurement.cost_estimate_cents | money }} <small class="muted">{{ _("sum of the lots") }}</small></p>
+    </div>
+    {% endif %}
     <div>{{ field(form.vat_rate, class="num-input") }}</div>
   </div>
+
+  <fieldset class="lots-switch">
+    <label>
+      {{ form.has_lots(role="switch", **({"aria-invalid": "true"} if form.has_lots.errors else {})) }}
+      {{ form.has_lots.label.text }}
+    </label>
+    {% if form.has_lots.errors %}<small class="error">{{ form.has_lots.errors | join(" ") }}</small>{% endif %}
+    {% if not with_lots %}
+    <div data-show-with-lots>
+      {{ field(form.lot_count, class="num-input", min=2, max=50, inputmode="numeric") }}
+      <small class="muted">{{ _("Each lot gets its own cost estimate, suppliers, offers and award. You can add or remove lots later.") if not procurement else _("The current suppliers, offers and award become lot 1.") }}</small>
+    </div>
+    {% endif %}
+  </fieldset>
+
+  {% if with_lots %}
+  <section id="lots">
+    <h2>{{ _("Lots") }}</h2>
+    <div class="overflow-auto">
+    <table class="lots-table">
+      <thead>
+        <tr>
+          <th class="num">{{ _("Lot") }}</th>
+          <th>{{ _("Title") }}</th>
+          <th class="num">{{ _("Cost estimate (net, €)") }}</th>
+          <th>{{ _("Description") }}</th>
+          <th class="actions"><span class="visually-hidden">{{ _("Actions") }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for entry in form.lots %}
+        {% set lot = procurement.lots | selectattr("id", "equalto", entry.form.id.data) | first %}
+        <tr>
+          <td class="num">{{ entry.form.id() }}{{ lot.number if lot else loop.index }}</td>
+          <td>{{ entry.form.title(**{"aria-label": _("Title of lot %(number)s", number=loop.index)}) }}
+              {% if entry.form.title.errors %}<small class="error">{{ entry.form.title.errors | join(" ") }}</small>{% endif %}</td>
+          <td class="num">{{ entry.form.cost_estimate(class="num-input", inputmode="decimal", **{"aria-label": _("Cost estimate of lot %(number)s", number=loop.index)}) }}
+              {% if entry.form.cost_estimate.errors %}<small class="error">{{ entry.form.cost_estimate.errors | join(" ") }}</small>{% endif %}</td>
+          <td>{{ entry.form.description(**{"aria-label": _("Description of lot %(number)s", number=loop.index)}) }}</td>
+          <td class="actions">
+            {% if lot and procurement.lots | length > 1 %}
+              {% set used = lot_usage.get(lot.id, {}) %}
+              {% if used.offers or used.awarded %}
+                {% set question = _("Really delete lot %(number)s? Its %(offers)s offers and its award are deleted too. Unsaved changes on this page are lost.", number=lot.number, offers=used.offers) %}
+              {% else %}
+                {% set question = _("Really delete lot %(number)s? Unsaved changes on this page are lost.", number=lot.number) %}
+              {% endif %}
+              <button type="submit" class="link danger-link" formnovalidate
+                      formaction="{{ url_for('procurements.remove_lot', id=procurement.id, lot_id=lot.id) }}"
+                      onclick="return confirm({{ question | tojson | forceescape }});">{{ _("Delete") }}</button>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th></th><th>{{ _("Total") }}</th><th class="num">{{ procurement.cost_estimate_cents | money }}</th><th colspan="2"></th></tr>
+      </tfoot>
+    </table>
+    </div>
+    <button type="submit" name="action" value="add_lot" class="secondary outline">{{ _("Save and add lot") }}</button>
+    <p class="muted"><small>{{ _("To go back to a procurement without lots, delete all lots but one, then untick “Several lots”.") }}</small></p>
+  </section>
+  {% endif %}
   {{ product_line_checkboxes(form.product_line_ids) }}
   <div class="form-actions">
     <button type="submit">{{ _("Save") if procurement else _("Save and continue") }}</button>
@@ -43,6 +114,16 @@
 </details>
 {% endif %}
 <script>
+  // Show the number of lots only while "Several lots" is ticked (without JS both stay visible).
+  const lotsBox = document.getElementById("has_lots");
+  const lotParts = document.querySelectorAll("[data-show-with-lots]");
+  const estimateParts = document.querySelectorAll("[data-hide-with-lots]");
+  const syncLots = () => {
+    const on = lotsBox.checked;
+    lotParts.forEach((el) => { el.hidden = !on; });
+    {% if not (procurement and procurement.has_lots) %}estimateParts.forEach((el) => { el.hidden = on; });{% endif %}
+  };
+  if (lotsBox) { lotsBox.addEventListener("change", syncLots); syncLots(); }
   // Put the cursor after the pre-filled "VG.<year>." so only the ID has to be typed.
   for (const el of document.querySelectorAll("[data-cursor-end]")) {
     el.addEventListener("focus", () => { const n = el.value.length; el.setSelectionRange(n, n); }, { once: true });

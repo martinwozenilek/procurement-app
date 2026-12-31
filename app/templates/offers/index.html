@@ -2,6 +2,7 @@
 {% from "_min_suppliers.html" import min_suppliers_hint %}
 {% from "_procurement_heading.html" import procurement_heading %}
 {% from "_stepper.html" import stepper %}
+{% from "_lots.html" import lot_award_badge %}
 {% block title %}{{ _("Offers") }} · {{ procurement.reference_no }}{% endblock %}
 {% block main_class %}container wide{% endblock %}
 
@@ -23,11 +24,30 @@
 
 {{ stepper(procurement, active=3) }}
 
+{% if procurement.has_lots %}
+<nav aria-label="{{ _('Lots') }}">
+  <ul class="lot-switcher">
+    {% for l in procurement.lots %}
+    <li><a href="{{ url_for('offers.index', id=procurement.id, lot=l.number) }}"{% if l.id == lot.id %} aria-current="page"{% endif %}>
+      {{ lot_label(l) }} {{ lot_award_badge(l) }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+{% if lot.description %}<p class="muted pre-line">{{ lot.description }}</p>{% endif %}
+{{ min_suppliers_hint(result.rows | length, lot_label(lot)) }}
+{% else %}
 {{ min_suppliers_hint(result.rows | length) }}
+{% endif %}
+
+{% set lot_args = {"lot": lot.number} if procurement.has_lots else {} %}
 
 {% if not result.rows %}
 <article class="empty-state">
+  {% if procurement.has_lots %}
+  <p>{{ _("No supplier has been asked for this lot yet. Add suppliers on step 2 and tick this lot.") }}</p>
+  {% else %}
   <p>{{ _("This procurement has no suppliers yet. Add suppliers first, then enter their offers here.") }}</p>
+  {% endif %}
   <a href="{{ url_for('suppliers.index', id=procurement.id) }}" role="button">{{ _("Add suppliers") }}</a>
 </article>
 {% else %}
@@ -77,7 +97,7 @@
 {% endif %}
 
 {# ---- Table ---- #}
-<form method="post" novalidate>
+<form method="post" action="{{ url_for('offers.index', id=procurement.id, **lot_args) }}" novalidate>
   {{ form.hidden_tag() }}
   <div class="overflow-auto">
   <table class="offers-table">
@@ -105,7 +125,7 @@
         <td class="supplier">
           {{ e.supplier_id() }}
           <strong>{{ row.supplier_name }}</strong>
-          {% if row.supplier_id == procurement.awarded_supplier_id %}<span class="badge badge-awarded">{{ _("Awarded") }}</span>{% endif %}
+          {% if row.supplier_id == lot.awarded_supplier_id %}<span class="badge badge-awarded">{{ _("Awarded") }}</span>{% endif %}
           {{ e.notes(placeholder=_("Notes"), **{"aria-label": _("Notes for %(name)s", name=row.supplier_name), "data-field": "notes"}) }}
           {{ field_errors(e.notes) }}
         </td>
@@ -153,15 +173,15 @@
 
 {# ---- Award ---- #}
 <article id="award">
-  <h2>{{ _("Award") }}</h2>
-  {% if procurement.awarded_supplier %}
-    <p>{{ _("Awarded to %(name)s on %(date)s.", name=procurement.awarded_supplier.name, date=procurement.awarded_at | date) }}</p>
+  <h2>{{ _("Award of %(lot)s", lot=lot_label(lot)) if procurement.has_lots else _("Award") }}</h2>
+  {% if lot.awarded_supplier %}
+    <p>{{ _("Awarded to %(name)s on %(date)s.", name=lot.awarded_supplier.name, date=lot.awarded_at | date) }}</p>
   {% else %}
     <p class="muted">{{ _("No award yet. The lowest offer is pre-selected as a suggestion.") }}</p>
   {% endif %}
   {% for hint in award_hints %}<p class="award-hint">⚠ {{ hint }}</p>{% endfor %}
   {% if award_form.supplier_id.choices | length > 1 %}
-  <form method="post" action="{{ url_for('offers.award', id=procurement.id) }}" novalidate>
+  <form method="post" action="{{ url_for('offers.award', id=procurement.id, **lot_args) }}" novalidate>
     {{ award_form.hidden_tag() }}
     <fieldset class="award-options">
       <legend>{{ award_form.supplier_id.label.text }}</legend>
@@ -186,7 +206,7 @@
     <small class="muted">{{ _("Required if the award does not go to the lowest offer or goes to an unusually low one. It appears in the documentation.") }}</small>
     <div class="form-actions">
       <button type="submit">{{ _("Save award") }}</button>
-      {% if procurement.awarded_supplier %}<a href="{{ url_for('offers.documentation', id=procurement.id) }}" role="button" class="secondary" target="_blank" rel="noopener">{{ _("Documentation (PDF)") }}</a>{% endif %}
+      {% if procurement.award_state == "awarded" and not procurement.has_lots %}<a href="{{ url_for('offers.documentation', id=procurement.id) }}" role="button" class="secondary" target="_blank" rel="noopener">{{ _("Documentation (PDF)") }}</a>{% endif %}
     </div>
   </form>
   {% else %}

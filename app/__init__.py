@@ -31,7 +31,7 @@ def create_app(config_class: type = Config) -> Flask:
     normalise_template(app.config["REFERENCE_PREFIX"])  # fail at startup on a broken template
 
     from . import errors, i18n, models  # noqa: F401  (models must be imported for migrations)
-    from .services import directory  # noqa: F401  (registers the before_flush hook)
+    from .services import directory, lots  # noqa: F401  (register the before_flush hooks)
 
     db.init_app(app)
     migrate.init_app(app, db, render_as_batch=True)

@@ -1,13 +1,18 @@
 {% extends "base.html" %}
 {% from "_offer_status.html" import offer_status %}
 {% from "_product_lines.html" import product_line_tags %}
+{% macro lot_suffix(r) %}{% if r.procurement.has_lots and r.lot %} – {{ _("Lot %(number)s", number=r.lot.number) }}{% if r.lot.title %}: {{ r.lot.title }}{% endif %}{% endif %}{% endmacro %}
 {% block title %}{{ company.name }} · {{ _("Supplier directory") }}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('companies.index') }}">← {{ _("Supplier directory") }}</a></p>
 <div class="page-head">
   <hgroup>
     <h1>{{ company.name }} {% if not company.is_active %}<span class="badge badge-pending">{{ _("Archived") }}</span>{% endif %}</h1>
+    {% if company.suppliers | selectattr("procurement.has_lots") | list %}
+    <p>{{ _("%(won)s lots won in %(total)s procurements", won=won | length, total=company.suppliers | length) }}</p>
+    {% else %}
     <p>{{ _("%(won)s of %(total)s procurements won", won=won | length, total=(won | length) + (other | length)) }}</p>
+    {% endif %}
   </hgroup>
   <a href="{{ url_for('companies.edit', company_id=company.id) }}" role="button" class="secondary outline">{{ _("Edit") }}</a>
 </div>
@@ -41,9 +46,9 @@
   <tbody>
     {% for r in won %}
     <tr>
-      <td><a href="{{ url_for('offers.index', id=r.procurement.id) }}">{{ r.procurement.reference_no }}</a></td>
-      <td>{{ r.procurement.title }}</td>
-      <td class="num">{{ r.procurement.awarded_at | date }}</td>
+      <td><a href="{{ url_for('offers.index', id=r.procurement.id, **({'lot': r.lot.number} if r.procurement.has_lots else {})) }}">{{ r.procurement.reference_no }}</a></td>
+      <td>{{ r.procurement.title }}{{ lot_suffix(r) }}</td>
+      <td class="num">{{ r.lot.awarded_at | date }}</td>
       <td class="num">{{ r.net | money }}</td>
       <td class="num">{{ r.gross | money }}</td>
     </tr>
@@ -80,9 +85,14 @@
     <tr>
       <td><a href="{{ url_for('offers.index', id=r.procurement.id) }}">{{ r.procurement.reference_no }}</a></td>
       <td>{{ r.procurement.title }}</td>
-      <td>{{ offer_status(r.supplier.offer) }}</td>
-      <td class="num">{{ r.supplier.offer.price_cents | money if r.supplier.offer and r.supplier.offer.price_cents is not none else "" }}</td>
+      {% if r.procurement.has_lots %}
+      <td colspan="2">{{ _("Asked for lots %(numbers)s", numbers=r.supplier.lots | map(attribute="number") | join(", ")) }}</td>
+      <td>{{ _("Open") if r.procurement.award_state != "awarded" else _("Awarded to other suppliers") }}</td>
+      {% else %}
+      <td>{{ offer_status(r.offer) }}</td>
+      <td class="num">{{ r.offer.price_cents | money if r.offer and r.offer.price_cents is not none else "" }}</td>
       <td>{{ _("Awarded to another supplier") if r.procurement.awarded_supplier_id else _("Open") }}</td>
+      {% endif %}
     </tr>
     {% endfor %}
   </tbody>

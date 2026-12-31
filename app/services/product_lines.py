@@ -9,7 +9,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..models import Procurement, ProductLine, company_product_line, procurement_product_line
+from ..models import Lot, Procurement, ProductLine, company_product_line, procurement_product_line
 from .directory import normalise_name
 from .errors import ValidationFailed, add_error, raise_if
 
@@ -46,11 +46,15 @@ def list_query(q: str = "", status: str = "active") -> Select:
         select(func.count()).select_from(procurement_product_line)
         .where(procurement_product_line.c.product_line_id == ProductLine.id).scalar_subquery()
     )
+    # Open = not every lot awarded yet.
+    has_open_lot = (
+        select(Lot.id)
+        .where(Lot.procurement_id == procurement_product_line.c.procurement_id, Lot.awarded_supplier_id.is_(None))
+        .exists()
+    )
     open_count = (
         select(func.count()).select_from(procurement_product_line)
-        .join(Procurement, Procurement.id == procurement_product_line.c.procurement_id)
-        .where(procurement_product_line.c.product_line_id == ProductLine.id,
-               Procurement.awarded_supplier_id.is_(None))
+        .where(procurement_product_line.c.product_line_id == ProductLine.id, has_open_lot)
         .scalar_subquery()
     )
     query = select(

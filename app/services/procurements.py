@@ -15,14 +15,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
 
 from ..extensions import db
-from ..models import Offer, Procurement, Supplier, procurement_product_line
+from ..models import Lot, Offer, Procurement, Supplier, procurement_product_line, supplier_lot
 from . import product_lines as product_line_service
 from . import reference
 from .comparison import ComparisonConfig, ComparisonResult, OfferInput, Status, compare
-from .errors import ValidationFailed, add_error, raise_if
+from .errors import Conflict, ValidationFailed, add_error, raise_if
 
 # List filters. The defaults show what still needs work.
-AWARD_FILTERS = ("open", "awarded", "all")  # open = no award yet
+# open = not every lot awarded yet (includes partial); partial = some lots awarded, not all
+AWARD_FILTERS = ("open", "partial", "awarded", "all")
 OFFER_FILTERS = ("any", "none", "partial")  # none = no offer received; partial = some, others pending
 
 
@@ -51,7 +52,8 @@ class ListFilters:
 
 
 def list_query(filters: ListFilters, user_id: int | None) -> Select:
-    """Rows of (Procurement, supplier_count, offer_count, best_price_cents), newest first."""
+    """Rows of (Procurement, supplier_count, offer_count, best_price_cents, lot_count, awarded_lots),
+    newest first. The estimate is `Procurement.cost_estimate_cents` (the sum of the lots)."""
     supplier_count = (
         select(func.count(Supplier.id)).where(Supplier.procurement_id == Procurement.id).scalar_subquery()
     )
@@ -61,18 +63,26 @@ def list_query(filters: ListFilters, user_id: int | None) -> Select:
         .where(Supplier.procurement_id == Procurement.id, Offer.status == Offer.STATUS_RECEIVED)
         .scalar_subquery()
     )
-    # A supplier without an Offer row is pending.
+    # Pending: a supplier asked for a lot without an Offer row for it.
     pending_count = (
-        select(func.count(Supplier.id))
-        .outerjoin(Offer)
-        .where(Supplier.procurement_id == Procurement.id, Offer.id.is_(None))
+        select(func.count())
+        .select_from(supplier_lot)
+        .join(Lot, Lot.id == supplier_lot.c.lot_id)
+        .outerjoin(Offer, (Offer.supplier_id == supplier_lot.c.supplier_id) & (Offer.lot_id == supplier_lot.c.lot_id))
+        .where(Lot.procurement_id == Procurement.id, Offer.id.is_(None))
         .scalar_subquery()
     )
-    # Display only: the lowest received net price. Ranking and flags live in comparison.py.
+    # Display only (and only shown without lots): the lowest received net price.
     best_price = (
         select(func.min(Offer.price_cents))
         .join(Supplier)
         .where(Supplier.procurement_id == Procurement.id, Offer.status == Offer.STATUS_RECEIVED)
+        .scalar_subquery()
+    )
+    lot_count = select(func.count(Lot.id)).where(Lot.procurement_id == Procurement.id).scalar_subquery()
+    awarded_lots = (
+        select(func.count(Lot.id))
+        .where(Lot.procurement_id == Procurement.id, Lot.awarded_supplier_id.is_not(None))
         .scalar_subquery()
     )
     query = (
@@ -81,14 +91,19 @@ def list_query(filters: ListFilters, user_id: int | None) -> Select:
             supplier_count.label("supplier_count"),
             offer_count.label("offer_count"),
             best_price.label("best_price_cents"),
+            lot_count.label("lot_count"),
+            awarded_lots.label("awarded_lots"),
         )
-        .options(joinedload(Procurement.created_by), joinedload(Procurement.awarded_supplier))
+        .options(joinedload(Procurement.created_by),
+                 selectinload(Procurement.lots).joinedload(Lot.awarded_supplier))
         .order_by(Procurement.created_at.desc(), Procurement.id.desc())
     )
     if filters.award == "open":
-        query = query.where(Procurement.awarded_supplier_id.is_(None))
+        query = query.where(awarded_lots < lot_count)
+    elif filters.award == "partial":
+        query = query.where(awarded_lots > 0, awarded_lots < lot_count)
     elif filters.award == "awarded":
-        query = query.where(Procurement.awarded_supplier_id.is_not(None))
+        query = query.where(awarded_lots == lot_count)
     if filters.offers == "none":
         query = query.where(offer_count == 0)
     elif filters.offers == "partial":
@@ -108,30 +123,43 @@ def list_query(filters: ListFilters, user_id: int | None) -> Select:
 
 
 def suppliers_of(procurement_id: int) -> list[Supplier]:
-    """The procurement's suppliers with their offers, by name (case-insensitive)."""
+    """The procurement's suppliers with their lots and offers, by name (case-insensitive)."""
     return list(
         db.session.scalars(
             select(Supplier)
             .where(Supplier.procurement_id == procurement_id)
-            .options(selectinload(Supplier.offer), selectinload(Supplier.company))
+            .options(selectinload(Supplier.offers), selectinload(Supplier.lots), selectinload(Supplier.company))
             .order_by(func.lower(Supplier.name))
         )
     )
 
 
-def offer_status(supplier: Supplier) -> Status:
-    return Status(supplier.offer.status) if supplier.offer else Status.PENDING
+def suppliers_of_lot(lot: Lot) -> list[Supplier]:
+    """The suppliers asked for this lot, by name (case-insensitive)."""
+    return [s for s in suppliers_of(lot.procurement_id) if any(x.id == lot.id for x in s.lots)]
 
 
-def compare_procurement(
-    procurement: Procurement, suppliers: list[Supplier], config: Mapping
-) -> ComparisonResult:
-    offers = [
-        OfferInput(s.id, s.name, offer_status(s), s.offer.price_cents if s.offer else None) for s in suppliers
-    ]
-    return compare(
-        procurement.cost_estimate_cents, procurement.vat_rate, offers, ComparisonConfig.from_mapping(config)
-    )
+def offer_status(supplier: Supplier, lot: Lot | None = None) -> Status:
+    offer = supplier.offer_for(lot) if lot is not None else supplier.offer
+    return Status(offer.status) if offer else Status.PENDING
+
+
+def compare_lot(lot: Lot, config: Mapping, suppliers: list[Supplier] | None = None) -> ComparisonResult:
+    """The comparison of one lot: its suppliers' offers against its estimate."""
+    suppliers = suppliers_of_lot(lot) if suppliers is None else suppliers
+    offers = []
+    for s in suppliers:
+        o = s.offer_for(lot)
+        offers.append(OfferInput(s.id, s.name, Status(o.status) if o else Status.PENDING, o.price_cents if o else None))
+    return compare(lot.cost_estimate_cents, lot.procurement.vat_rate, offers, ComparisonConfig.from_mapping(config))
+
+
+def compare_procurement(procurement: Procurement, suppliers: list[Supplier], config: Mapping) -> ComparisonResult:
+    """The comparison of a procurement without lots (its one lot)."""
+    lot = procurement.single_lot
+    if lot is None:
+        raise ValueError("procurement has several lots: compare a lot")
+    return compare_lot(lot, config, [s for s in suppliers if any(x.id == lot.id for x in s.lots)])
 
 
 class AwardHint(StrEnum):
@@ -192,13 +220,117 @@ def reference_no_error(value: str, template: str, exclude_id: int | None = None)
     return None
 
 
+MAX_LOTS = 50
+
+
+@dataclass
+class LotData:
+    """One lot on step 1. `id` None = a new lot. Its position in the list gives its number."""
+
+    id: int | None = None
+    title: str = ""
+    description: str = ""
+    cost_estimate_cents: int = 0
+
+
 @dataclass
 class ProcurementData:
     reference_no: str
     title: str
     description: str
-    cost_estimate_cents: int
+    cost_estimate_cents: int  # without lots: the one lot's estimate; ignored with lots
     vat_rate: Decimal
+    has_lots: bool = False
+    # With lots: all lots in order (existing ones by id; missing ones are deleted). None = unchanged.
+    lots: list[LotData] | None = None
+    # Switching lots on (or creating with lots): how many lots there should be at least.
+    lot_count: int | None = None
+
+
+def _validate_lots(data: ProcurementData, procurement: Procurement | None, errors: dict) -> None:
+    current = procurement.lots if procurement else []
+    if data.has_lots:
+        if data.lots is not None:
+            known = {lot.id for lot in current}
+            for index, row in enumerate(data.lots):
+                row.title = " ".join((row.title or "").split())
+                row.description = (row.description or "").strip()
+                if row.id is not None and row.id not in known:
+                    add_error(errors, f"lots.{index}.id", _l("Unknown lot."))
+                if len(row.title) > MAX_TITLE:
+                    add_error(errors, f"lots.{index}.title", _l("At most %(max)s characters.", max=MAX_TITLE))
+                if not 0 <= (row.cost_estimate_cents or 0) <= MAX_MONEY_CENTS:
+                    add_error(errors, f"lots.{index}.cost_estimate_cents", _l("Must not be negative."))
+        count = data.lot_count
+        if count is not None and not 2 <= count <= MAX_LOTS:
+            add_error(errors, "lot_count", _l("Between 2 and %(max)s lots.", max=MAX_LOTS))
+        rows = len(data.lots) if data.lots is not None else len(current)
+        if data.lots is not None and data.lot_count is None and rows < 2:
+            add_error(errors, "lots", _l("A procurement with lots needs at least two lots."))
+    else:
+        if len(current) > 1:
+            add_error(errors, "has_lots", _l("Remove the other lots first: only one lot may be left."))
+        if not 0 <= data.cost_estimate_cents <= MAX_MONEY_CENTS:
+            add_error(errors, "cost_estimate_cents", _l("Must not be negative."))
+
+
+def _apply_lots(procurement: Procurement, data: ProcurementData) -> None:
+    """Make the lots match `data` (already validated). Does not commit."""
+    procurement.has_lots = data.has_lots
+    if not data.has_lots:
+        lot = procurement.lots[0] if procurement.lots else None
+        if lot is None:
+            lot = Lot(number=1)
+            procurement.lots.append(lot)
+        lot.cost_estimate_cents = data.cost_estimate_cents
+        return
+    if data.lots is not None:
+        by_id = {lot.id: lot for lot in procurement.lots}
+        wanted = []
+        for row in data.lots:
+            lot = by_id.get(row.id) if row.id is not None else None
+            if lot is None:
+                lot = Lot(number=2 * _PARKED + len(wanted) + 1)
+                procurement.lots.append(lot)
+                _ask_all_suppliers(procurement, lot)
+            lot.title, lot.description, lot.cost_estimate_cents = row.title, row.description, row.cost_estimate_cents or 0
+            wanted.append(lot)
+        for lot in list(procurement.lots):
+            if lot not in wanted:
+                _forget_lot(procurement, lot)
+        _renumber(procurement, wanted)
+    if not procurement.lots:
+        procurement.lots.append(Lot(number=1))
+    while data.lot_count and len(procurement.lots) < data.lot_count:
+        lot = Lot(number=len(procurement.lots) + 1)
+        procurement.lots.append(lot)
+        _ask_all_suppliers(procurement, lot)
+
+
+def _ask_all_suppliers(procurement: Procurement, lot: Lot) -> None:
+    """A new lot is offered to every supplier of the procurement (they can be unticked on step 2)."""
+    with db.session.no_autoflush:
+        for supplier in procurement.suppliers:
+            if lot not in supplier.lots:
+                supplier.lots.append(lot)
+
+
+def _forget_lot(procurement: Procurement, lot: Lot) -> None:
+    procurement.lots.remove(lot)
+    db.session.delete(lot)
+
+
+_PARKED = 1000  # temporary numbers while renumbering (above MAX_LOTS, so they never clash)
+
+
+def _renumber(procurement: Procurement, ordered: list[Lot]) -> None:
+    """Numbers 1..n in this order. Parks them above MAX_LOTS first so the unique constraint holds."""
+    for index, lot in enumerate(ordered, start=1):
+        lot.number = _PARKED + index
+    db.session.flush()
+    for index, lot in enumerate(ordered, start=1):
+        lot.number = index
+    procurement.lots.sort(key=lambda x: x.number)
 
 
 def save_procurement(
@@ -219,8 +351,7 @@ def save_procurement(
         add_error(errors, "title", _l("This field is required."))
     elif len(data.title) > MAX_TITLE:
         add_error(errors, "title", _l("At most %(max)s characters.", max=MAX_TITLE))
-    if not 0 <= data.cost_estimate_cents <= MAX_MONEY_CENTS:
-        add_error(errors, "cost_estimate_cents", _l("Must not be negative."))
+    _validate_lots(data, procurement, errors)
     if not Decimal(0) <= data.vat_rate <= Decimal(100):
         add_error(errors, "vat_rate", _l("Must be between 0 and 100."))
     lines = None
@@ -234,11 +365,11 @@ def save_procurement(
     procurement.reference_no = data.reference_no
     procurement.title = data.title
     procurement.description = data.description
-    procurement.cost_estimate_cents = data.cost_estimate_cents
     procurement.vat_rate = data.vat_rate
     if lines is not None:
         procurement.product_lines = lines
     try:
+        _apply_lots(procurement, data)  # may flush
         db.session.commit()
     except IntegrityError:  # a concurrent request took the number
         db.session.rollback()
@@ -247,16 +378,46 @@ def save_procurement(
 
 
 def delete_procurement(procurement: Procurement) -> None:
-    """Deletes its suppliers and offers as well (cascade)."""
+    """Deletes its lots, suppliers and offers as well (cascade)."""
     db.session.delete(procurement)
     db.session.commit()
 
 
-def clear_award(procurement: Procurement) -> None:
+def add_lot(procurement: Procurement) -> Lot:
+    """Append a lot (only with lots). It is offered to every supplier."""
+    if not procurement.has_lots:
+        raise Conflict(_l("Tick “Several lots” first."), "no_lots")
+    if len(procurement.lots) >= MAX_LOTS:
+        raise Conflict(_l("At most %(max)s lots.", max=MAX_LOTS), "too_many_lots")
+    lot = Lot(number=len(procurement.lots) + 1)
+    procurement.lots.append(lot)
+    _ask_all_suppliers(procurement, lot)
+    db.session.commit()
+    return lot
+
+
+def lot_usage(lot: Lot) -> dict:
+    """What deleting a lot would remove: offers entered and whether it is awarded."""
+    return {"offers": len(lot.offers), "awarded": lot.awarded_supplier_id is not None}
+
+
+def delete_lot(lot: Lot) -> None:
+    """Delete a lot with its offers and award; the later lots move up. The last lot stays."""
+    procurement = lot.procurement
+    if len(procurement.lots) <= 1:
+        raise Conflict(_l("A procurement keeps at least one lot."), "last_lot")
+    remaining = [x for x in procurement.lots if x is not lot]
+    _forget_lot(procurement, lot)
+    _renumber(procurement, remaining)
+    db.session.commit()
+
+
+def clear_award(lot: Lot) -> None:
     """Clearing the award also clears the date and the reason. Does not commit."""
-    procurement.awarded_supplier = None
-    procurement.awarded_at = None
-    procurement.award_reason = ""
+    lot.awarded_supplier = None
+    lot.awarded_supplier_id = None
+    lot.awarded_at = None
+    lot.award_reason = ""
 
 
 @dataclass
@@ -281,14 +442,16 @@ def validate_offer(data: OfferData) -> dict:
     return errors
 
 
-def apply_offer(supplier: Supplier, data: OfferData) -> None:
-    """Set one supplier's offer (already validated). Pending deletes the offer row. Does not commit."""
+def apply_offer(supplier: Supplier, lot: Lot, data: OfferData) -> None:
+    """Set one supplier's offer for a lot (already validated). Pending deletes it. Does not commit."""
+    offer = supplier.offer_for(lot)
     if data.status == "pending":
-        if supplier.offer is not None:
-            db.session.delete(supplier.offer)
-            supplier.offer = None
+        if offer is not None:
+            supplier.offers.remove(offer)
+            db.session.delete(offer)
         return
-    offer = supplier.offer or Offer(supplier=supplier)
+    if offer is None:
+        offer = Offer(supplier=supplier, lot=lot)
     offer.status = data.status
     offer.price_cents = data.price_cents if data.status == Offer.STATUS_RECEIVED else None
     offer.received_at = data.received_at
@@ -296,40 +459,54 @@ def apply_offer(supplier: Supplier, data: OfferData) -> None:
     db.session.add(offer)
 
 
-def drop_invalid_award(procurement: Procurement) -> Supplier | None:
-    """Only a received offer can be awarded: clears the award if the winner's offer no longer is.
-    Returns the supplier whose award was removed. Does not commit."""
+def drop_invalid_award(lot: Lot) -> Supplier | None:
+    """Only a received offer can be awarded: clears the lot's award if the winner's offer no longer is
+    (or the winner is no longer asked for the lot). Returns that supplier. Does not commit."""
     db.session.flush()
-    awarded = procurement.awarded_supplier
-    if awarded is not None and (awarded.offer is None or awarded.offer.status != Offer.STATUS_RECEIVED):
-        clear_award(procurement)
+    awarded = lot.awarded_supplier
+    if awarded is None:
+        return None
+    offer = awarded.offer_for(lot)
+    if offer is None or offer.status != Offer.STATUS_RECEIVED or lot not in awarded.lots:
+        clear_award(lot)
         return awarded
     return None
 
 
-def save_offers(procurement: Procurement, rows: list[tuple[Supplier, OfferData]]) -> Supplier | None:
-    """Save several offers at once: all are validated first, nothing is saved if one is invalid.
-    Returns the supplier whose award was removed, if any."""
+def _lot_of(target: Procurement | Lot) -> Lot:
+    if isinstance(target, Lot):
+        return target
+    lot = target.single_lot
+    if lot is None:
+        raise ValueError("procurement has several lots: pass the lot")
+    return lot
+
+
+def save_offers(target: Lot | Procurement, rows: list[tuple[Supplier, OfferData]]) -> Supplier | None:
+    """Save several offers of one lot at once (a procurement without lots stands for its lot): all are
+    validated first, nothing is saved if one is invalid. Returns the supplier whose award was removed."""
+    lot = _lot_of(target)
     errors = {}
     for supplier, data in rows:
-        if supplier.procurement_id != procurement.id:
-            raise ValueError("supplier of another procurement")
+        if supplier.procurement_id != lot.procurement_id or lot not in supplier.lots:
+            raise ValueError("supplier not asked for this lot")
         for field, messages in validate_offer(data).items():
             errors[f"{supplier.id}.{field}"] = messages
     raise_if(errors)
     for supplier, data in rows:
-        apply_offer(supplier, data)
-    removed = drop_invalid_award(procurement)
+        apply_offer(supplier, lot, data)
+    removed = drop_invalid_award(lot)
     db.session.commit()
     return removed
 
 
-def set_award(procurement: Procurement, supplier_id: int, awarded_at: date | None, reason: str,
+def set_award(target: Lot | Procurement, supplier_id: int, awarded_at: date | None, reason: str,
               config: Mapping) -> list[AwardHint]:
-    """Award to a supplier of this procurement with a received offer. A reason is required when
+    """Award a lot to a supplier asked for it with a received offer. A reason is required when
     award_hint_codes() is not empty. Returns the hints (shown as warnings)."""
+    lot = _lot_of(target)
     reason = (reason or "").strip()
-    result = compare_procurement(procurement, suppliers_of(procurement.id), config)
+    result = compare_lot(lot, config)
     row = next((r for r in result.rows if r.supplier_id == supplier_id), None)
     if row is None or row.status != Status.RECEIVED:
         raise ValidationFailed({"supplier_id": [_l("Choose a supplier with a received offer.")]})
@@ -341,17 +518,18 @@ def set_award(procurement: Procurement, supplier_id: int, awarded_at: date | Non
     if len(reason) > MAX_REASON:
         add_error(errors, "reason", _l("At most %(max)s characters.", max=MAX_REASON))
     raise_if(errors)
-    procurement.awarded_supplier = db.session.get(Supplier, supplier_id)
-    procurement.awarded_at = awarded_at or date.today()
-    procurement.award_reason = reason
+    lot.awarded_supplier = db.session.get(Supplier, supplier_id)
+    lot.awarded_at = awarded_at or date.today()
+    lot.award_reason = reason
     db.session.commit()
     return hints
 
 
-def remove_award(procurement: Procurement) -> bool:
+def remove_award(target: Lot | Procurement) -> bool:
     """Returns whether there was an award."""
-    if procurement.awarded_supplier_id is None:
+    lot = _lot_of(target)
+    if lot.awarded_supplier_id is None and lot.awarded_supplier is None:
         return False
-    clear_award(procurement)
+    clear_award(lot)
     db.session.commit()
     return True

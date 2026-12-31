@@ -17,7 +17,7 @@ from ..services.procurements import (
 )
 from . import bp, schemas
 from .inputs import Reader, body
-from .views import company_body, get_or_404, procurement_body
+from .views import company_body, get_or_404, procurement_body, single_lot_procurement
 
 PROCUREMENT_FIELDS = {"reference_no", "title", "description", "estimate_net_cents", "vat_rate", "product_line_ids"}
 COMPANY_FIELDS = set(CONTACT_FIELDS) | {"is_active", "product_line_ids"}
@@ -74,6 +74,7 @@ def _procurement_data(r: Reader, current: Procurement | None) -> tuple[Procureme
         description=r.str("description", current.description if current else ""),
         cost_estimate_cents=r.int("estimate_net_cents", current.cost_estimate_cents if current else 0),
         vat_rate=r.decimal("vat_rate", current.vat_rate if current else None),
+        has_lots=current.has_lots if current else False,
     )
     product_line_ids = r.int_list("product_line_ids", None if current else [])
     if data.vat_rate is None and not r.errors:
@@ -168,7 +169,7 @@ def delete_supplier(id: int, supplier_id: int):
 def put_offer(id: int, supplier_id: int):
     """Set one supplier's offer. "pending" deletes it. Clears the award if the winner's
     offer is no longer received."""
-    p = get_or_404(Procurement, id, "Procurement")
+    p = single_lot_procurement(get_or_404(Procurement, id, "Procurement"))
     supplier = _supplier_of(p, supplier_id)
     r = Reader(body(), {"status", "price_net_cents", "received_at", "notes"})
     r.required("status")
@@ -186,7 +187,7 @@ def put_offer(id: int, supplier_id: int):
 def put_award(id: int):
     """Award to a supplier with a received offer. "reason" is required when the offer is not the
     lowest or is unusually low (see hints_by_supplier in /comparison)."""
-    p = get_or_404(Procurement, id, "Procurement")
+    p = single_lot_procurement(get_or_404(Procurement, id, "Procurement"))
     r = Reader(body(), {"supplier_id", "awarded_at", "reason"})
     r.required("supplier_id")
     supplier_id, awarded_at, reason = r.int("supplier_id"), r.date("awarded_at"), r.str("reason", "")
@@ -198,7 +199,7 @@ def put_award(id: int):
 @bp.delete("/procurements/<int:id>/award")
 def delete_award(id: int):
     """Clears the award, its date and its reason."""
-    return jsonify(award_removed=remove_award(get_or_404(Procurement, id, "Procurement")))
+    return jsonify(award_removed=remove_award(single_lot_procurement(get_or_404(Procurement, id, "Procurement"))))
 
 
 # --- companies ----------------------------------------------------------------

@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased, selectinload
 
 from ..extensions import db
-from ..models import Company, Offer, Procurement, Supplier, company_product_line
+from ..models import Company, Lot, Offer, Procurement, Supplier, company_product_line
 from . import product_lines as product_line_service
 from .comparison import gross
 from .directory import normalise_name
@@ -19,17 +19,17 @@ STATUS_FILTERS = ("active", "archived", "all")
 
 
 def won_stats():
-    """Per company: number of awards won, total awarded net value, last award date."""
+    """Per company: number of lots won (each won lot is one award), awarded net value, last award date."""
     awarded = aliased(Supplier)
     return (
         select(
             awarded.company_id.label("company_id"),
-            func.count(Procurement.id).label("won"),
+            func.count(Lot.id).label("won"),
             func.coalesce(func.sum(Offer.price_cents), 0).label("won_cents"),
-            func.max(Procurement.awarded_at).label("last_award"),
+            func.max(Lot.awarded_at).label("last_award"),
         )
-        .join(awarded, Procurement.awarded_supplier_id == awarded.id)
-        .join(Offer, Offer.supplier_id == awarded.id)
+        .join(awarded, Lot.awarded_supplier_id == awarded.id)
+        .join(Offer, (Offer.supplier_id == awarded.id) & (Offer.lot_id == Lot.id))
         .group_by(awarded.company_id)
         .subquery()
     )
@@ -68,28 +68,36 @@ def list_query(q: str = "", status: str = "active", sort: str = "won", product_l
 class Participation:
     procurement: Procurement
     supplier: Supplier
-    net: int | None = None  # awarded net price, only for won procurements
+    lot: Lot | None = None  # the won lot; for other procurements the one lot (None with several)
+    net: int | None = None  # awarded net price, only for won lots
     gross: int | None = None
+
+    @property
+    def offer(self):
+        return self.supplier.offer_for(self.lot) if self.lot is not None else None
 
 
 def participations(company: Company) -> tuple[list[Participation], list[Participation]]:
-    """(won, other): won newest award first, other newest procurement first."""
+    """(won, other): one entry per won lot, newest award first; other = procurements taken part in
+    without winning a lot, newest procurement first."""
     suppliers = db.session.scalars(
         select(Supplier)
         .where(Supplier.company_id == company.id)
-        .options(selectinload(Supplier.offer), selectinload(Supplier.procurement))
+        .options(selectinload(Supplier.offers), selectinload(Supplier.procurement).selectinload(Procurement.lots))
     ).all()
     won, other = [], []
     for s in suppliers:
         p = s.procurement
-        if p.awarded_supplier_id == s.id:
-            net = s.offer.price_cents if s.offer else None
-            won.append(Participation(p, s, net, gross(net, p.vat_rate) if net is not None else None))
-        else:
-            other.append(Participation(p, s))
-    # Newest award first; equal dates by reference number.
-    won.sort(key=lambda r: (r.procurement.awarded_at.toordinal() if r.procurement.awarded_at else 0,
-                            r.procurement.reference_no), reverse=True)
+        won_lots = [lot for lot in p.lots if lot.awarded_supplier_id == s.id]
+        for lot in won_lots:
+            offer = s.offer_for(lot)
+            net = offer.price_cents if offer else None
+            won.append(Participation(p, s, lot, net, gross(net, p.vat_rate) if net is not None else None))
+        if not won_lots:
+            other.append(Participation(p, s, p.single_lot))
+    # Newest award first; equal dates by reference number and lot.
+    won.sort(key=lambda r: (r.lot.awarded_at.toordinal() if r.lot.awarded_at else 0,
+                            r.procurement.reference_no, r.lot.number), reverse=True)
     other.sort(key=lambda r: r.procurement.created_at, reverse=True)
     return won, other
 
